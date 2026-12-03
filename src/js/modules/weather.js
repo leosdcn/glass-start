@@ -1,4 +1,4 @@
-import { t, getLocale, weatherDescription, forecastLabel } from '../core/i18n.js';
+import { t, getLocale } from '../core/i18n.js';
 import { weatherTime, getForecastPeriod } from '../utils/weather-model.js';
 import { CONFIG } from '../config/constants.js';
 import { getWeatherTempUnit, weatherNum, toDisplayTemp } from '../utils/weather-data.js';
@@ -6,7 +6,7 @@ import { escapeHtml } from '../utils/helpers.js';
 import { storageSet, storageRemove } from '../utils/storage.js';
 import { dom } from '../state/dom.js';
 import { OverlayStack } from '../core/overlay-stack.js';
-import { getWeatherIconHTML, renderWeatherCapsuleView } from '../utils/weather-view.js';
+import { forecastLabel, getWeatherIconHTML, renderWeatherCapsuleView, weatherDescription } from '../utils/weather-view.js';
 import {
     anySignal, hasWeatherCoordinates, readWeatherLocation, readWeatherCache,
     matchesForecastLocation, resolveWeatherLocation, fetchWeatherForecast

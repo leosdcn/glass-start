@@ -83,11 +83,11 @@ await t.test('AST 扫描：禁止转发存根与 __GLASS_TEST__ 泄漏且依赖�
           `业务数据只能由配置入口载入：${file} → ${dependency}`);
         continue;
       }
-      // Localized config and bookmark normalization share i18n; no other core dependency is needed here.
+      // Utils may share core/i18n.js; config must stay strictly self-contained.
       const localeDependency = dependency === 'src/js/core/i18n.js';
       // main.js contains the guarded test entry; productionBuild above proves it is removed from production.
       const testEntry = file === 'src/js/main.js' && dependency === 'src/js/testing/bridge.js';
-      const allowed = allowedLayers[layer].has(layerOf(dependency)) || (layer === 'config' && localeDependency) || testEntry;
+      const allowed = allowedLayers[layer].has(layerOf(dependency)) || testEntry;
       assert.ok(allowed && (layer !== 'utils' || layerOf(dependency) !== 'core' || localeDependency),
         `模块依赖越界：${file} → ${dependency}`);
     }

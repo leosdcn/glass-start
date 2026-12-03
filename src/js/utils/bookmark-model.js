@@ -1,7 +1,52 @@
 /** 书签字段清洗、共享 URL 标识与图标地址推导；不读取 DOM 或持久化数据。 */
-import { t, canonicalBookmarkUrl } from '../core/i18n.js';
+import { t, getLocale } from '../core/i18n.js';
 import { CONFIG } from '../config/constants.js';
 import { safeUrl } from './helpers.js';
+
+/** @param {string | undefined | null} url */
+function safeUrlHref(url) {
+    if (!url) return '';
+    try {
+        return new URL(url).href;
+    } catch {
+        return url;
+    }
+}
+
+/** @type {WeakMap<object, Map<string, string>>} */
+const canonicalMapCache = new WeakMap();
+
+/** 将旧中文预设链接映射回共享书签标识。
+ * @param {string} url
+ */
+export function canonicalBookmarkUrl(url) {
+    if (!url) return '';
+    const catalogs = typeof window !== 'undefined' ? window.__GLASS_I18N__?.catalogs : undefined;
+    if (!catalogs) return url;
+    let map = canonicalMapCache.get(catalogs);
+    if (!map) {
+        map = new Map();
+        for (const canonical of Object.keys(catalogs.en?.bookmarks ?? {})) {
+            map.set(safeUrlHref(canonical), canonical);
+        }
+        for (const [canonical, bookmark] of Object.entries(catalogs['zh-CN']?.bookmarks ?? {})) {
+            map.set(safeUrlHref(canonical), canonical);
+            if (bookmark.url) map.set(safeUrlHref(bookmark.url), canonical);
+            if (bookmark.legacyUrl) map.set(safeUrlHref(bookmark.legacyUrl), canonical);
+        }
+        canonicalMapCache.set(catalogs, map);
+    }
+    return map.get(safeUrlHref(url)) || url;
+}
+
+/** 解析内置书签在当前语言下实际打开的目标地址，不改写保存标识。
+ * @param {string} url
+ */
+export function localizeBookmarkUrl(url) {
+    const catalog = typeof window !== 'undefined' ? window.__GLASS_I18N__?.catalogs?.[getLocale()] : undefined;
+    const canonical = canonicalBookmarkUrl(url);
+    return catalog?.bookmarks[canonical]?.url || canonical;
+}
 
 /**
  * 规范化用户输入的 URL：去除首尾空格、补 https://，旧中文预设入口对应到共享 URL

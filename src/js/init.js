@@ -5,7 +5,7 @@ import { CONFIG, DEFAULT_CATEGORIES } from './config/constants.js';
 import { storageGet } from './utils/storage.js';
 import { evictFaviconCache, handleIconError } from './utils/favicon.js';
 import { state, pageData } from './state/store.js';
-import { localizeCategories } from './core/i18n.js';
+import { localizeCategories } from './utils/category-catalog.js';
 import { cacheDOM } from './state/dom.js';
 import { updateClock } from './modules/clock.js';
 import { renderEngineDropdown, setEngine, closeDropdown } from './modules/search.js';

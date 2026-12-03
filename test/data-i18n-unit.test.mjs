@@ -4,7 +4,18 @@ import { readFileSync } from 'node:fs';
 import { build } from 'esbuild';
 import vm from 'node:vm';
 const scope = vm.createContext({ module: { exports: {} }, Intl, URL });
-const bundled = await build({ entryPoints: ['src/js/core/i18n.js'], bundle: true, write: false, format: 'cjs', platform: 'node' });
+const bundled = await build({
+    stdin: {
+        contents: `
+            export { resolveLocale, t, formatDate } from './src/js/core/i18n.js';
+            export { forecastLabel, weatherDescription } from './src/js/utils/weather-view.js';
+            export { localizeBookmarkUrl, canonicalBookmarkUrl } from './src/js/utils/bookmark-model.js';
+            export { localizeCategories } from './src/js/utils/category-catalog.js';
+        `,
+        resolveDir: process.cwd()
+    },
+    bundle: true, write: false, format: 'cjs', platform: 'node'
+});
 vm.runInContext(bundled.outputFiles[0].text, scope);
 const { resolveLocale, t, formatDate, forecastLabel, localizeCategories, localizeBookmarkUrl, canonicalBookmarkUrl } = scope.module.exports;
 

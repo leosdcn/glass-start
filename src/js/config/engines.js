@@ -1,7 +1,7 @@
-import { getLocale } from '../core/i18n.js';
 export const PREFERRED_ENGINE_KEY = 'preferredEngine';
+const currentLocale = () => (typeof window !== 'undefined' && window.__GLASS_I18N__?.locale) || 'zh-CN';
 export function getDefaultEngine() {
-    return getLocale() === 'en' ? 'google' : 'bing';
+    return currentLocale() === 'en' ? 'google' : 'bing';
 }
 // 搜索引擎元数据与首屏预渲染共用；SVG 图标见 engine-icons.js，避免运行时打包大段图标。
 export const ENGINE_META = Object.freeze({
@@ -9,7 +9,7 @@ export const ENGINE_META = Object.freeze({
     google: Object.freeze({ name: 'Google', url: 'https://www.google.com/search?q=' }),
     wikipedia: Object.freeze({
         name: 'Wikipedia',
-        get url() { return `https://${getLocale() === 'en' ? 'en' : 'zh'}.wikipedia.org/w/index.php?search=`; }
+        get url() { return `https://${currentLocale() === 'en' ? 'en' : 'zh'}.wikipedia.org/w/index.php?search=`; }
     })
 });
 

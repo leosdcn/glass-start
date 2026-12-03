@@ -1,10 +1,10 @@
 /**
  * 书签派生、持久化与首屏快捷书签渲染；分类导航页与侧边栏见 bookmarks-nav.js。
  */
-import { getLocale, localizeBookmarkUrl } from '../core/i18n.js';
+import { getLocale } from '../core/i18n.js';
 import { CONFIG, DEFAULT_BOOKMARKS } from '../config/constants.js';
 import { escapeHtml, safeUrl } from '../utils/helpers.js';
-import { bookmarkUrlKey, normalizeBookmarkUrl, normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides, deriveNameFromUrl, faviconFromUrl } from '../utils/bookmark-model.js';
+import { bookmarkUrlKey, localizeBookmarkUrl, normalizeBookmarkUrl, normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides, deriveNameFromUrl, faviconFromUrl } from '../utils/bookmark-model.js';
 import { getFaviconHTML, checkImageReady } from '../utils/favicon.js';
 import { storageGet, storageSet, storageRemove } from '../utils/storage.js';
 import { pageData } from '../state/store.js';

@@ -1,11 +1,11 @@
 /**
  * 分类目录与侧边栏导航渲染、导航图标调度
  */
-import { localizeBookmarkUrl } from '../core/i18n.js';
 import { isScreenTransitioning } from '../core/screen-state.js';
 import { settleAnimation } from '../core/motion.js';
 import { CONFIG } from '../config/constants.js';
 import { escapeHtml, safeUrl, handleRovingKeyNav } from '../utils/helpers.js';
+import { localizeBookmarkUrl } from '../utils/bookmark-model.js';
 import { getFaviconHTML, getCategoryIconHTML, checkImageReady } from '../utils/favicon.js';
 import { getCategoryCatalog } from '../utils/category-catalog.js';
 import { pageData, state } from '../state/store.js';

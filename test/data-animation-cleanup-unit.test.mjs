@@ -11,11 +11,10 @@ const bundleText = await buildUnitBundle(`export {bindEditEvents} from './src/js
     b.onLoad({ filter: /modules\/settings\.js$/ }, () => ({ contents:
         'export const ' + ['openEditModal', 'saveEditModal', 'previewDraftMaskOpacity',
             'openLanguageModal', 'saveLanguageModal', 'cancelLanguageModal',
-            'selectLanguage', 'selectDraftTransitionMode',
-            'openWallpaperUrlInput', 'submitWallpaperUrlInput'].map(name => `${name}=()=>{}`).join(',')
+            'selectLanguage', 'selectDraftTransitionMode'].map(name => `${name}=()=>{}`).join(',')
     }));
     b.onLoad({ filter: /modules\/settings-session\.js$/ }, () => ({ contents:
-        'export const cancelEditModal=()=>{},switchSettingsTab=()=>{},closeWallpaperUrlInput=()=>{},getSettingsTabs=()=>[];' }));
+        'export const cancelEditModal=()=>{},switchSettingsTab=()=>{},openWallpaperUrlInput=()=>{},submitWallpaperUrlInput=()=>{},closeWallpaperUrlInput=()=>{},getSettingsTabs=()=>[];' }));
     b.onLoad({ filter: /modules\/settings-data\.js$/ }, () => ({ contents:
         'export const resetAllSettings=()=>{},importBookmarksJSON=()=>{},exportBookmarksJSON=()=>{},clearOfflineCache=()=>{};' }));
     b.onLoad({ filter: /modules\/settings-static-modals\.js$/ }, () => ({ contents:

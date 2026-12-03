@@ -2,8 +2,8 @@
  * ==============================================================================
  * Glass Start — 全局 TypeScript 纯类型声明文件 (src/js/types.d.ts)
  * ==============================================================================
- * 仅用于编辑器与语言服务的类型提示，不引入运行时依赖。
- * 声明需通过 JSDoc 引用；此文件本身不提供全项目静态类型检查。
+ * 仅用于编辑器与 `npm run typecheck` 的静态类型检查，不引入运行时依赖。
+ * 声明通过 JSDoc 引用；配合 `tsconfig.json` 的 `checkJs: true` 与 `strict: true` 检查 `src/js/` 模块。
  */
 
 /** 书签条目结构定义 */
@@ -244,7 +244,6 @@ declare global {
             t: (key: string, params?: Record<string, string | number>) => string;
             applyTranslations: (root?: ParentNode) => void;
             formatDate: (date: Date, options?: Intl.DateTimeFormatOptions) => string;
-            weatherDescription: (code: unknown) => string;
             pendingTimer?: ReturnType<typeof setTimeout>;
         };
         /** 仅测试适配层挂载，生产页面不提供。 */

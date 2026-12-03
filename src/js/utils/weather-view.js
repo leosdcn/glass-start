@@ -1,7 +1,27 @@
-import { t, weatherDescription } from '../core/i18n.js';
+import { t, formatDate } from '../core/i18n.js';
 import { WEATHER_EMOJI_MAP } from '../config/weather-icons.js';
 import { escapeHtml, safeUrl } from './helpers.js';
 import { toDisplayTemp } from './weather-data.js';
+
+const forecastDateFormat = /** @type {const} */ ({ weekday: 'short' });
+
+/** @param {unknown} code */
+export function weatherDescription(code) {
+    return typeof code === 'number' && Number.isInteger(code) && code >= 0 && code <= 99
+        && typeof window !== 'undefined' && window.__GLASS_I18N__?.messages?.en?.[`weather.code.${code}`]
+        ? t(`weather.code.${code}`) : t('weather.unknown');
+}
+
+/** @param {unknown} value @param {number} index */
+export function forecastLabel(value, index) {
+    if (index === 0) return t('weather.today');
+    if (index === 1) return t('weather.tomorrow');
+    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
+    const [year, month, day] = value.split('-').map(Number);
+    const date = new Date(year, month - 1, day);
+    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return '';
+    return formatDate(date, forecastDateFormat);
+}
 
 /** @param {string} icon */
 function weatherIconPath(icon) {
