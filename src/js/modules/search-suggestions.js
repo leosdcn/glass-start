@@ -237,6 +237,48 @@ function getLocalListSignature(list) {
 }
 
 /**
+ * 渲染网络建议或加载骨架屏分组
+ * @param {HTMLElement} group
+ * @param {string[]} safeNetList
+ * @param {number} localCount
+ * @param {boolean} isNetLoading
+ */
+function renderNetSuggestionGroup(group, safeNetList, localCount, isNetLoading) {
+    group.setAttribute('aria-hidden', String(safeNetList.length === 0));
+    if (safeNetList.length > 0) {
+        group.innerHTML = safeNetList.map((item, offset) => {
+            const idx = localCount + offset;
+            return `
+                <div id="sug-opt-${idx}"
+                     role="option" aria-selected="false"
+                     data-idx="${idx}"
+                     class="suggestion-item group px-3.5 py-2.5 my-0.5 apple-radius text-sm text-white/85 flex items-center gap-3 glass-interactive cursor-pointer hover:text-white">
+                    <svg class="w-5 h-5 text-white/40 group-hover:text-white/80 shrink-0 pointer-events-none select-none transition-colors" aria-hidden="true"><use href="#icon-search"/></svg>
+                    <span class="truncate flex-1 min-w-0 font-normal tracking-wide">${escapeHtml(item)}</span>
+                </div>
+            `;
+        }).join('');
+        return;
+    }
+    if (isNetLoading) {
+        const skeletonCount = Math.max(1, CONFIG.SUGGEST.MAX_TOTAL_ITEMS - localCount);
+        let skeletonHtml = '';
+        for (let k = 0; k < skeletonCount; k++) {
+            const widthClass = k % 2 === 0 ? 'w-44' : 'w-28';
+            skeletonHtml += `
+                <div aria-hidden="true" class="px-3.5 py-2.5 my-0.5 apple-radius flex items-center gap-3 select-none pointer-events-none animate-pulse">
+                    <svg class="w-5 h-5 text-white/20 shrink-0 pointer-events-none select-none" aria-hidden="true"><use href="#icon-search"/></svg>
+                    <div class="h-5 bg-white/15 apple-radius ${widthClass}"></div>
+                </div>
+            `;
+        }
+        group.innerHTML = skeletonHtml;
+        return;
+    }
+    group.innerHTML = '';
+}
+
+/**
  * 渲染搜索联想下拉面板
  * @param {import('../types').BookmarkSuggestion[]} [localList]
  * @param {string[]} [netList]
@@ -291,39 +333,7 @@ function renderSuggestions(localList = [], netList = [], preserveSelection = fal
     }
 
     // 网络建议分组：支持从骨架屏平滑更新为联想词，或在无网络结果时清空
-    netGroup.setAttribute('aria-hidden', String(safeNetList.length === 0));
-    if (safeNetList.length > 0) {
-        let netHtml = '';
-        let globalIdx = localList.length;
-        safeNetList.forEach(item => {
-            const idx = globalIdx++;
-            netHtml += `
-                <div id="sug-opt-${idx}"
-                     role="option" aria-selected="false" 
-                     data-idx="${idx}"
-                     class="suggestion-item group px-3.5 py-2.5 my-0.5 apple-radius text-sm text-white/85 flex items-center gap-3 glass-interactive cursor-pointer hover:text-white">
-                    <svg class="w-5 h-5 text-white/40 group-hover:text-white/80 shrink-0 pointer-events-none select-none transition-colors" aria-hidden="true"><use href="#icon-search"/></svg>
-                    <span class="truncate flex-1 min-w-0 font-normal tracking-wide">${escapeHtml(item)}</span>
-                </div>
-            `;
-        });
-        netGroup.innerHTML = netHtml;
-    } else if (isNetLoading) {
-        let skeletonHtml = '';
-        const skeletonCount = Math.max(1, CONFIG.SUGGEST.MAX_TOTAL_ITEMS - localList.length);
-        for (let k = 0; k < skeletonCount; k++) {
-            const widthClass = k % 2 === 0 ? 'w-44' : 'w-28';
-            skeletonHtml += `
-                <div aria-hidden="true" class="px-3.5 py-2.5 my-0.5 apple-radius flex items-center gap-3 select-none pointer-events-none animate-pulse">
-                    <svg class="w-5 h-5 text-white/20 shrink-0 pointer-events-none select-none" aria-hidden="true"><use href="#icon-search"/></svg>
-                    <div class="h-5 bg-white/15 apple-radius ${widthClass}"></div>
-                </div>
-            `;
-        }
-        netGroup.innerHTML = skeletonHtml;
-    } else {
-        netGroup.innerHTML = '';
-    }
+    renderNetSuggestionGroup(netGroup, safeNetList, localList.length, isNetLoading);
 
     suggestionNodes = suggestionMenu.querySelectorAll('.suggestion-item');
     lastSuggestionsSignature = signature;

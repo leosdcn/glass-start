@@ -2,7 +2,7 @@ const http = require('http');
 const http2 = require('node:http2');
 const fs = require('fs');
 const path = require('path');
-const { exec, spawn, spawnSync } = require('child_process');
+const { exec, execFile, spawn, spawnSync } = require('child_process');
 const os = require('os');
 const zlib = require('zlib');
 const { createHash } = require('node:crypto');
@@ -20,6 +20,7 @@ const testSnapshotDir = process.env.GLASS_TEST_TMPDIR;
 const DIST_DIR = testSnapshotDir ? path.join(testSnapshotDir, 'dist') : path.join(__dirname, '..', 'dist');
 const enableWatch = !testSnapshotDir && !process.argv.includes('--no-watch') && process.env.NO_WATCH !== '1';
 const isolatedPreview = process.argv.includes('--isolated');
+const chromePreview = process.argv.includes('--chrome');
 
 /**
  * @param {string} root
@@ -406,7 +407,14 @@ function startListening(requestedPort) {
             if (isolatedPreview) {
                 openIsolatedPreview(url);
             } else if (process.platform === 'darwin') {
-                exec(`open "${url}"`);
+                if (chromePreview) {
+                    const appMatch = process.env.CHROME_PATH?.match(/^(.*?\.app)(?:\/|$)/);
+                    execFile('open', ['-a', appMatch ? appMatch[1] : 'Google Chrome', url], err => {
+                        if (err) execFile('open', [url]);
+                    });
+                } else {
+                    exec(`open "${url}"`);
+                }
             } else if (process.platform === 'win32') {
                 exec(`start "" "${url}"`);
             } else {

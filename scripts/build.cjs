@@ -233,6 +233,7 @@ function injectThemeConfig(html, themePath = path.join(PATHS.src, 'js', 'config'
         marker: '/* INJECT_THEME_CONFIG */',
         entryPath: themePath,
         globalName: '__headThemes',
+        exports: ['APP_THEME_DARK', 'APP_THEME_LIGHT', 'PRESET_THEMES', 'PRESET_TINTS', 'PRESET_THEME_COLORS'],
         binding: `const { APP_THEME_DARK: THEME_DARK, APP_THEME_LIGHT: THEME_LIGHT,
             PRESET_THEMES, PRESET_TINTS, PRESET_THEME_COLORS } = __headThemes;`
     });
@@ -241,20 +242,23 @@ function injectThemeConfig(html, themePath = path.join(PATHS.src, 'js', 'config'
 // 首屏共享配置（壁纸、引擎、天气图标）从单一模块注入，避免内联副本与运行时漂移。
 /**
  * @param {string} html
- * @param {{ marker: string, entryPath: string, globalName: string, binding: string }} options
+ * @param {{ marker: string, entryPath: string, globalName: string, exports: string[], binding: string }} options
  */
-function injectHeadConfig(html, { marker, entryPath, globalName, binding }) {
+function injectHeadConfig(html, { marker, entryPath, globalName, exports: exportNames, binding }) {
+    const specifiers = exportNames.join(', ');
     const result = esbuild.buildSync({
-        entryPoints: [entryPath],
+        stdin: {
+            contents: `import { ${specifiers} } from ${JSON.stringify('./' + path.basename(entryPath))}; ${globalName} = { ${specifiers} };`,
+            resolveDir: path.dirname(entryPath)
+        },
         bundle: true,
         write: false,
         format: 'iife',
-        globalName,
         target: 'es2020',
         minify: true,
         charset: 'utf8'
     });
-    const code = result.outputFiles[0].text + '\n' + binding;
+    const code = `var ${globalName};` + result.outputFiles[0].text + '\n' + binding;
     // 保护 HTML script 边界，同时保留字符串运行时值。
     return replaceOnce(html, marker, code.replace(/<\/script/gi, '<\\/script'));
 }
@@ -283,7 +287,7 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
     prodHtmlContent = replaceOnce(prodHtmlContent, '<!-- INJECT_WEB_CSP -->',
         extension ? '' : '<meta http-equiv="Content-Security-Policy" content="__GLASS_WEB_CSP__">');
     const i18nBootstrap = esbuild.buildSync({
-        stdin: { contents: `import { messages } from './src/js/config/locales/index.js'; import enCatalog from './src/js/config/locales/catalog-en.json'; import zhCatalog from './src/js/config/locales/catalog-zh-CN.json'; import { initializeI18n } from './src/js/core/i18n.js'; initializeI18n(messages); window.__GLASS_I18N__.catalogs = { en: enCatalog, 'zh-CN': zhCatalog };`, resolveDir: ROOT_DIR },
+        stdin: { contents: `import { messages } from './src/js/config/locales/index.js'; import { initializeI18n } from './src/js/core/i18n.js'; initializeI18n(messages);`, resolveDir: ROOT_DIR },
         bundle: true, write: false, format: 'iife', target: 'es2020', minify: true, charset: 'utf8',
         define: {
             'window.__GLASS_EXTENSION__': String(Boolean(extension))
@@ -293,18 +297,21 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
         marker: '/* INJECT_BACKGROUNDS */',
         entryPath: path.join(PATHS.src, 'js', 'config', 'backgrounds.js'),
         globalName: '__headBackgrounds',
+        exports: ['PRESET_BACKGROUNDS', 'WALLPAPER_KEYS', 'normalizeMaskOpacity'],
         binding: 'const { PRESET_BACKGROUNDS: backgrounds, WALLPAPER_KEYS, normalizeMaskOpacity } = __headBackgrounds;'
     });
     prodHtmlContent = injectHeadConfig(prodHtmlContent, {
         marker: '/* INJECT_ENGINE_ICONS */',
         entryPath: path.join(PATHS.src, 'js', 'config', 'engine-head.js'),
         globalName: '__headEngines',
+        exports: ['ENGINE_SVGS', 'ENGINE_META', 'getDefaultEngine', 'PREFERRED_ENGINE_KEY', 'normalizeEngine'],
         binding: 'const { ENGINE_SVGS, ENGINE_META, getDefaultEngine, PREFERRED_ENGINE_KEY, normalizeEngine } = __headEngines;'
     });
     prodHtmlContent = injectHeadConfig(injectThemeConfig(prodHtmlContent), {
         marker: '/* INJECT_WEATHER_CAPSULE */',
         entryPath: path.join(PATHS.src, 'js', 'utils', 'weather-head.js'),
         globalName: '__headWeather',
+        exports: ['renderCachedWeatherCapsule'],
         binding: 'const { renderCachedWeatherCapsule } = __headWeather;'
     });
 
