@@ -5,6 +5,8 @@ import { CONFIG, DEFAULT_CATEGORIES } from './config/constants.js';
 import { storageGet } from './utils/storage.js';
 import { evictFaviconCache, handleIconError } from './utils/favicon.js';
 import { state, pageData } from './state/store.js';
+import enCatalog from './config/locales/catalog-en.json';
+import zhCatalog from './config/locales/catalog-zh-CN.json';
 import { localizeCategories } from './utils/category-catalog.js';
 import { cacheDOM } from './state/dom.js';
 import { updateClock } from './modules/clock.js';
@@ -75,6 +77,9 @@ export function init() {
     document.addEventListener('load', handleImageLoadCapture, true);
 
     updateClock();
+    if (window.__GLASS_I18N__ && !window.__GLASS_I18N__.catalogs) {
+        window.__GLASS_I18N__.catalogs = { en: enCatalog, 'zh-CN': zhCatalog };
+    }
     pageData.categories = localizeCategories(DEFAULT_CATEGORIES);
     loadBookmarks();
 

@@ -27,6 +27,48 @@ import { c, HR_DOUBLE, logSection, logItem } from './terminal.cjs';
 const errMsg = e => e instanceof Error ? e.message : String(e);
 
 /**
+ * 深度遍历 Acorn AST 节点
+ * @param {any} node
+ * @param {(n: any) => void} visit
+ */
+function walkAst(node, visit) {
+    if (!node || typeof node.type !== 'string') return;
+    visit(node);
+    for (const value of Object.values(node)) {
+        if (Array.isArray(value)) {
+            for (const item of value) walkAst(item, visit);
+        } else if (value && typeof value === 'object' && typeof value.type === 'string') {
+            walkAst(value, visit);
+        }
+    }
+}
+
+/**
+ * 从已解析的 dom.js AST 中提取 cacheDOM() 的 ID 清单
+ * @param {any} ast
+ * @returns {string[]}
+ */
+function extractCachedDomIds(ast) {
+    /** @type {string[]} */
+    let ids = [];
+    walkAst(ast, node => {
+        if (ids.length || node.type !== 'VariableDeclarator' || node.id?.name !== 'ids') return;
+        const init = node.init;
+        if (init?.type === 'CallExpression' && init.callee?.type === 'MemberExpression' &&
+            init.callee.object?.type === 'Literal' && typeof init.callee.object.value === 'string') {
+            ids = init.callee.object.value.trim().split(/\s+/);
+        } else if (init?.type === 'Literal' && typeof init.value === 'string') {
+            ids = init.value.trim().split(/\s+/);
+        } else if (init?.type === 'ArrayExpression') {
+            ids = init.elements
+                .map((/** @type {any} */ el) => (el?.type === 'Literal' && typeof el.value === 'string' ? el.value : ''))
+                .filter(Boolean);
+        }
+    });
+    return ids;
+}
+
+/**
  * @param {string} content
  * @param {number} index
  */
@@ -474,9 +516,8 @@ try {
     }
 
     const domJsPath = join(root, 'src', 'js', 'state', 'dom.js');
-    const domJsContent = existsSync(domJsPath) ? readFileSync(domJsPath, 'utf-8') : '';
-    const cacheDomMatch = domJsContent.match(/const\s+ids\s*=\s*['"]([^'"]+)['"]/i);
-    const cachedIds = cacheDomMatch ? cacheDomMatch[1].trim().split(/\s+/) : [];
+    const domJsSource = parsedJsSources.find(source => source.file === domJsPath);
+    const cachedIds = domJsSource ? extractCachedDomIds(domJsSource.ast) : [];
     const missingCachedIds = cachedIds.filter(id => !domIdSet.has(id));
     const uncachedIds = [...inspection.cachedReferences].filter(id => !cachedIds.includes(id));
     const untypedIds = [...inspection.cachedReferences].filter(id => !inspection.typedIds.has(id));
@@ -737,23 +778,26 @@ try {
             .sort()
         : [];
 
-    // 3. 从业务与核心模块提取调用的外部 API 域名
-    const netFiles = srcJsSources
-        .map(source => source.file)
-        .filter(file => file.startsWith(join(root, 'src', 'js', 'modules') + sep) || file.startsWith(join(root, 'src', 'js', 'core') + sep));
+    // 3. 从业务与核心模块的 AST 字符串字面量/模板片段提取调用的外部 API 域名（跳过注释）
+    const netSources = parsedJsSources.filter(({ file }) =>
+        file.startsWith(join(root, 'src', 'js', 'modules') + sep) || file.startsWith(join(root, 'src', 'js', 'core') + sep));
     const codeApiDomains = new Set();
-    for (const file of netFiles) {
-        const code = readFileSync(file, 'utf-8');
-        const urlMatches = code.matchAll(/https:\/\/([a-zA-Z0-9.-]+\.[a-z]{2,})(?:[/?'"`$]|$)/g);
-        for (const m of urlMatches) {
-            const domain = m[1];
-            if (domain === 'open-meteo.com') continue; // 排除外部文档/许可说明链接
-            codeApiDomains.add(domain);
-        }
-        if (code.includes('.wikipedia.org')) {
-            codeApiDomains.add('en.wikipedia.org');
-            codeApiDomains.add('zh.wikipedia.org');
-        }
+    for (const { ast } of netSources) {
+        walkAst(ast, node => {
+            const text = node.type === 'Literal' && typeof node.value === 'string'
+                ? node.value
+                : node.type === 'TemplateElement' ? node.value.raw : '';
+            if (!text) return;
+            for (const m of text.matchAll(/https:\/\/([a-zA-Z0-9.-]+\.[a-z]{2,})(?:[/?'"`$]|$)/g)) {
+                const domain = m[1];
+                if (domain === 'open-meteo.com') continue; // 排除外部文档/许可说明链接
+                codeApiDomains.add(domain);
+            }
+            if (text.includes('.wikipedia.org')) {
+                codeApiDomains.add('en.wikipedia.org');
+                codeApiDomains.add('zh.wikipedia.org');
+            }
+        });
     }
     const sortedCodeDomains = Array.from(codeApiDomains).sort();
 

@@ -43,5 +43,5 @@ if [ $? -ne 0 ]; then
     exit 1
 fi
 
-# 由服务决定是否启用 HTTPS，使用临时 Chrome 配置预览。
-exec node scripts/server.cjs --isolated --auto-https
+# 由服务决定是否启用 HTTPS，直接在普通 Chrome 中打开预览。
+exec node scripts/server.cjs --chrome --auto-https

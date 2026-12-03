@@ -134,6 +134,37 @@ function renderWeatherError(empty = false) {
     `);
 }
 
+/**
+ * @param {string} icon
+ * @param {string} label
+ * @param {string | number} val
+ */
+function weatherStatCardHTML(icon, label, val) {
+    return `
+        <div class="p-2 glass-subcard flex items-center gap-2">
+            <span class="text-sm select-none">${icon}</span>
+            <div class="min-w-0">
+                <div class="text-2xs text-white/50 leading-tight">${escapeHtml(label)}</div>
+                <div class="text-xs font-semibold text-white/90 leading-tight mt-0.5">${escapeHtml(String(val))}</div>
+            </div>
+        </div>
+    `;
+}
+
+/** @param {{ label: string, icon: string, text: string, tempMin: number | '--', tempMax: number | '--' }} day */
+function weatherForecastRowHTML(day) {
+    return `
+        <div class="flex items-center justify-between text-xs py-1 px-1.5 apple-radius hover:bg-white/5 transition-colors">
+            <span class="w-10 text-white/70 font-medium shrink-0">${escapeHtml(day.label)}</span>
+            <div class="flex items-center gap-2 flex-1 min-w-0 pl-7 sm:pl-8">
+                <span class="w-5 text-center select-none shrink-0 flex items-center justify-center">${getWeatherIconHTML(day.icon, 'size-4')}</span>
+                <span class="text-2xs text-white/60 truncate">${escapeHtml(day.text)}</span>
+            </div>
+            <span class="w-16 text-right tabular-nums text-white/80 shrink-0">${day.tempMin}° ~ ${day.tempMax}°</span>
+        </div>
+    `;
+}
+
 /** @param {import('../types').WeatherData | null | undefined} data @param {'C' | 'F'} [unit] */
 export function renderWeatherPopover(data, unit) {
     if (!data?.current) {
@@ -200,38 +231,16 @@ export function renderWeatherPopover(data, unit) {
         <span class="whitespace-nowrap${isChinese ? '' : ' block mt-0.5'}">${escapeHtml(t('weather.feels.like', { temperature: apparent }))}</span>`;
     view.range.innerHTML = period.today ? `<div>${escapeHtml(t('weather.high', { temperature: toDisplayTemp(period.today.tempMax, unit) }))}</div>
         <div>${escapeHtml(t('weather.low', { temperature: toDisplayTemp(period.today.tempMin, unit) }))}</div>` : '';
-    /** @type {(icon: string, label: string, val: string | number) => string} */
-    const weatherCard = (icon, label, val) => `
-        <div class="p-2 glass-subcard flex items-center gap-2">
-            <span class="text-sm select-none">${icon}</span>
-            <div class="min-w-0">
-                <div class="text-2xs text-white/50 leading-tight">${escapeHtml(label)}</div>
-                <div class="text-xs font-semibold text-white/90 leading-tight mt-0.5">${escapeHtml(String(val))}</div>
-            </div>
-        </div>
-    `;
-
     const humIcon = humidity < CONFIG.WEATHER.HUMIDITY_LOW_THRESHOLD ? '🌵' : humidity > CONFIG.WEATHER.HUMIDITY_HIGH_THRESHOLD ? '💦' : '💧';
     const windIcon = windSpeed >= CONFIG.WEATHER.WIND_HIGH_THRESHOLD ? '🌪️' : windSpeed >= CONFIG.WEATHER.WIND_MID_THRESHOLD ? '🎏' : '🍃';
     const popIcon = pop >= CONFIG.WEATHER.POP_HIGH_THRESHOLD ? '☔️' : pop >= CONFIG.WEATHER.POP_MID_THRESHOLD ? '☂️' : '🌂';
     view.stats.innerHTML = `
-        ${weatherCard(getWeatherIconHTML(humIcon, 'size-4'), t('ui.humidity'), Number.isFinite(humidity) ? humidity + '%' : '--')}
-        ${weatherCard(getWeatherIconHTML(windIcon, 'size-4'), t('ui.wind.speed'), Number.isFinite(windSpeed) ? windSpeed + ' km/h' : '--')}
-        ${weatherCard(getWeatherIconHTML(popIcon, 'size-4'), t('ui.rain.chance'), Number.isFinite(pop) ? pop + '%' : '--')}
-        ${weatherCard(getWeatherIconHTML(sunrise ? '🌅' : '🌇', 'size-4'), sunLabel, sunTime)}
+        ${weatherStatCardHTML(getWeatherIconHTML(humIcon, 'size-4'), t('ui.humidity'), Number.isFinite(humidity) ? humidity + '%' : '--')}
+        ${weatherStatCardHTML(getWeatherIconHTML(windIcon, 'size-4'), t('ui.wind.speed'), Number.isFinite(windSpeed) ? windSpeed + ' km/h' : '--')}
+        ${weatherStatCardHTML(getWeatherIconHTML(popIcon, 'size-4'), t('ui.rain.chance'), Number.isFinite(pop) ? pop + '%' : '--')}
+        ${weatherStatCardHTML(getWeatherIconHTML(sunrise ? '🌅' : '🌇', 'size-4'), sunLabel, sunTime)}
     `;
-    view.forecast.innerHTML = `
-            ${days.map(d => `
-                <div class="flex items-center justify-between text-xs py-1 px-1.5 apple-radius hover:bg-white/5 transition-colors">
-                    <span class="w-10 text-white/70 font-medium shrink-0">${escapeHtml(d.label)}</span>
-                    <div class="flex items-center gap-2 flex-1 min-w-0 pl-7 sm:pl-8">
-                        <span class="w-5 text-center select-none shrink-0 flex items-center justify-center">${getWeatherIconHTML(d.icon, 'size-4')}</span>
-                        <span class="text-2xs text-white/60 truncate">${escapeHtml(d.text)}</span>
-                    </div>
-                    <span class="w-16 text-right tabular-nums text-white/80 shrink-0">${d.tempMin}° ~ ${d.tempMax}°</span>
-                </div>
-            `).join('')}
-    `;
+    view.forecast.innerHTML = days.map(weatherForecastRowHTML).join('');
 }
 
 /** @type {{ controller: AbortController, promise: Promise<void>, forced: boolean } | null} */
