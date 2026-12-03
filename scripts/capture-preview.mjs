@@ -97,22 +97,28 @@ try {
   await navigateAndWait(send, evalJS, targetUrl,
     `window.__PREVIEW_READY__ && document.documentElement.lang === ${JSON.stringify(language)} && typeof switchToNav === 'function' && !!document.querySelector('.bookmark-item')`);
 
-  // 3. 等待字体、壁纸绘制及入场图标就绪
+  // 3. 等待字体、壁纸绘制、入场动画及首屏图标淡入完全就绪
   await evalJS('document.fonts.ready');
   await waitFor(evalJS, `(() => {
     const bg = document.getElementById('bgLayer');
     const icons = [...document.querySelectorAll('#bookmarks img.lazy-icon')];
     return !!bg?.style.backgroundImage && getComputedStyle(bg).opacity === '1' &&
-      icons.length > 0 && icons.every(img => img.complete && img.naturalWidth > 0);
-  })()`, 10000);
+      icons.length > 0 && icons.every(img =>
+        img.classList.contains('loaded') && img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity === '1'
+      );
+  })()`, 15000);
+  await evalJS(`Promise.all(
+    document.getAnimations({ subtree: true })
+      .filter(a => Number.isFinite(a.effect?.getComputedTiming().endTime))
+      .map(a => a.finished.catch(() => {}))
+  )`);
 
-  // 4. 固定时钟、天气文字，并将带 fade-in 的元素设为最终态
+  // 4. 固定时钟与天气文字，确保淡入与图标透明度均为最终态
   await evalJS(`
     (() => {
-      // 停止并清理任何处于播放中的入场动画，直接定格最终态
       document.querySelectorAll('.fade-in').forEach(el => {
         el.style.animation = 'none';
-        el.style.opacity = '1';
+        if (el.id !== 'editBookmarksBtn') el.style.opacity = '1';
         el.style.transform = 'none';
       });
 
@@ -126,20 +132,27 @@ try {
       if (weatherTemp) weatherTemp.textContent = '21°';
     })()
   `);
-  await evalJS('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  await evalJS('new Promise(resolve => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 150))');
 
   // 5. 截取首屏起始页（使用上述等待和固定数据）
   console.log('📸 截取首屏起始页 (' + startFilename + ')...');
   const startSnap = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(join(OUTPUT_DIR, startFilename), Buffer.from(startSnap.data, 'base64'));
 
-  // 6. 切换到第二屏导航页
+  // 6. 切换到第二屏导航页，等待可视区域内全部图标加载并淡入至完全不透明
   console.log('📸 切换到导航页 (' + navFilename + ')...');
   await evalJS('window.switchToNav()');
-  await waitFor(evalJS, `state.currentSection === 'nav' && !isScreenTransitioning() &&
-    [...document.querySelectorAll('#navCategories img.lazy-icon')].slice(0, 12).every(img => !img.dataset.navSrc && img.complete)`);
+  await waitFor(evalJS, `(() => {
+    if (state.currentSection !== 'nav' || isScreenTransitioning()) return false;
+    const vh = window.innerHeight || 900;
+    const allIcons = [...document.querySelectorAll('#navCategories img.lazy-icon')];
+    const visibleIcons = allIcons.filter((img, idx) => idx < 48 || img.getBoundingClientRect().top < vh + 120);
+    return visibleIcons.length > 0 && visibleIcons.every(img =>
+      !img.dataset.navSrc && img.classList.contains('loaded') && img.complete && img.naturalWidth > 0 && getComputedStyle(img).opacity === '1'
+    );
+  })()`, 15000);
   await evalJS('Promise.all(document.getElementById("navSection").getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))');
-  await evalJS('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+  await evalJS('new Promise(resolve => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 150))');
 
   const navSnap = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
   await writeFile(join(OUTPUT_DIR, navFilename), Buffer.from(navSnap.data, 'base64'));
