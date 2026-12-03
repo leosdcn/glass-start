@@ -34,7 +34,7 @@
 | `docs/performance/`、`docs/assets/` | 性能原始数据与文档图片 |
 | `dist/`、`extension/` | 网页版与 Chrome 扩展的构建产物，由构建生成，不手工修改，不纳入 Git |
 | `.github/` | CI、部署工作流及 Issue / PR 模板 |
-| 根目录工程文件 | `package.json` 与锁文件管理依赖和命令；`tsconfig.json`、`tsconfig.sw.json` 与 `tsconfig.scripts.json` 分别管理页面、Service Worker 及工程/测试辅助脚本的类型检查；`wrangler.jsonc` 配置 Cloudflare 部署；`start.command` 为 macOS 启动入口 |
+| 根目录工程文件 | `package.json` 与锁文件管理依赖和命令；`tsconfig.json`、`tsconfig.sw.json`、`tsconfig.scripts.json` 与 `tsconfig.tests.json` 分别管理页面、Service Worker、工程/测试辅助脚本及顶层测试文件的类型检查；`wrangler.jsonc` 配置 Cloudflare 部署；`start.command` 为 macOS 启动入口 |
 
 `test/artifacts/` 保存本地测试输出。已归档的调试产物可在 `test/artifacts/archive/YYYY-MM-DD/` 的 `index.json` 中按原路径查找，索引记录文件清单和 SHA-256。该目录由 Git 忽略，历史报告引用的本地产物仅在保有相关记录的工作区可查。
 
@@ -53,14 +53,14 @@
 | 快捷书签、分类导航与图标 | `bookmarks`、`navCategories`、`sidebarList` | `modules/bookmarks.js`、`modules/bookmarks-nav.js`；字段与 URL 在 `utils/bookmark-model.js`，图标在 `utils/favicon.js`，目录索引在 `utils/category-catalog.js` | `page.css`、`glass.css` | `data-i18n`、`ui-nav-rendering`、`infra-theme-favicon` |
 | 搜索、引擎及本地/网络联想 | `searchInput`、`engineBtn`、`suggestionMenu` | `modules/search.js`、`modules/search-suggestions.js`、`modules/search-events.js`；`utils/bookmark-search.js`；`config/engines.js`、`config/engine-icons.js`、`config/engine-head.js` | `search.css` | `ui-search`、`data-request-performance`、`data-pure-models`、`data-bookmarks-features` |
 | 以图搜图、图片链接分流 | `imageSearchBtn`、`imageSearchInput`、`lensUploadFrame` | `modules/search.js`、`modules/image-search.js`、`modules/search-events.js`；上传配置在 `config/image-search-uploads.json`，搜图结果页在 `config/engines.js` | `search.css`、`page.css` | `ui-search` |
-| 设置打开、完成、取消与重置 | `editModal`、`saveEditBtn`、`tabAppearance`、`tabData` | `modules/settings.js`、`modules/settings-session.js`、`modules/settings-data.js`；控件事件在 `modules/settings-events.js` | `settings.css`；外观/数据页布局在 `glass.css` | `data-settings-save`、`ui-modal-accessibility`、`ui-rendered-contracts` |
+| 设置打开、完成、取消与重置 | `editModal`、`saveEditBtn`、`tabAppearance`、`tabData` | `modules/settings.js`、`modules/settings-session.js`、`modules/settings-data.js`；控件事件在 `modules/settings-events.js` | `settings.css`、`glass.css` | `data-settings-save`、`ui-modal-accessibility`、`ui-rendered-contracts` |
 | 书签草稿、挑选与拖拽 | `draftBookmarks`、`editList`、`bookmarkPicker` | `state/bookmark-draft.js`、`modules/bookmark-editor.js`、`modules/bookmark-picker.js`、`modules/bookmark-drag.js` | `settings.css`、`glass.css` | `data-bookmark-picker`、`data-bookmarks-features`、`data-pure-models` |
-| 壁纸预览、取消、保存与主题色 | `bgLayer`、`presetWallpaperGrid`、`urlBgInput` | `modules/wallpaper.js`、`modules/wallpaper-store.js`；`core/wallpaper-renderer.js`、`core/theme-engine.js`；`utils/idb.js`；`config/backgrounds.js`、`config/themes.js` | `page.css`；壁纸网格在 `glass.css` | `data-wallpaper`、`infra-theme-favicon` |
+| 壁纸预览、取消、保存与主题色 | `bgLayer`、`presetWallpaperGrid`、`urlBgInput` | `modules/wallpaper.js`、`modules/wallpaper-store.js`；`core/wallpaper-renderer.js`、`core/theme-engine.js`；`utils/idb.js`；`config/backgrounds.js`、`config/themes.js` | `page.css`；壁纸网格在 `settings.css` | `data-wallpaper`、`infra-theme-favicon` |
 | 天气、定位与缓存显示 | `weatherBtn`、`weatherPopover`、`weatherNum` | `modules/weather.js`、`modules/weather-service.js`；`utils/weather-model.js`、`utils/weather-data.js`、`utils/weather-view.js`、`utils/weather-head.js`；`config/weather-icons.js` | `page.css`、`glass.css` | `data-weather-features`、`data-request-performance`、`data-weather-unit`、`data-pure-models` |
-| 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `core/i18n.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `glass.css` | `data-i18n` |
+| 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `core/i18n.js`；`utils/bookmark-model.js`、`utils/category-catalog.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `settings.css` | `data-i18n` |
 | 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings.js`、`modules/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
 | 时钟与日期 | `clock`、`date` | `modules/clock.js` | `page.css` | `lifecycle.test`、`infra-module-boundaries` |
-| 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings-static-modals.js`（内容、开关）、`modules/settings-events.js`（控件事件） | `glass.css` | `ui-overlay-modals` |
+| 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings-static-modals.js`（内容、开关）、`modules/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
 | 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-rendering-performance`、`ui-input-device-performance`、`data-animation-cleanup-unit` |
 | 网页离线缓存、升级与清理 | `ACTIVATE_UPDATE`、`updateNotice`、`clearCacheBtn` | 根目录 `sw.js`；`core/service-worker-updates.js`；清理流程在 `modules/settings-data.js`，按钮绑定在 `modules/settings-events.js` | `page.css` | `infra-sw-`、`data-settings-save` |
 | 网页构建、并发发布、首帧与扩展差异 | 构建插槽、`publishWebBuild`、`__GLASS_EXTENSION__` | 根目录 `scripts/build.cjs`、`scripts/publish-build.cjs`、`scripts/html-template.cjs`、`scripts/build-extension.cjs`、`src/extension/manifest.json` | `main.css` 为唯一编译入口 | `infra-build-pipeline`、`infra-security`、`infra-chrome-extension`、`infra-theme-favicon` |
@@ -72,8 +72,8 @@
 | `src/styles/main.css` | 唯一装配入口：导入顺序、Tailwind `@source`、`@theme` 与自定义变体；不继续堆放功能选择器。 |
 | `src/styles/page.css` | 全局变量、字体、焦点/按压反馈、双屏、起始页与分类导航、天气浮层、安全区及通用触控规则。 |
 | `src/styles/search.css` | 搜索框聚焦、搜索按钮、引擎菜单、联想列表及其选中/悬停状态。 |
-| `src/styles/settings.css` | 切屏模式选择控件、书签编辑行/拖拽标记、挑选器交互、设置页签/操作按钮、导入拖放和确认框。 |
-| `src/styles/glass.css` | 共用玻璃材质、卡片高光/倾斜；设置内外观、壁纸网格和数据面板布局；语言选项及降低透明度降级。 |
+| `src/styles/settings.css` | 设置面板控件、外观与数据页布局、壁纸网格、语言选项、快捷键、书签编辑/挑选器及确认框。 |
+| `src/styles/glass.css` | 共用玻璃材质、玻璃按钮/徽章、书签卡片高光/倾斜及降低透明度降级。 |
 | `src/styles/animations.css` | 关键帧、入场/退出与减弱动效规则。 |
 
 CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加浏览器样式请求。`scripts/lint.mjs` 扫描 `src/styles/` 下全部 CSS 文件；新增样式文件须同时加入入口导入与本索引。布局、材质和动效可以共用于同一控件，修改前核对对应文件中的同名选择器。
@@ -96,9 +96,9 @@ CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加�
 | 顶层 `main.js / init.js / events.js` | 顶层及下方各运行时层 | 启动、唤醒、全局快捷键及跨业务协调；不承载控件内部的数据流程。 |
 | `modules/` | 业务模块、core、utils、state、config | 按具体功能组织；控件事件可放在对应的 `*-events.js`，不得反向导入顶层装配或测试模块。相关业务可直接调用，不强行引入消息总线。 |
 | `core/` | core、utils、state、config | 页面共用机制；不导入业务模块，业务回调由顶层装配，例如切屏钩子。 |
-| `utils/` | utils、config；需要翻译或共享 URL 标识时可使用 `core/i18n.js` | 不导入共享应用状态、DOM 缓存、业务或顶层装配；DOM 工具只操作显式传入的节点。 |
+| `utils/` | utils、config；需要翻译或语言环境时可使用 `core/i18n.js` | 不导入共享应用状态、DOM 缓存、业务或顶层装配；DOM 工具只操作显式传入的节点。 |
 | `state/` | state、config | 保存共享数据及草稿操作；不渲染、不绑定事件、不发请求或落盘。 |
-| `config/` | config；本地化配置可使用 `core/i18n.js` | 提供业务配置；根目录书签 JSON 只从 `constants.js` 载入。i18n 自身只依赖语言常量，避免形成环。 |
+| `config/` | config | 提供业务配置；根目录书签 JSON 只从 `constants.js` 载入，不反向依赖 `core/`。 |
 | `testing/bridge.js` | 以上各层 | 仅适配现有测试接口。唯一反向入口是 `main.js` 受标记控制的动态导入，生产构建必须裁除。 |
 
 `infra-module-boundaries.test.mjs` 扫描全部 `src/js/**/*.js`，检查静态导入、转发导出和字面量动态导入的依赖方向及无环性，同时验证生产包不含第三方运行时库或测试适配层。运行入口为 `npm test -- infra-module-boundaries`。检查覆盖依赖约束，具体业务职责仍须按下表判断。
@@ -239,7 +239,10 @@ flowchart LR
 
 | 模块 | 职责 |
 | :--- | :--- |
-| `modules/settings.js` | 设置会话、顺序提交、导入导出、重置、缓存清理及说明弹窗内容 |
+| `modules/settings.js` | 设置弹窗打开、顺序提交与语言切换协调 |
+| `modules/settings-session.js` | 设置会话状态、阶段锁、选项卡切换、草稿重基及壁纸直链输入开关 |
+| `modules/settings-data.js` | 书签导入导出、还原出厂设置与离线缓存清理 |
+| `modules/settings-static-modals.js` | 快捷键速查与开源致谢弹窗内容与开关 |
 | `modules/bookmark-editor.js` | 草稿行渲染、计数及收集 |
 | `modules/bookmark-picker.js` | 目录挑选器的开关、卡片复用及可选状态更新 |
 | `modules/settings-events.js` | 设置控件事件、草稿字段更新、局部反馈和拖拽装配 |
@@ -371,5 +374,5 @@ Chrome 扩展构建从 `scripts/content-security-policy.cjs` 获取策略，将 
 - 浏览器验收以 Chrome 为准，使用 CDP 验证桌面、移动视口及触摸交互；日常开发、全面测试和发布均不要求 Safari/iOS 真机走查，仅在用户明确要求时进行该专项。导航完成与切屏完成分别等待，避免固定延时掩盖竞态。
 - `infra-chrome-extension.test.mjs` 在 `npm test` 的会话目录构建扩展，并在独立 Chrome 配置中实际加载，验证新标签页、首屏主题、三引擎联想、设置保存、离线重载及 CSP。联想响应使用固定数据，不能替代真实第三方接口联网走查。
 - `scripts/validate-w3c.mjs` 不自动构建，发布时须校验本轮生成的 `dist/`。它通过 Nu 检查完整 HTML，默认使用 W3C 公共服务，CI 通过 `W3C_VALIDATOR_URL` 使用 runner 本地服务。Stylelint 18 检查每个内嵌 `style` 块的语法、属性值、at-rule 前导及描述符，不启用排版规则或源码中的禁用注释。Stylelint 18 的 `declaration-property-value-no-unknown` 检查含已声明变量的属性值，配合 `value-no-invalid` 检查不可解析的值与非法算式，两条规则职责不同，升级时须保留对应回归。Nu CSS 诊断只有定位在已独立校验的样式块内时才采用 Stylelint 结果并单独计数；不使用属性名称白名单，行内 `style` 属性及无法定位的错误仍由 Nu 检查。Stylelint 不是运行时层叠、变量求值结果或全部浏览器支持情况的证明。请求以 canonical 地址设置 `Content-Location`，可通过 `W3C_DOCUMENT_URL` 覆盖，提交内容仍为本地 HTML；来源语境检查不替代真实部署的响应头验收。退出码 0 表示无阻断错误，1 表示页面校验错误，2 表示服务、工具或响应异常导致校验未完成；未完成时需恢复后重试。通过不代表完整无障碍、视觉或功能合规，样式完整性由基础架构测试另行检查。
-- `typecheck` 使用 JSDoc 与 `types.d.ts` 检查 `src/js/` 下全部 JavaScript 模块及 `test/types/contracts.js` 中的负向类型契约，在独立 Worker 类型环境中检查 `sw.js`，并通过 `tsconfig.scripts.json` 检查 `scripts/` 与 `test/support/` 下的 Node 工具脚本（不含顶层测试用例文件）。覆盖范围以 `tsconfig.json`、`tsconfig.sw.json` 和 `tsconfig.scripts.json` 为准，`npm test` 执行前两套配置。
+- `typecheck` 使用 JSDoc 与 `types.d.ts` 检查 `src/js/` 下全部 JavaScript 模块及 `test/types/contracts.js` 中的负向类型契约，在独立 Worker 类型环境中检查 `sw.js`，通过 `tsconfig.scripts.json` 检查 `scripts/` 与 `test/support/` 下的 Node 工具脚本，并通过 `tsconfig.tests.json` 检查 `test/*.mjs` 测试文件（宽松检查配置）。覆盖范围以四份 `tsconfig*.json` 为准，`npm test` 执行前两套配置。
 - 生命周期约束通过页面行为测试验证；Service Worker 测试执行完整脚本及真实升级流程，不通过截取函数体判断实现是否正确。

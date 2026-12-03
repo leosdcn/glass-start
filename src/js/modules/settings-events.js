@@ -15,8 +15,8 @@ import { dom } from '../state/dom.js';
 import { initDragSort } from './bookmark-drag.js';
 
 import { uploadWallpaper, previewDraftWallpaper, resetDraftWallpaper } from './wallpaper.js';
-import { openEditModal, saveEditModal, previewDraftMaskOpacity, openLanguageModal, saveLanguageModal, cancelLanguageModal, selectLanguage, selectDraftTransitionMode, openWallpaperUrlInput, submitWallpaperUrlInput } from './settings.js';
-import { cancelEditModal, switchSettingsTab, closeWallpaperUrlInput, getSettingsTabs } from './settings-session.js';
+import { openEditModal, saveEditModal, previewDraftMaskOpacity, openLanguageModal, saveLanguageModal, cancelLanguageModal, selectLanguage, selectDraftTransitionMode } from './settings.js';
+import { cancelEditModal, switchSettingsTab, openWallpaperUrlInput, submitWallpaperUrlInput, closeWallpaperUrlInput, getSettingsTabs } from './settings-session.js';
 import { resetAllSettings, importBookmarksJSON, exportBookmarksJSON, clearOfflineCache } from './settings-data.js';
 import { openShortcutModal, closeShortcutModal, openCreditsModal, closeCreditsModal } from './settings-static-modals.js';
 import { openBookmarkPicker, closeBookmarkPicker, addBookmarkFromPicker } from './bookmark-picker.js';

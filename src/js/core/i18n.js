@@ -65,7 +65,6 @@ export function applyTranslations(root = document) {
 }
 
 const clockDateFormat = /** @type {const} */ ({ month: 'long', day: 'numeric', weekday: 'long' });
-const forecastDateFormat = /** @type {const} */ ({ weekday: 'short' });
 /** @type {Map<string, Intl.DateTimeFormat>} */
 const calendarFormatters = new Map();
 
@@ -73,7 +72,7 @@ const calendarFormatters = new Map();
 export function formatDate(date, options = clockDateFormat) {
     const locale = getLocale();
     let formatter;
-    if (options === clockDateFormat || options === forecastDateFormat) {
+    if (options === clockDateFormat || (Object.keys(options).length === 1 && options.weekday === 'short')) {
         // 缓存 UTC 格式器，仍按每次调用时的系统时区取得年月日。
         const day = new Date(0);
         day.setUTCFullYear(date.getFullYear(), date.getMonth(), date.getDate());
@@ -94,92 +93,12 @@ export function formatDate(date, options = clockDateFormat) {
     return formatter.format(date);
 }
 
-/** @param {unknown} code */
-export function weatherDescription(code) {
-    return typeof code === 'number' && Number.isInteger(code) && code >= 0 && code <= 99
-        && typeof window !== 'undefined' && window.__GLASS_I18N__?.messages?.en?.[`weather.code.${code}`]
-        ? t(`weather.code.${code}`) : t('weather.unknown');
-}
-
-/** @param {unknown} value @param {number} index */
-export function forecastLabel(value, index) {
-    if (index === 0) return t('weather.today');
-    if (index === 1) return t('weather.tomorrow');
-    if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return '';
-    const [year, month, day] = value.split('-').map(Number);
-    const date = new Date(year, month - 1, day);
-    if (date.getFullYear() !== year || date.getMonth() !== month - 1 || date.getDate() !== day) return '';
-    return formatDate(date, forecastDateFormat);
-}
-
-/** @param {string | undefined | null} url */
-function safeUrlHref(url) {
-    if (!url) return '';
-    try {
-        return new URL(url).href;
-    } catch {
-        return url;
-    }
-}
-
-/** @type {WeakMap<object, Map<string, string>>} */
-const canonicalMapCache = new WeakMap();
-
-/** Resolve old Chinese preset URLs to the shared bookmark identity.
- * @param {string} url
- */
-export function canonicalBookmarkUrl(url) {
-    if (!url) return '';
-    const catalogs = typeof window !== 'undefined' ? window.__GLASS_I18N__?.catalogs : undefined;
-    if (!catalogs) return url;
-    let map = canonicalMapCache.get(catalogs);
-    if (!map) {
-        map = new Map();
-        for (const canonical of Object.keys(catalogs.en?.bookmarks ?? {})) {
-            map.set(safeUrlHref(canonical), canonical);
-        }
-        for (const [canonical, bookmark] of Object.entries(catalogs['zh-CN']?.bookmarks ?? {})) {
-            map.set(safeUrlHref(canonical), canonical);
-            if (bookmark.url) map.set(safeUrlHref(bookmark.url), canonical);
-            if (bookmark.legacyUrl) map.set(safeUrlHref(bookmark.legacyUrl), canonical);
-        }
-        canonicalMapCache.set(catalogs, map);
-    }
-    return map.get(safeUrlHref(url)) || url;
-}
-
-/** Resolve a built-in bookmark's destination without changing its saved identity.
- * @param {string} url
- */
-export function localizeBookmarkUrl(url) {
-    const catalog = typeof window !== 'undefined' ? window.__GLASS_I18N__?.catalogs?.[getLocale()] : undefined;
-    const canonical = canonicalBookmarkUrl(url);
-    return catalog?.bookmarks[canonical]?.url || canonical;
-}
-
-/** Display-only catalog. Keep the original defaults intact for migrations.
- * @param {import('../types').BookmarkCategory[]} categories
- */
-export function localizeCategories(categories) {
-    const catalog = typeof window !== 'undefined' && getLocale() === 'en' ? window.__GLASS_I18N__?.catalogs?.en : undefined;
-    if (!catalog) return categories;
-    return categories.map(category => ({
-        ...category,
-        name: catalog.categories?.[category.id || ''] || category.name,
-        bookmarks: (Array.isArray(category?.bookmarks) ? category.bookmarks : []).map(bookmark => ({
-            ...bookmark,
-            ...(catalog.bookmarks?.[bookmark.url] || {}),
-            url: bookmark.url
-        }))
-    }));
-}
-
 /** Called once by the build-generated blocking head script. Dictionaries are not imported by app.js.
  * @param {Record<string, Record<string, import('../types').TranslationMessage>>} messages
  */
 export function initializeI18n(messages) {
     const locale = resolveLocale(getLanguagePreference(), navigator.languages?.length ? navigator.languages : [navigator.language]);
-    window.__GLASS_I18N__ = { locale, messages, t, applyTranslations, formatDate, weatherDescription };
+    window.__GLASS_I18N__ = { locale, messages, t, applyTranslations, formatDate };
     document.documentElement.lang = locale;
     document.documentElement.dir = 'ltr';
     if (locale !== 'zh-CN') {

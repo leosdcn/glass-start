@@ -8,7 +8,7 @@ import { replaceBookmarkDraft } from '../state/bookmark-draft.js';
 import { dom } from '../state/dom.js';
 import { OverlayStack } from '../core/overlay-stack.js';
 import { applyBgEffects, flushBgEffects } from '../core/wallpaper-renderer.js';
-import { closeWallpaperDraft, showWallpaperDraft, updateWallpaperStatusUI, updatePresetBgCardsUI, revertDraftWallpaper } from './wallpaper.js';
+import { closeWallpaperDraft, showWallpaperDraft, showWallpaperError, previewDraftWallpaper, discardWallpaperDraftSelection, updateWallpaperStatusUI, updatePresetBgCardsUI, revertDraftWallpaper } from './wallpaper.js';
 import { getCommittedWallpaperUrl, getSavedMaskOpacity } from './wallpaper-store.js';
 import { getTransitionMode, syncTransitionSwitcherActive } from '../core/screen-state.js';
 import { cancelDragSort } from './bookmark-drag.js';
@@ -173,6 +173,36 @@ export function closeEditModal() {
     OverlayStack.pop('editModal');
 
     closeWallpaperUrlInput();
+}
+
+/** 打开壁纸直链输入行 */
+export function openWallpaperUrlInput() {
+    const current = modalState.draftWallpaper || '';
+    if (dom.urlBgInput) dom.urlBgInput.value = typeof current === 'string' && current.startsWith('http') ? current : '';
+    dom.urlBgBtnGroup?.classList.add('hidden');
+    dom.urlBgInputRow?.classList.remove('hidden');
+    dom.urlBgInput?.focus();
+}
+
+/** 提交壁纸直链输入行并触发草稿预览 */
+export function submitWallpaperUrlInput() {
+    const trimmed = (dom.urlBgInput?.value || '').trim();
+    closeWallpaperUrlInput();
+    if (!trimmed) return;
+    let imageUrl;
+    try {
+        if (!/^https?:\/\//i.test(trimmed)) throw new Error('Invalid image URL');
+        imageUrl = new URL(trimmed);
+        // 外部图片遵循 img-src https:；同源本地 HTTP 图片仍允许加载。
+        if (imageUrl.protocol === 'http:' && imageUrl.origin !== location.origin) {
+            imageUrl.protocol = 'https:';
+        }
+    } catch {
+        discardWallpaperDraftSelection();
+        showWallpaperError(t('ui.enter.a.valid.image.url.starting'));
+        return;
+    }
+    previewDraftWallpaper(imageUrl.href);
 }
 
 /** 关闭并清空壁纸直链输入行，恢复操作按钮组 */

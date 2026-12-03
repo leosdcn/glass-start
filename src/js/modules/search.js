@@ -1,7 +1,8 @@
 /** 搜索引擎切换、表单提交、URL/书签跳转与以图搜图调度；候选联想见 search-suggestions.js。 */
-import { t, getLocale, localizeBookmarkUrl } from '../core/i18n.js';
+import { t, getLocale } from '../core/i18n.js';
 import { CONFIG, engines } from '../config/constants.js';
 import { getDefaultEngine, IMAGE_SEARCH_LINKS, normalizeEngine } from '../config/engines.js';
+import { localizeBookmarkUrl } from '../utils/bookmark-model.js';
 import { escapeHtml } from '../utils/helpers.js';
 import { storageSet } from '../utils/storage.js';
 import { state } from '../state/store.js';

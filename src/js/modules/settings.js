@@ -12,14 +12,14 @@ import { replaceBookmarkDraft } from '../state/bookmark-draft.js';
 import { dom } from '../state/dom.js';
 import { OverlayStack } from '../core/overlay-stack.js';
 import { applyBgEffects } from '../core/wallpaper-renderer.js';
-import { flushWallpaperSelection, prepareWallpaperDraft, closeWallpaperDraft, updateWallpaperStatusUI, showWallpaperError, previewDraftWallpaper, discardWallpaperDraftSelection } from './wallpaper.js';
+import { flushWallpaperSelection, prepareWallpaperDraft, closeWallpaperDraft, updateWallpaperStatusUI, showWallpaperError, discardWallpaperDraftSelection } from './wallpaper.js';
 import { commitWallpaperDimming, commitWallpaperSelection, getCommittedWallpaperUrl, getSavedMaskOpacity } from './wallpaper-store.js';
 import { loadBookmarks, saveUserBookmarks, getBookmarkRevision } from './bookmarks.js';
 import { cancelSearchSubmission, closeDropdown } from './search.js';
 import { hideSuggestions } from './search-suggestions.js';
 import { syncTransitionSwitcherActive, setTransitionMode } from '../core/screen-state.js';
 import {
-    beginEditCommit, cancelEditModal, closeLanguageModal, closeWallpaperUrlInput,
+    beginEditCommit, cancelEditModal, closeLanguageModal,
     commitBookmarks, finishEdit, getEditSession, readCommittedSettings,
     setEditPhase, setEditSession, switchSettingsTab, syncLanguageUI, validateBookmarkDraft
 } from './settings-session.js';
@@ -80,36 +80,6 @@ export async function openEditModal(invoker) {
             setEditPhase('closed');
         }
     }
-}
-
-/** 打开壁纸直链输入行 */
-export function openWallpaperUrlInput() {
-    const current = modalState.draftWallpaper || '';
-    if (dom.urlBgInput) dom.urlBgInput.value = typeof current === 'string' && current.startsWith('http') ? current : '';
-    dom.urlBgBtnGroup?.classList.add('hidden');
-    dom.urlBgInputRow?.classList.remove('hidden');
-    dom.urlBgInput?.focus();
-}
-
-/** 提交壁纸直链输入行并触发草稿预览 */
-export function submitWallpaperUrlInput() {
-    const trimmed = (dom.urlBgInput?.value || '').trim();
-    closeWallpaperUrlInput();
-    if (!trimmed) return;
-    let imageUrl;
-    try {
-        if (!/^https?:\/\//i.test(trimmed)) throw new Error('Invalid image URL');
-        imageUrl = new URL(trimmed);
-        // 外部图片遵循 img-src https:；同源本地 HTTP 图片仍允许加载。
-        if (imageUrl.protocol === 'http:' && imageUrl.origin !== location.origin) {
-            imageUrl.protocol = 'https:';
-        }
-    } catch {
-        discardWallpaperDraftSelection();
-        showWallpaperError(t('ui.enter.a.valid.image.url.starting'));
-        return;
-    }
-    previewDraftWallpaper(imageUrl.href);
 }
 
 /** 保存只提交会话中改变的字段。一次失败保留剩余草稿，已经成功的字段成为下次重试的基线。 */

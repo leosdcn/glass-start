@@ -1,4 +1,22 @@
+import { getLocale } from '../core/i18n.js';
 import { bookmarkUrlKey } from './bookmark-model.js';
+
+/** 仅用于展示的目录本地化，保留原始默认数组供迁移使用。
+ * @param {import('../types').BookmarkCategory[]} categories
+ */
+export function localizeCategories(categories) {
+    const catalog = typeof window !== 'undefined' && getLocale() === 'en' ? window.__GLASS_I18N__?.catalogs?.en : undefined;
+    if (!catalog) return categories;
+    return categories.map(category => ({
+        ...category,
+        name: catalog.categories?.[category.id || ''] || category.name,
+        bookmarks: (Array.isArray(category?.bookmarks) ? category.bookmarks : []).map(bookmark => ({
+            ...bookmark,
+            ...(catalog.bookmarks?.[bookmark.url] || {}),
+            url: bookmark.url
+        }))
+    }));
+}
 
 /** @type {Map<string, Intl.Collator>} */
 const collators = new Map();
@@ -24,7 +42,7 @@ let cached;
  * @returns {import('../types').CategoryCatalog}
  */
 export function getCategoryCatalog(categories) {
-    const locale = typeof window !== 'undefined' && window.__GLASS_I18N__?.locale ? window.__GLASS_I18N__.locale : 'zh-CN';
+    const locale = getLocale();
     if (categories === previousCategories && locale === previousLocale && cached) return cached;
     /** @type {Map<string, import('../types').BookmarkItem>} */
     const byUrl = new Map();

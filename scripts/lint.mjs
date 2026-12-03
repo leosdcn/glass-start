@@ -165,6 +165,11 @@ const SCRIPT_DESCS = {
     'scripts/lint-css.mjs': 'CSS 规则 AST 分析器',
     'scripts/lint-i18n.mjs': '国际化语言包校验器',
     'scripts/lint.mjs': '静态规范总检查器',
+    'scripts/chrome-flags.cjs': 'Chrome 启动参数配置',
+    'scripts/cleanup-registry.cjs': '临时构建与沙箱清理',
+    'scripts/content-security-policy.cjs': 'CSP 与扩展权限策略',
+    'scripts/icon-png.mjs': 'PNG 图标头与尺寸校验',
+    'scripts/mime-types.cjs': '本地服务 MIME 映射',
     'sw.js': 'Service Worker 底座'
 };
 
