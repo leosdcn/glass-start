@@ -17,7 +17,7 @@ import { execFile } from 'node:child_process';
 import https from 'node:https';
 import { tmpdir } from 'node:os';
 import { createRequire } from 'node:module';
-import { pngDimensions, validateIconPng } from './icon-png.mjs';
+import { pngDimensions, padBmpToSquarePng, validateIconPng } from './icon-png.mjs';
 import { c, HR_DOUBLE } from './terminal.cjs';
 
 const { registerCleanup, ensureSignalHandlers } = createRequire(import.meta.url)('./cleanup-registry.cjs');
@@ -34,6 +34,7 @@ const checkOnly = process.argv.includes('--check-only');
 
 // 为官网提供更合适图标的站点指定官方资源。
 const OFFICIAL_HOST_SOURCES = new Map(/** @type {[string, string | IconSource][]} */ ([
+    ['amap.com', 'https://is1-ssl.mzstatic.com/image/thumb/Purple211/v4/b6/cd/e3/b6cde33e-2cb4-10b4-293d-62f67f7ac271/AppIcon-0-0-1x_U007epad-0-1-0-85-220.png/512x512bb.jpg'],
     ['archive.org', 'https://archive.org/offshoot_assets/apple-touch-icon.png'],
     ['colab.research.google.com', 'https://www.gstatic.com/colaboratory-static/common/7e9bfd7c9345c7972401c42c04bf40a9/img/favicon.ico'],
     ['cook.yunyoujun.cn', 'https://cook.yunyoujun.cn/favicon.svg'],
@@ -42,9 +43,11 @@ const OFFICIAL_HOST_SOURCES = new Map(/** @type {[string, string | IconSource][]
         url: 'https://img3.doubanio.com/f/talion/7c6364aadf368dc0210173c940cfd0f64ceddc66/pics/icon/m_logo_200.png',
         referer: 'https://m.douban.com/'
     }],
+    ['doubao.com', 'https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red.png'],
     ['drive.google.com', 'https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web-64dp/logo_drive_2026_color_2x_web_64dp.png'],
-    ['earth.google.com', 'https://www.gstatic.com/images/branding/product/2x/earth_64dp.png'],
+    ['earth.google.com', 'https://www.gstatic.com/earth/01-favicon.ico'],
     ['en.wikivoyage.org', 'https://upload.wikimedia.org/wikipedia/commons/8/8a/Wikivoyage-logo.svg'],
+    ['ezgif.com', 'https://ezgif.com/favicon.svg'],
     ['github.com', 'https://github.githubassets.com/favicons/favicon-dark.svg'],
     ['linkedin.com', 'https://play-lh.googleusercontent.com/oij55bxj3e-4JrhGntpki0lnQyE8yQn8X5FPEzZ0t7cLppeiSINynEk7n9COoh7QSaCOZ_yiPO31NVaW4SDbWg=s512'],
     ['maps.google.com', 'https://www.gstatic.com/images/branding/productlogos/maps_2025/v1/web-64dp/logo_maps_2025_color_2x_web_64dp.png'],
@@ -56,18 +59,22 @@ const OFFICIAL_HOST_SOURCES = new Map(/** @type {[string, string | IconSource][]
     }],
     ['onedrive.live.com', 'https://res-1.cdn.office.net/files/fabric-cdn-prod_20230815.002/assets/brand-icons/product/png/onedrive_96x2.png'],
     ['open.spotify.com', 'https://storage.googleapis.com/pr-newsroom-wp/1/2021/02/Spotify_Icon_RGB_Green.png'],
+    ['poki.com', 'https://a.poki-cdn.com/icons/favicon-194x194.png'],
     ['pychess.org', 'https://cdn.jsdelivr.net/gh/pychess/pychess-variants@1.11.89/static/favicon/ms-icon-310x310.png'],
     ['qianwen.com', 'https://img.alicdn.com/imgextra/i3/O1CN01meficLFy3FK0UDAm_!!6000000006257-2-tps-240-240.png'],
     ['shogiwars.heroz.jp', 'https://play-lh.googleusercontent.com/MxcyRQDoC02-XccBkR8hKklHBerLULM1mifESyvIJX11rI8L8rwyfYfhrchFl1DEzNYWvSuRdTfH-JjQ30Z5=w512'],
     ['sspai.com', 'https://sspai.com/apple-touch-icon.png'],
     ['stellarium-web.org', 'https://stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/icon-180.png'],
-    ['translate.google.com', 'https://www.gstatic.com/images/branding/product/2x/translate_64dp.png'],
+    ['translate.google.com', 'https://www.gstatic.com/images/branding/productlogos/translate_2026/v1/web-64dp/logo_translate_2026_color_2x_web_64dp.png'],
     ['twitch.tv', {
         url: 'https://www.twitch.tv/p/press-center/assets/media/glitch.zip',
         entry: 'glitch/Purple/TwitchGlitchPurple.svg'
     }],
+    ['virustotal.com', 'https://www.virustotal.com/gui/images/favicon.svg'],
+    ['wallhaven.cc', 'https://wallhaven.cc/favicon.ico'],
     ['web.localsend.org', 'https://web.localsend.org/logo-512.png'],
-    ['weibo.com', 'https://h5.sinaimg.cn/upload/447/2017/10/12/code_logo.png']
+    ['weibo.com', 'https://h5.sinaimg.cn/upload/447/2017/10/12/code_logo.png'],
+    ['wikihow.com', 'https://www.wikihow.com/favicon_round.ico']
 ]));
 
 /** @param {string} url */
@@ -232,8 +239,9 @@ async function saveAsPng(inputBuffer, destPath, { entry, cropSize } = {}) {
             ({ width, height } = pngDimensions(outputPath));
         }
         if (width !== height) {
-            const side = String(Math.max(width, height));
-            await runSips(['--padToHeightWidth', side, side, outputPath]);
+            const bmpPath = join(workDir, 'unpadded.bmp');
+            await runSips(['-s', 'format', 'bmp', outputPath, '--out', bmpPath]);
+            padBmpToSquarePng(readFileSync(bmpPath), outputPath);
         }
         validateIconPng(outputPath);
         renameSync(outputPath, destPath);
