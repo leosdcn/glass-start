@@ -217,7 +217,7 @@ npm run preview
 - 下载后的图标转换使用 macOS 原生 `sips`。没有 `sips` 的环境仍可构建、托管并验证合规 PNG 的同步行为。没有 `sips` 时检查 PNG 块校验和及压缩图像数据，图片转换仍由 `sips` 完成。
 - 安装依赖、下载或刷新图标和 W3C 在线校验需要网络；仅复用本地图标时不请求外部图标服务。
 
-先用 `node --version` 确认当前环境；`engines` 声明不会自动切换 Node，`start.command` 也只检查 Node 命令是否可用。CI 固定最低支持版本以验证下限，Cloudflare 部署示例则跟随符合要求的 24.x 维护版本。
+先用 `node --version` 确认当前环境；`engines` 声明不会自动切换 Node，`start.command` 也只检查 Node 命令是否可用。CI 使用工作流指定的 Node 24 LTS 版本，Cloudflare 部署示例跟随符合要求的 24.x 维护版本。
 
 ### 版本号维护
 
