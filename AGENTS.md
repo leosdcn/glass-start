@@ -40,10 +40,10 @@
 | 局部 JavaScript / 工具 / 测试逻辑调整 | `npm run lint`，选择直接覆盖改动行为的测试文件；涉及类型检查范围内的 JS、类型声明或类型配置时，按下文选择类型检查命令 | 影响多个模块时扩大到相关文件或对应模块套件 |
 | 扩展清单、扩展构建或共享逻辑的扩展分支调整 | `npm run lint`、`npm test -- infra-chrome-extension`（含类型检查及网页、扩展构建） | 同时改变网页版行为时，加跑直接相关的网页测试；新增远程接口时另行联网走查 |
 | 核心状态机、持久化迁移、Service Worker 升级或构建入口改动 | `npm run lint`。影响范围可以可靠界定时，运行直接相关测试。影响范围广或无法可靠界定时，运行全量 `npm test`。 | — |
-| 版本发布前 | `npm run lint`、`npm test`、`npm run test:w3c`；浏览器验收使用 Chrome | W3C 错误阻断发布；警告分类评估；服务不可用视为校验未完成，恢复后重试 |
+| 版本发布前 | 依次运行 `npm run lint`、`npm test`、`npm run build`、`npm run test:w3c`。浏览器验收使用 Chrome | W3C 错误阻断发布；警告分类评估；服务不可用视为校验未完成，恢复后重试 |
 
 - 局部浏览器回归用 `npm test -- <文件名片段>` 精确筛选；`test:ui` / `test:data` / `test:infra` / `test:lifecycle` 为更大范围的备选入口。纯单元测试直接跑 `node --test test/<对应文件>.test.mjs`。
-- `npm test` 会执行 `tsconfig.json` 和 `tsconfig.sw.json`。改动 `scripts/`、`test/support/` 或类型配置时，运行 `npm run typecheck`（同时覆盖 `tsconfig.scripts.json`）。
+- `npm test` 会执行 `tsconfig.json` 和 `tsconfig.sw.json`。改动 `scripts/`、`test/support/` 或类型配置时，运行 `npm run typecheck`，一并覆盖 `tsconfig.scripts.json` 和 `tsconfig.tests.json`。
 - 仅在高风险改造、版本发布或用户明确要求时运行全量 `npm test`；同一版本已通过的检查不重复运行，验证失败先定位原因。
 - 不为文档、文案或简单样式调整新增测试。行为修复需要回归保护时，按业务域补充到对应测试文件（以独立 `test()` 隔离、用 `after`/`finally` 清理全局状态并用确定性等待替代固定 `sleep()`），不新建按修复批次命名的杂烩测试文件。
 

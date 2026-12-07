@@ -91,7 +91,7 @@ async function compileTailwindCss() {
         const cliPkg = require.resolve('@tailwindcss/cli/package.json', { paths: [ROOT_DIR] });
         cliBin = path.resolve(path.dirname(cliPkg), 'dist', 'index.mjs');
     } catch (e) {
-        throw new Error(`未能找到本地 @tailwindcss/cli 依赖包，请先执行 npm install。\n(${e instanceof Error ? e.message : String(e)})`);
+        throw new Error(`未能找到本地 @tailwindcss/cli 依赖包，请在项目根目录执行 npm ci --include=dev。\n(${e instanceof Error ? e.message : String(e)})`);
     }
 
     try {
@@ -495,15 +495,8 @@ async function main({ testSnapshotDir, snapshotOnlyDir } = {}) {
     if (!checkTailwindInstalled()) {
         console.error(`\n${c.yellow}❌ 未检测到 Tailwind CSS 依赖 (node_modules/tailwindcss)。${c.reset}`);
         console.error('');
-        console.error('   请在项目根目录先安装依赖（包含 devDependencies 中的 tailwindcss）：');
-        console.error('');
-        console.error(`       ${c.bold}npm install${c.reset}`);
-        console.error('');
-        console.error('   若已安装过仍报此错，可尝试删除 node_modules 后重新安装：');
-        console.error('');
-        console.error(`       ${c.bold}rm -rf node_modules && npm install${c.reset}`);
-        console.error('');
-        console.error('   💡 提示：从 GitHub 下载的 ZIP 或新克隆的仓库不包含 node_modules，需先执行上述安装步骤。');
+        console.error('   请在项目根目录按锁文件安装依赖，包含开发依赖。');
+        console.error(`       ${c.bold}npm ci --include=dev${c.reset}`);
         process.exit(1);
     }
 

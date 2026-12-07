@@ -65,7 +65,7 @@ Glass Start can be built as a Chrome new tab extension or deployed as a static w
 
 ### Chrome new tab extension
 
-**Download and install.** Download the extension ZIP listed in the release notes and follow the installation or update instructions. To use the current source version, build it with the steps below. [GitHub Releases](https://github.com/leosdcn/glass-start/releases/latest)
+**Download and install.** Download the extension ZIP listed in the release notes and follow the installation or update instructions. The ZIP filename gives the packaged version. This guide follows the source version. To use that version, build the extension with the steps below. [Source version](./package.json) · [GitHub Releases](https://github.com/leosdcn/glass-start/releases/latest)
 
 **Build from source**:
 
@@ -127,15 +127,13 @@ npm run preview
 
 ### 2. Search and quick navigation
 
-**Search box update in v5.6.0.** Search by image or image URL, and open web links directly from the search box.
-
 - **Type to search**: type letters or numbers on the start page; the search field receives focus and your input automatically.
 - **Combined suggestions**: search for preset bookmarks by either their Chinese or English catalog name. Matching local bookmarks appear first, followed by search-engine suggestions. Online results depend on service availability, and cached results can appear immediately.
 - **Input methods**: during text composition, an open suggestions panel keeps its current contents. The input method handles the arrow keys and Enter. Web suggestions update after you commit the text.
 - **Keyboard selection**: use `↑` / `↓` to select a suggestion and `Enter` to open it. Use `←` / `→` to clear the selection and move the caret, then press `Enter` to search for the typed text.
 - **Open in a new tab**: press `Cmd + Enter`, `Ctrl + Enter` or `Alt + Enter` to open the selected item or run the search in a new tab.
 - **Search by image**: when the search field is empty, click the camera on the right to choose a file. When the field contains text, the right side shows the clear button. You can also drop an image onto the search box, or paste an image into the search field with `Cmd + V` or `Ctrl + V`. Bing and Google use their own image search services. With Wikipedia selected, the Chinese interface uses Bing and the English interface uses Google Lens.
-- **Open links directly**: type an image URL or a web address and press Enter to search for the image or open the page. For URLs without a recognized image extension, the app briefly checks whether the link points to an image and opens the original URL if the check fails or times out.
+- **Open links directly.** Enter a complete `http://` or `https://` URL, or one starting with `//`, such as `https://example.com`. Entering just `example.com` runs a keyword search. Image URLs go to the current image search engine. If the image check fails or times out, the original URL opens.
 - **Search engines**: click the icon on the left of the search field to choose Bing, Google or Wikipedia. Without a saved preference, English defaults to Google and Chinese to Bing. Your saved engine choice takes priority over the language default.
 
 ### 3. Maintaining default bookmarks
@@ -199,7 +197,7 @@ Click the settings button at the bottom right to edit quick bookmarks, customize
 - **Language**. Select **Follow browser**, **简体中文** or **English** at the top right of settings, then click **Done** to save. The page reloads when the effective interface language changes. The interface, weather and built-in catalog follow the selected language. Custom and imported text stays as entered. On first use, the app follows your browser's language, falling back to English for unsupported languages. The website and extension save their preferences separately, and language changes work offline. Time remains in 24-hour format. Temperature defaults to Celsius and can be switched to Fahrenheit in the weather details. The extension's name on Chrome's management page follows Chrome's language. PWA installation names use the default metadata.
 - **Export / Import**: Export includes the current quick bookmark draft and which fields it inherits from the catalog. Importing JSON asks you to replace the draft; click Done to save it. Backups do not contain wallpaper images, appearance settings or search preferences.
   The export uses `{ version, exportDate, bookmarks }` with format version `1.1`. Import also accepts a bookmark array or catalog JSON with `categories[].bookmarks`. For duplicate links, the first valid entry is kept.
-- **Refresh offline cache / Restore defaults**: cache clearing removes this deployment’s offline images and preserves the active app’s core cache, other deployments and the web’s shared icon cache. Refreshing the offline cache on the web or reloading the extension page discards unsaved edits. Confirming Restore defaults removes custom quick bookmarks, wallpapers and preferences. Editing, saving and cancellation are disabled during the reset and restored on completion or failure. Export bookmarks first if you need a backup.
+- **Clear the offline image cache / Restore defaults**: cache clearing removes this deployment’s offline images and preserves the active app’s core cache, other deployments and the web’s shared icon cache. Clearing the offline image cache reloads the web page. Both this reload and reloading the extension page discard unsaved changes. Confirming Restore defaults removes custom quick bookmarks, wallpapers and preferences. Editing, saving and cancellation are disabled during the reset and restored on completion or failure. Export bookmarks first if you need a backup.
 
 ### 5. Keyboard shortcuts
 
@@ -256,35 +254,23 @@ npm run lint
 npm test -- data-settings-save
 
 # 5. Build when deploying or inspecting the production website.
-# No separate build is needed if the test runner has already built it.
 npm run build
 
 # Extension development: build, reload in Chrome and open a new tab.
 npm run build:extension
 ```
 
-[AGENTS.md](./AGENTS.md#验证) (Chinese) defines the required validation scope. Prefer directly relevant tests for local changes. `npm test -- <filename-fragment> [more fragments]` runs each file matching any fragment once. Each fragment must match at least one file. The runner checks types and builds as needed first. When a build is needed, it runs alongside the type check, so do not repeat either manually. The build is skipped only when all matching tests are on the runner's [standalone unit-test list](./test/support/test-selection.mjs). With no arguments, `npm test` runs the full suite, intended for high-risk changes across modules, releases or explicitly requested full validation.
+[AGENTS.md](./AGENTS.md#验证) (Chinese) defines the required validation scope. Prefer directly relevant tests for local changes. `npm test -- <filename-fragment> [more fragments]` runs each file matching any fragment once. Each fragment must match at least one file. The runner checks types and builds a test snapshot in a separate session directory when needed. The build is skipped only when all matching tests are on the runner's [standalone unit-test list](./test/support/test-selection.mjs). With no arguments, `npm test` runs the full suite, intended for high-risk changes across modules, releases or explicitly requested full validation.
 
 `test:ui`, `test:data`, `test:infra` and `test:lifecycle` all filter by filename fragment. For example, `npm run test:ui` matches filenames containing `ui`, so it also runs `infra-build-pipeline` and `infra-sw-update-ui`.
 
-When a build is needed, `npm test` publishes `dist/` and keeps a copy of the web build and a matching test script in a separate session directory. The test server reads that snapshot, so a later development rebuild cannot affect the running tests. Extension regression tests also build in the session directory. Use `npm run build:extension` to generate `extension/` for local installation. Set `CHROME_PROFILE_DIR` to choose the parent directory for Chrome test profiles. Each session cleans up its own subdirectory; use `GLASS_TEST_CONCURRENCY` to customize concurrent test processes (defaults adaptively based on CPU cores, capped at 4, or 1 in CI), and `GLASS_TEST_TIMEOUT` to adjust the per-test timeout fuse (defaults to 60000ms).
+The test server reads the web snapshot and matching test script from the session directory. Extension regression tests build there too. Use `npm run build` to generate the root `dist/` and `npm run build:extension` to generate `extension/` for local installation. Set `CHROME_PROFILE_DIR` to choose the parent directory for Chrome test profiles. Each session cleans up its own subdirectory; use `GLASS_TEST_CONCURRENCY` to customize concurrent test processes (defaults adaptively based on CPU cores, capped at 4, or 1 in CI), and `GLASS_TEST_TIMEOUT` to adjust the per-test timeout fuse (defaults to 60000ms).
 
 When upgrading development tools, update both `package.json` and `package-lock.json`. `npm ci` reproduces the locked versions; a `^` range permits updates but does not make each `npm ci` upgrade packages automatically. Keep Tailwind and its CLI on the same version. These development dependencies can affect the generated CSS, so rebuild and verify affected website and extension layouts after upgrading them. For Stylelint upgrades, check rule migrations and the corresponding validation regressions.
 
-`npm run test:w3c` does not build the project; release validation should use `dist/` generated by the current build or test run. It checks the complete HTML with the online Nu checker and validates modern CSS syntax and declaration values in embedded `style` blocks with the development dependency Stylelint 18. Legacy Nu CSS diagnostics located in those independently checked blocks are counted separately, without a property-name allowlist. HTML errors, inline `style` attribute errors and CSS diagnostics without a usable location remain checked by Nu. The request supplies the page's canonical URL as `Content-Location` to avoid false same-origin CSP warnings. Override the document address with `W3C_DOCUMENT_URL=https://example.com/start/ npm run test:w3c`; the submitted document is still the local build. Real errors exit with code 1, while service or tool failures exit with code 2. This check does not replace browser testing or verification of deployed response headers.
+Before a release, run `npm run build` and then `npm run test:w3c` to check the newly generated `dist/`. This uses Nu to check HTML and Stylelint to check embedded CSS. The request supplies the page's canonical URL as `Content-Location` to avoid false same-origin CSP warnings. Override the document address with `W3C_DOCUMENT_URL=https://example.com/start/ npm run test:w3c`; the submitted document is still the local build. Real errors exit with code 1, while service or tool failures exit with code 2. This check does not replace browser testing or verification of deployed response headers.
 
-`npm run typecheck` checks all JavaScript modules under `src/js/` and the type contracts in `test/types/contracts.js`, strictly checks `sw.js` in a separate Worker environment, and checks the Node scripts under `scripts/` and `test/support/`. The scope is defined in `tsconfig.json`, `tsconfig.sw.json` and `tsconfig.scripts.json`; `npm test` runs the first two configs. `npm run test:unit` uses the runner's shared standalone test list, checks types and tests search, weather conversion, drafts and related logic without a build or Chrome.
-
-Related browser regressions are grouped in the following files. Add related regressions to the corresponding file rather than creating one per fix.
-
-| Filename fragment | Coverage |
-| :--- | :--- |
-| `data-wallpaper.test` | Image decoding, original image uploads, preview cancellation, shared loads and failure retries |
-| `data-wallpaper-storage` | Selection commits, transaction failures, session isolation and restoration priority |
-| `data-bookmark-picker` | Picker node reuse, catalog invalidation and icon preview requests |
-| `ui-nav-rendering` | Lazy icon loading, category position caching, highlight animation and native scrolling |
-| `ui-modal-accessibility` | Native modal isolation, focus restoration and interaction during exit transitions |
-| `infra-theme-favicon` | Theme configuration, icon fallbacks, cache eviction and direct icon navigation |
+`npm run typecheck` covers the page, Service Worker, tooling scripts and top-level test files. `npm run test:unit` needs neither a build nor Chrome. The architecture index lists test filters by feature. [Type-checking scope](./docs/ARCHITECTURE.md#安全与验证边界) · [Feature index](./docs/ARCHITECTURE.md#按问题定位)
 
 `npm run benchmark` builds and measures frame intervals during initial and repeated screen transitions. By default, it measures the local production build; the page may still make its usual network requests, such as weather updates. See the [transition benchmark guide](./docs/TRANSITION_BENCHMARK.md) (Chinese) for options, metrics and headless-browser limitations.
 
