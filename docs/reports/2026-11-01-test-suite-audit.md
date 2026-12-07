@@ -4,7 +4,7 @@
 
 ## 计数与审查方法
 
-逐份阅读 `test/` 顶层 37 个 `.test.mjs` 文件，按触发入口、执行环境、故障阶段和断言结果比较，而非只按名称判断重复。运行器报告的 67 项由具名 `test()` 和整文件入口共同组成；`makeTester().pass()` 以及部分顶层断言不会分别增加这个数字。下表编号按文件名和文件内声明顺序生成，用于完整映射，非并发完成顺序。
+逐份阅读 `test/` 顶层 37 个 `.test.mjs` 文件，按触发入口、执行环境、故障阶段和断言结果比较，而非只按名称判断重复。运行器报告的 67 项由具名 `test()` 和整文件入口共同组成；`makeTester().pass()` 以及部分顶层断言不会分别增加这个数字。下表编号按文件名和文件内声明顺序生成，用于完整映射，非并发完成顺序。 表中的旧文件名可在当时的测试目录查阅。 [对应提交的测试目录](https://github.com/leosdcn/glass-start/tree/e4e983350da83bc68df20f1f5d18701ced2ff0c9/test)
 
 结论：没有确认可整份废弃的测试文件。保留 67 个运行入口；精简重复或无效检查，撤除指纹裁决测试的 HTTP/Chrome 会话。七份测试/辅助文件合计净减少 67 行，不将版本号和本报告计入精简数字。
 
@@ -34,26 +34,26 @@
 | 3 | [data-animation-cleanup-unit.test.mjs](../../test/data-animation-cleanup-unit.test.mjs)：新排序和删除接管旧 FLIP，旧收尾不能清除新动效 | 保留；可控事件、计时器与 rAF 验证收尾所有权，真实浏览器难以稳定制造这些顺序。 |
 | 4 | [data-animation-cleanup-unit.test.mjs](../../test/data-animation-cleanup-unit.test.mjs)：新图片加载或解码失败不阻断旧淡入的 rAF、计时器及图层收尾 | 保留；可控事件、计时器与 rAF 验证收尾所有权，真实浏览器难以稳定制造这些顺序。 |
 | 5 | [data-animation-cleanup-unit.test.mjs](../../test/data-animation-cleanup-unit.test.mjs)：较新壁纸完成后，旧淡入回调不能覆盖它 | 保留；可控事件、计时器与 rAF 验证收尾所有权，真实浏览器难以稳定制造这些顺序。 |
-| 6 | [data-audit-fixes.test.mjs](../../test/data-audit-regressions.test.mjs)：迁移、导入、保存故障和触摸排序集成（整文件入口） | 精简一个未消费快照；保留迁移两键失败、导入会话隔离、部分重置、真实离线与多指拖拽。 |
-| 7 | [data-audit-regressions.test.mjs](../../test/data-audit-regressions.test.mjs)：数据边界、建议激活、空草稿和迟到响应集成（整文件入口） | 保留；存储读取、DOM 篡改不影响模型激活、空草稿、键盘排序、JSONP/CORS 迟到回调及损坏缓存启动。 |
-| 8 | [data-bookmark-catalog.test.mjs](../../test/data-bookmark-picker.test.mjs)：目录索引与简介继承/清空集成（整文件入口） | 保留；目录完整 URL 与搜索身份不同，缺省简介和显式空串经导入、导出、重载后仍不同。 |
+| 6 | `data-audit-fixes.test.mjs`：迁移、导入、保存故障和触摸排序集成（整文件入口） | 精简一个未消费快照；保留迁移两键失败、导入会话隔离、部分重置、真实离线与多指拖拽。 |
+| 7 | `data-audit-regressions.test.mjs`：数据边界、建议激活、空草稿和迟到响应集成（整文件入口） | 保留；存储读取、DOM 篡改不影响模型激活、空草稿、键盘排序、JSONP/CORS 迟到回调及损坏缓存启动。 |
+| 8 | `data-bookmark-catalog.test.mjs`：目录索引与简介继承/清空集成（整文件入口） | 保留；目录完整 URL 与搜索身份不同，缺省简介和显式空串经导入、导出、重载后仍不同。 |
 | 9 | [data-bookmark-picker.test.mjs](../../test/data-bookmark-picker.test.mjs)：目录图标复用与过期预览请求 | 保留；目录索引单元验证不能代替真实图片节点、焦点控件、防抖取消与挑选器禁用状态。 |
 | 10 | [data-bookmark-picker.test.mjs](../../test/data-bookmark-picker.test.mjs)：挑选器节点复用与目录失效 | 保留；目录索引单元验证不能代替真实图片节点、焦点控件、防抖取消与挑选器禁用状态。 |
-| 11 | [data-features.test.mjs](../../test/data-bookmarks-features.test.mjs)：搜索、书签持久化、天气交互与唤醒综合（整文件入口） | 精简重复主题采样与弱 JSONP 检查、无效 XSS 标志；保留搜索集成、成功迁移、天气控件、旧标签和唤醒装配。 |
+| 11 | `data-features.test.mjs`：搜索、书签持久化、天气交互与唤醒综合（整文件入口） | 精简重复主题采样与弱 JSONP 检查、无效 XSS 标志；保留搜索集成、成功迁移、天气控件、旧标签和唤醒装配。 |
 | 12 | [data-i18n-unit.test.mjs](../../test/data-i18n-unit.test.mjs)：explicit language, browser priority, Chinese variants and invalid preferences | 保留并纳入纯单元清单；语言解析、参数替换、日期与目录身份不需要构建产物或浏览器。 |
 | 13 | [data-i18n-unit.test.mjs](../../test/data-i18n-unit.test.mjs)：complete messages, singular/plural, one-pass parameters and fallback | 保留并纳入纯单元清单；语言解析、参数替换、日期与目录身份不需要构建产物或浏览器。 |
 | 14 | [data-i18n-unit.test.mjs](../../test/data-i18n-unit.test.mjs)：Chinese date separates weekday while English and forecast labels keep native formatting | 保留并纳入纯单元清单；语言解析、参数替换、日期与目录身份不需要构建产物或浏览器。 |
 | 15 | [data-i18n-unit.test.mjs](../../test/data-i18n-unit.test.mjs)：catalog translation uses stable identity without mutating original defaults | 保留并纳入纯单元清单；语言解析、参数替换、日期与目录身份不需要构建产物或浏览器。 |
 | 16 | [data-i18n.test.mjs](../../test/data-i18n.test.mjs)：中英文全站、首帧、持久化与离线综合（整文件入口） | 保留；实际语言保存/取消、首帧翻译、用户文字继承、不同语言目标 URL、英文布局和离线切换。 |
-| 17 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：首次定位失败不请求默认城市天气，旧版兜底缓存也不能复用 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 18 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：强制重新定位失败后沿用成功位置，仍可获取新天气，包括真实定位到上海 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 19 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：天气正文超时结束共享刷新任务，随后可重新刷新 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 20 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：旧缓存时间字段在读取边界转换，渲染沿用统一字段 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 21 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：预报图标或描述独立变化更新界面，相同内容仍复用 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 22 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：读取中的旧上传不能覆盖后选预设，保存等待新上传处理和落盘 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 23 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：解码中的旧上传、旧错误回调不能覆盖新上传或重置 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 24 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：读取或压缩失败结束保存等待，重新选择可恢复 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
-| 25 | [data-priority-fixes-unit.test.mjs](../../test/data-priority-fixes-unit.test.mjs)：取消设置终止读取或处理中的上传，迟到回调不渲染或保存 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 17 | `data-priority-fixes-unit.test.mjs`：首次定位失败不请求默认城市天气，旧版兜底缓存也不能复用 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 18 | `data-priority-fixes-unit.test.mjs`：强制重新定位失败后沿用成功位置，仍可获取新天气，包括真实定位到上海 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 19 | `data-priority-fixes-unit.test.mjs`：天气正文超时结束共享刷新任务，随后可重新刷新 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 20 | `data-priority-fixes-unit.test.mjs`：旧缓存时间字段在读取边界转换，渲染沿用统一字段 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 21 | `data-priority-fixes-unit.test.mjs`：预报图标或描述独立变化更新界面，相同内容仍复用 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 22 | `data-priority-fixes-unit.test.mjs`：读取中的旧上传不能覆盖后选预设，保存等待新上传处理和落盘 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 23 | `data-priority-fixes-unit.test.mjs`：解码中的旧上传、旧错误回调不能覆盖新上传或重置 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 24 | `data-priority-fixes-unit.test.mjs`：读取或压缩失败结束保存等待，重新选择可恢复 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
+| 25 | `data-priority-fixes-unit.test.mjs`：取消设置终止读取或处理中的上传，迟到回调不渲染或保存 | 保留；网络正文超时、旧缓存转换、上传读取/压缩/解码各故障与取消时机分别覆盖独立边界。 |
 | 26 | [data-pure-models.test.mjs](../../test/data-pure-models.test.mjs)：低降水概率且当前无雨时平滑预报，高降水概率保留雨天预报 | 保留；真实纯函数与草稿模型。部分断言在 test() 外执行，运行器数字不能表示全部断言量。 |
 | 27 | [data-pure-models.test.mjs](../../test/data-pure-models.test.mjs)：昼夜及未知天气代码保留原有图标回退 | 保留；真实纯函数与草稿模型。部分断言在 test() 外执行，运行器数字不能表示全部断言量。 |
 | 28 | [data-pure-models.test.mjs](../../test/data-pure-models.test.mjs)：地名合并重复行政区，保留同名省市并消除前缀重复 | 保留；真实纯函数与草稿模型。部分断言在 test() 外执行，运行器数字不能表示全部断言量。 |

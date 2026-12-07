@@ -69,7 +69,7 @@
 
 ### Chrome 新标签页扩展
 
-**下载安装**。下载发布说明中列出的扩展 ZIP，按说明安装或更新。要使用当前源码的版本，可按下方步骤构建。[GitHub Releases](https://github.com/leosdcn/glass-start/releases/latest)
+**下载安装**。下载发布说明中的扩展 ZIP，按说明安装或更新。安装包版本见 ZIP 文件名。本文功能说明跟随源码版本，如需该版本，请按下方步骤构建。 [源码版本](./package.json) · [GitHub Releases](https://github.com/leosdcn/glass-start/releases/latest)
 
 **从源码构建**：执行以下命令。
 
@@ -125,8 +125,6 @@ npm run preview
 
 ### 2. 智能搜索与快捷跳转
 
-**v5.6.0 搜索框升级** — 支持图片搜索以及链接跳转。
-
 - **盲打即搜**：在首屏直接键入字母或数字，搜索框自动获得焦点并接收输入。
 - **混合联想**：预设书签支持用目录中的中英文名称检索。本地书签结果先显示，搜索引擎联想随后补充。网络结果取决于服务可用性，已有缓存时可直接展示。
 - **输入法组词**：组词期间保留已经展开的网页联想，方向键和回车由输入法处理。确认文字后，网页联想按完整查询更新。
@@ -134,7 +132,7 @@ npm run preview
 - **新标签打开**：按 `Cmd + Enter`、`Ctrl + Enter` 或 `Alt + Enter` 可在新标签页中打开选中项或执行搜索。
 - **多引擎切换**：点击搜索框左侧图标，可切换 Bing、Google、Wikipedia 等搜索引擎。没有保存的偏好时，中文默认 Bing，英文默认 Google；用户已保存的选择优先。
 - **以图搜图**：搜索框为空时，点右侧的相机选图。有文字时，右侧显示清空按钮。也可以把图片拖到搜索框，或在搜索框内按 `Cmd + V` / `Ctrl + V` 粘贴已复制的图片。当前引擎为 Bing 或 Google 时，使用对应的图片搜索服务。选了 Wikipedia 时，中文界面用 Bing，英文界面用 Google Lens。
-- **链接直达**：在搜索框输入图片直链后按回车，会用当前的图片搜索引擎搜图；普通网页链接直接打开。无图片后缀的链接会短暂尝试识别，识别失败或超时则打开原网址。
+- **链接直达**。输入完整的 `http://`、`https://` 或以 `//` 开头的网址后按回车，例如 `https://example.com`。仅输入 `example.com` 会按关键词搜索。图片网址交给当前搜图引擎，其余网址在图片识别失败或超时后打开原地址。
 
 ### 3. 默认书签维护
 **共享书签目录与中文默认快捷书签维护在根目录 `bookmarks.json`**：
@@ -194,7 +192,7 @@ npm run preview
 - **界面语言**。在设置弹窗右上角选择跟随浏览器、简体中文或 English，点击「完成」保存。实际界面语言变化时，页面会刷新。界面、天气、内置分类和书签简介随语言切换，用户改写和导入的文字保留原文。首次使用默认跟随浏览器，不支持的语言回退英文。网页与扩展分别保存语言偏好，离线也可切换。时间保持 24 小时制。温度默认摄氏度，可在天气详情中切换摄氏度／华氏度。扩展管理页名称跟随 Chrome 的语言，PWA 安装名称保留默认元数据。
 - **导出 / 导入**：导出当前快捷书签草稿，包含尚未点击「完成」的书签修改及目录继承信息。导入 JSON 后确认替换草稿，再点击「完成」生效。备份不包含壁纸图片、外观或搜索偏好。
   导出格式为 `{ version, exportDate, bookmarks }`，当前格式版本为 `1.1`。导入也接受书签数组或含 `categories[].bookmarks` 的目录 JSON。重复链接保留首个有效条目。
-- **刷新离线缓存 / 还原初始设置**：缓存清理处理当前部署的离线图片，同源其他部署和网页共享图标池保留。已注册的 Service Worker 继续使用核心缓存，版本接管后按现有规则回收旧缓存。网页刷新离线缓存和扩展重新加载页面都会丢弃未保存的草稿。确认还原后清除自定义快捷书签、壁纸与偏好；提交期间暂时禁用编辑、保存和取消，完成或失败后解除限制。操作前可先导出书签。
+- **清理离线图片缓存 / 还原初始设置**：缓存清理处理当前部署的离线图片，同源其他部署和网页共享图标池保留。已注册的 Service Worker 继续使用核心缓存，版本接管后按现有规则回收旧缓存。清理离线图片缓存会重新加载网页。扩展也可手动重新加载页面，两种操作都会丢弃未保存的草稿。确认还原后清除自定义快捷书签、壁纸与偏好；提交期间暂时禁用编辑、保存和取消，完成或失败后解除限制。操作前可先导出书签。
 
 ### 5. 键盘快捷键
 
@@ -249,37 +247,26 @@ npm run sync:icons
 npm run lint
 npm test -- data-settings-save
 
-# 5. 需要部署或检查网页生产产物时构建 (测试运行器已构建时无需重复)
+# 5. 需要部署或检查网页生产产物时构建
 npm run build
 
 # 扩展开发：构建后在 Chrome 扩展管理页重新加载，并重新打开新标签页
 npm run build:extension
 ```
 
-验证范围以 [AGENTS.md](./AGENTS.md#验证) 为准，局部修改优先运行直接相关测试。`npm test -- <文件名片段> [更多片段]` 执行任一片段匹配的测试文件，每个文件只运行一次。任一片段没有匹配时会报错。运行前会检查类型，并按需构建；需要构建时，两项并行执行，无需重复手动检查类型或构建。仅匹配[运行器明确列出的纯单元测试](./test/support/test-selection.mjs)时跳过构建。无参数的 `npm test` 执行全套，用于高风险跨模块改造、发布或明确要求全量验证的场景。
+验证范围以 [AGENTS.md](./AGENTS.md#验证) 为准，局部修改优先运行直接相关测试。`npm test -- <文件名片段> [更多片段]` 执行任一片段匹配的测试文件，每个文件只运行一次。任一片段没有匹配时会报错。运行器检查类型，并按需在独立会话目录构建测试快照。仅匹配[运行器明确列出的纯单元测试](./test/support/test-selection.mjs)时跳过构建。无参数的 `npm test` 执行全套，用于高风险跨模块改造、发布或明确要求全量验证的场景。
 
 `test:ui`、`test:data`、`test:infra` 和 `test:lifecycle` 都按文件名片段筛选。例如，`npm run test:ui` 匹配名称中含 `ui` 的测试，也会运行 `infra-build-pipeline` 和 `infra-sw-update-ui`。
 
-需要构建时，`npm test` 发布 `dist/` 并将本轮网页产物和同指纹测试脚本保存在独立会话目录。测试服务从该快照读取，开发服务随后重建也不会影响正在运行的测试。扩展回归在会话目录生成扩展，供日常安装的 `extension/` 由 `npm run build:extension` 生成。设置 `CHROME_PROFILE_DIR` 可指定 Chrome 测试配置的父目录，每个会话只清理自己创建的子目录；通过 `GLASS_TEST_CONCURRENCY` 可自定义并发测试进程数（默认根据 CPU 核心数自适应，上限 4，CI 为 1），`GLASS_TEST_TIMEOUT` 可调整单个测试超时熔断阈值（默认 60000ms）。
+测试服务从会话目录读取网页快照和同指纹测试脚本，扩展回归也在其中构建。用 `npm run build` 生成项目根目录的 `dist/`，用 `npm run build:extension` 生成供日常安装的 `extension/`。设置 `CHROME_PROFILE_DIR` 可指定 Chrome 测试配置的父目录，每个会话只清理自己创建的子目录；通过 `GLASS_TEST_CONCURRENCY` 可自定义并发测试进程数（默认根据 CPU 核心数自适应，上限 4，CI 为 1），`GLASS_TEST_TIMEOUT` 可调整单个测试超时熔断阈值（默认 60000ms）。
 
 升级开发组件时同步维护 `package.json` 与 `package-lock.json`；`npm ci` 按锁文件复现版本，`^` 声明的是允许更新的范围，不会让每次 `npm ci` 自动升级。Tailwind 与其 CLI 保持版本一致；它们虽然是开发依赖，升级仍可能改变生成的 CSS，须重建并验证受影响的网页和扩展布局。Stylelint 升级则需核对规则迁移与对应校验回归。
 
-`npm run test:w3c` 不自动构建，发布校验应使用本轮构建或测试生成的 `dist/`。它使用 Nu 检查完整 HTML，并用开发依赖 Stylelint 18 检查内嵌 `style` 块的现代 CSS 语法与属性值。Nu 在这些已复核样式块上的旧 CSS 引擎诊断单独计数，HTML、行内 `style` 属性和无法定位的 CSS 错误仍保留。命令默认连接 W3C 公共服务，可用 `W3C_VALIDATOR_URL='http://127.0.0.1:8888/?out=json' npm run test:w3c` 使用已启动的本地 Nu 服务。CI 使用固定镜像的本地 Nu 检查本轮构建产物。
+发布前先运行 `npm run build`，再运行 `npm run test:w3c` 校验本轮生成的 `dist/`。它用 Nu 检查 HTML，用 Stylelint 检查内嵌样式。命令默认连接 W3C 公共服务，可用 `W3C_VALIDATOR_URL='http://127.0.0.1:8888/?out=json' npm run test:w3c` 使用已启动的本地 Nu 服务。CI 使用固定镜像的本地 Nu 检查本轮构建产物。
 
 请求以页面 canonical 地址提供 `Content-Location`，避免同源资源的 CSP 误报。验证其他部署时可用 `W3C_DOCUMENT_URL=https://example.com/start/ npm run test:w3c` 覆盖来源地址，提交内容仍为本地产物。真实错误退出码为 1，服务或工具异常为 2。校验不能替代浏览器表现和实际托管响应头检查。
 
-`npm run typecheck` 检查 `src/js/` 下全部 JavaScript 模块及 `test/types/contracts.js` 类型契约，在独立 Worker 类型环境中严格检查 `sw.js`，并检查 `scripts/` 与 `test/support/` 下的 Node 工具脚本；范围以 `tsconfig.json`、`tsconfig.sw.json` 和 `tsconfig.scripts.json` 为准，`npm test` 执行前两项配置。`npm run test:unit` 复用运行器的纯单元测试清单，检查类型并验证搜索、天气转换与草稿等逻辑，无需构建或 Chrome。
-
-相近的浏览器回归按功能集中在以下文件中。后续同类回归优先加入对应文件，避免按每次修复新增文件。
-
-| 文件名筛选片段 | 覆盖范围 |
-| :--- | :--- |
-| `data-wallpaper.test` | 图片解码、原图上传校验、预览取消、加载复用与失败重试 |
-| `data-wallpaper-storage` | 选择提交、事务失败、会话隔离与恢复优先级 |
-| `data-bookmark-picker` | 挑选器节点复用、目录失效与图标预览请求 |
-| `ui-nav-rendering` | 图标延迟加载、分类位置缓存、高亮动画与原生滚动 |
-| `ui-modal-accessibility` | 原生模态隔离、焦点归还与退场交互 |
-| `infra-theme-favicon` | 主题配置、图标回退、缓存驱逐与图标直接导航 |
+`npm run typecheck` 覆盖网页、Service Worker、工程脚本和顶层测试文件。`npm run test:unit` 无需构建或 Chrome。各功能对应的测试筛选片段见架构索引。 [类型检查范围](./docs/ARCHITECTURE.md#安全与验证边界) · [按问题定位](./docs/ARCHITECTURE.md#按问题定位)
 
 `npm run benchmark` 构建并评测首次与多轮切屏帧间隔，默认评测本地生产产物；页面自身的天气等网络请求仍按应用行为发生。参数、统计口径及无头浏览器限制见 [切屏评测说明](./docs/TRANSITION_BENCHMARK.md)。
 

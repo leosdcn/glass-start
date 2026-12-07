@@ -341,7 +341,25 @@ Chrome（首屏已有的 `.is-chrome` 标记）为两屏保留 `will-change: tra
 
 ## 搜索与天气
 
-`utils/bookmark-search.js` 负责纯数据匹配与排序，`modules/search.js` 负责候选装配、请求和界面，`modules/search-events.js` 负责控件事件、输入法与搜索按键。本地候选随输入即时更新，网络请求防抖。查询已有本地候选或面板已经展开时，防抖期间就显示网络占位。占位组对辅助技术隐藏，仅有占位时以 `aria-busy` 标记列表。书签和网络联想同时出现时以横线分隔。清空输入或候选为空时，面板淡出后再清理候选节点。
+### 搜索
+
+```mermaid
+flowchart LR
+    Input["搜索框输入"] -->|关键词| Local["即时匹配本地书签"]
+    Input -->|关键词| Remote["复用联想缓存，或防抖后向当前引擎请求"]
+    Local --> Suggestions["候选列表"]
+    Remote -->|成功| Suggestions
+    Remote -->|失败时沿用本地匹配| Suggestions
+    Suggestions -->|选择书签| Bookmark["打开书签网址"]
+    Suggestions -->|选择联想词| Results["打开搜索引擎结果页"]
+    Input -->|直接提交关键词| Results
+    Input -->|提交完整网址| Link["判断能否作为图片打开"]
+    Link -->|普通网址| Website["打开原网址"]
+    Link -->|提交图片网址| ImageSearch["由 Bing 或 Google Lens 展示搜图结果"]
+    File["选图、拖入或粘贴单张图片"] -->|浏览器处理后通过表单上传| ImageSearch
+```
+
+`utils/bookmark-search.js` 负责纯数据匹配与排序，`modules/search-suggestions.js` 负责候选装配、请求和界面，`modules/search.js` 负责切换引擎与分流提交，`modules/search-events.js` 负责控件事件、输入法与搜索按键。本地候选随输入即时更新，网络请求防抖。查询已有本地候选或面板已经展开时，防抖期间就显示网络占位。占位组对辅助技术隐藏，仅有占位时以 `aria-busy` 标记列表。书签和网络联想同时出现时以横线分隔。清空输入或候选为空时，面板淡出后再清理候选节点。
 
 开始组词时作废未决联想，保留已展开的面板，并将方向键和回车交给输入法。组词结束时按完整查询刷新候选，之后的独立 Enter 可立即提交。Tab 和 Shift+Tab 收起候选并按浏览器默认顺序移动焦点。
 
@@ -355,6 +373,22 @@ Chrome（首屏已有的 `.is-chrome` 标记）为两屏保留 `will-change: tra
 
 网页版的 Bing / Google 使用 JSONP，Wikipedia 使用 CORS `fetch`；Chrome 扩展三种引擎均通过 `fetch` 读取 JSON，域名权限与连接范围由扩展清单声明。相同引擎与查询共享未完成请求及候选节点。格式有效的空结果也进入短期缓存，响应格式错误时允许重试。请求序号 `activeSuggestReqId`、超时和关闭清理共同隔离过期响应；输入变化时即作废旧请求，防抖等待期间及关闭列表后，旧结果不能覆盖新状态。选中与打开操作读取内存结果，DOM 仅展示并传递索引。
 
+### 天气
+
+```mermaid
+flowchart LR
+    Start["启动、回到前台或定时检查"] --> Cache["读取本地预报缓存"]
+    Cache -->|启动时有可用缓存，或缓存仍有效| Display["显示缓存天气"]
+    Cache -->|过期、缺失或失配| Location["复用有效位置缓存，或按出口 IP 定位"]
+    Manual["手动刷新"] -->|跳过缓存有效期| Location
+    Location -->|得到坐标或可沿用已知坐标| Forecast["向 Open-Meteo 请求预报"]
+    Location -->|无法取得坐标| Fallback["保留可用旧天气，或提示重试"]
+    Forecast -->|成功| Save["按当地时区展示并保存预报"]
+    Forecast -->|失败| Fallback
+```
+
+中文界面先通过 IPIP 获取省市，再由 Open-Meteo 地名查询换成坐标。该链路失败时使用 `ipwho.is`，英文界面直接使用 `ipwho.is`。请求和缓存有效期分别见 [weather-service.js](../src/js/modules/weather-service.js) 和 [constants.js](../src/js/config/constants.js)。
+
 `utils/weather-model.js` 分别转换当前实况与按地点日期索引的每日预报。每日天气码、降水概率和带日期的太阳事件保留各自含义。展示层使用地点时区选择今天、明天和下一次太阳事件，并兼容旧缓存的文字与时间字段。未带时区的旧缓存沿用系统时区，缺失数值显示占位符。
 
 `modules/weather.js` 的一次刷新拥有定位、预报和发布权限。主应用初始化时复用同一次读取的预报缓存，天气胶囊与浮层使用同一个温度单位。自动刷新可用已知地点的预报临时显示，确认地点后才写入预报缓存。若坐标相同，或地点名称和语言一致且坐标偏差在配置阈值内，可复用这次请求。已显示临时预报且地点名称未变时，确认后只更新位置记录。否则取消仍在进行的旧预报，立即请求新地点。地点确认后单独保存，网络响应和预报缓存共用日期校验，支持旧版无日期条目。空预报和日期损坏的缓存会在读取时作废，新预报在成功渲染后写入。预报缓存失配或过期时下次刷新仍会请求。定位失败时可回退到已知地点，预报失败时可保留已有画面。唤醒和手动刷新共享当前任务。天气详情在打开浮层时从最新数据生成。浮层打开期间保留温标按钮、刷新按钮和归属链接的节点，更新只替换显示数据的区域。设置重置会中止请求并清除天气视图、地点、预报缓存及温度偏好。
@@ -363,7 +397,7 @@ Chrome（首屏已有的 `.is-chrome` 标记）为两屏保留 `will-change: tra
 
 ## 安全与验证边界
 
-动态 HTML 文本经 `escapeHtml()` 转义；`safeUrl(url)` 检查 HTTP(S)、图片 Data URL 及本地图标路径，默认返回适合 HTML 模板属性的转义值；通过原生 DOM 属性赋值时使用 `safeUrl(url, false)`，保留 URL 中的原始字符。两种模式均执行相同的白名单检查，拒绝时返回 `#`。网页版 CSP 由 `scripts/content-security-policy.cjs` 生成并写入产物 HTML 和 `_headers`，后者需托管平台实际支持。网页版内联脚本及样式仍使用 `'unsafe-inline'`；不能据此声称消除了所有 XSS 风险。
+动态 HTML 文本经 `escapeHtml()` 转义；`safeUrl(url)` 检查 HTTP(S)、图片 Data URL 及本地图标路径，默认返回适合 HTML 模板属性的转义值；通过原生 DOM 属性赋值时使用 `safeUrl(url, false)`，保留 URL 中的原始字符。两种模式均执行相同的白名单检查，拒绝时返回 `#`。网页版 CSP 由 `scripts/content-security-policy.cjs` 生成并写入产物 HTML 和 `_headers`，后者需托管平台实际支持。生产构建将内联脚本的 SHA-256 哈希加入 `script-src`。`style-src` 仍允许 `'unsafe-inline'`。
 
 Chrome 扩展构建从 `scripts/content-security-policy.cjs` 获取策略，将 `host_permissions` 和 `content_security_policy` 写入生成的 `extension/manifest.json`。脚本仅允许本地来源，内联启动脚本外置为 `bootstrap-*.js`，样式允许内联。上传目标路径取自以图搜图配置。
 
@@ -373,6 +407,6 @@ Chrome 扩展构建从 `scripts/content-security-policy.cjs` 获取策略，将 
 - `infra-module-boundaries.test.mjs` 检查全部 JS 源文件的依赖方向与无环性、生产包隔离，并验证关闭测试接口的页面启动；通过不等于所有业务职责都能由静态规则判断。
 - 浏览器验收以 Chrome 为准，使用 CDP 验证桌面、移动视口及触摸交互；日常开发、全面测试和发布均不要求 Safari/iOS 真机走查，仅在用户明确要求时进行该专项。导航完成与切屏完成分别等待，避免固定延时掩盖竞态。
 - `infra-chrome-extension.test.mjs` 在 `npm test` 的会话目录构建扩展，并在独立 Chrome 配置中实际加载，验证新标签页、首屏主题、三引擎联想、设置保存、离线重载及 CSP。联想响应使用固定数据，不能替代真实第三方接口联网走查。
-- `scripts/validate-w3c.mjs` 不自动构建，发布时须校验本轮生成的 `dist/`。它通过 Nu 检查完整 HTML，默认使用 W3C 公共服务，CI 通过 `W3C_VALIDATOR_URL` 使用 runner 本地服务。Stylelint 18 检查每个内嵌 `style` 块的语法、属性值、at-rule 前导及描述符，不启用排版规则或源码中的禁用注释。Stylelint 18 的 `declaration-property-value-no-unknown` 检查含已声明变量的属性值，配合 `value-no-invalid` 检查不可解析的值与非法算式，两条规则职责不同，升级时须保留对应回归。Nu CSS 诊断只有定位在已独立校验的样式块内时才采用 Stylelint 结果并单独计数；不使用属性名称白名单，行内 `style` 属性及无法定位的错误仍由 Nu 检查。Stylelint 不是运行时层叠、变量求值结果或全部浏览器支持情况的证明。请求以 canonical 地址设置 `Content-Location`，可通过 `W3C_DOCUMENT_URL` 覆盖，提交内容仍为本地 HTML；来源语境检查不替代真实部署的响应头验收。退出码 0 表示无阻断错误，1 表示页面校验错误，2 表示服务、工具或响应异常导致校验未完成；未完成时需恢复后重试。通过不代表完整无障碍、视觉或功能合规，样式完整性由基础架构测试另行检查。
+- `scripts/validate-w3c.mjs` 读取项目根目录的 `dist/`，发布时按验证清单先执行生产构建。它通过 Nu 检查完整 HTML，默认使用 W3C 公共服务，CI 通过 `W3C_VALIDATOR_URL` 使用 runner 本地服务。Stylelint 18 检查每个内嵌 `style` 块的语法、属性值、at-rule 前导及描述符，不启用排版规则或源码中的禁用注释。Stylelint 18 的 `declaration-property-value-no-unknown` 检查含已声明变量的属性值，配合 `value-no-invalid` 检查不可解析的值与非法算式，两条规则职责不同，升级时须保留对应回归。Nu CSS 诊断只有定位在已独立校验的样式块内时才采用 Stylelint 结果并单独计数；不使用属性名称白名单，行内 `style` 属性及无法定位的错误仍由 Nu 检查。Stylelint 不是运行时层叠、变量求值结果或全部浏览器支持情况的证明。请求以 canonical 地址设置 `Content-Location`，可通过 `W3C_DOCUMENT_URL` 覆盖，提交内容仍为本地 HTML；来源语境检查不替代真实部署的响应头验收。退出码 0 表示无阻断错误，1 表示页面校验错误，2 表示服务、工具或响应异常导致校验未完成；未完成时需恢复后重试。通过不代表完整无障碍、视觉或功能合规，样式完整性由基础架构测试另行检查。
 - `typecheck` 使用 JSDoc 与 `types.d.ts` 检查 `src/js/` 下全部 JavaScript 模块及 `test/types/contracts.js` 中的负向类型契约，在独立 Worker 类型环境中检查 `sw.js`，通过 `tsconfig.scripts.json` 检查 `scripts/` 与 `test/support/` 下的 Node 工具脚本，并通过 `tsconfig.tests.json` 检查 `test/*.mjs` 测试文件（宽松检查配置）。覆盖范围以四份 `tsconfig*.json` 为准，`npm test` 执行前两套配置。
 - 生命周期约束通过页面行为测试验证；Service Worker 测试执行完整脚本及真实升级流程，不通过截取函数体判断实现是否正确。

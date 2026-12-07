@@ -10,7 +10,6 @@
   # CSP 说明：
   # - img-src 保留 data:/blob:/https: 通配 —— 跨域自定义壁纸仅允许 HTTPS；同源、Data URL 与 Blob 图片亦允许
   # - connect-src 白名单含 a.favicon.im —— Service Worker 上下文内的图标重验证请求同样受其管辖
-  # - script-src 保留 'unsafe-inline' 供内联首帧脚本使用；移除前需配套修改
   Content-Security-Policy: {{WEB_CSP}}
 
 /icons/*
