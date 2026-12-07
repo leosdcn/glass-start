@@ -222,7 +222,7 @@ This is my first substantial open-source project, and I am still learning and im
 - Downloaded icons are converted with macOS `sips`. Environments without `sips` can still build, host, and test syncing valid PNGs. Without `sips`, the sync tool checks PNG chunk checksums and compressed image data. Image conversion uses `sips`.
 - Dependency installation, icon downloads or refreshes, and online W3C validation require a connection. Reusing local icons does not contact external icon services.
 
-Check the active environment with `node --version`; the `engines` declaration does not switch Node automatically, and `start.command` only checks whether the Node command is available. CI uses the minimum supported version to verify the lower bound, while the Cloudflare deployment example follows a supported 24.x maintenance version.
+Check the active environment with `node --version`; the `engines` declaration does not switch Node automatically, and `start.command` only checks whether the Node command is available. CI uses the Node 24 LTS version pinned in the workflow. The Cloudflare deployment example follows a supported 24.x maintenance version.
 
 ### Version maintenance
 
