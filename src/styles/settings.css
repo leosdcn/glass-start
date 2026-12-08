@@ -98,6 +98,49 @@
     align-items: center;
     min-height: 2.25rem;
 }
+#maskOpacityInput {
+    background: linear-gradient(
+        to right,
+        rgba(255, 255, 255, 0.78) var(--range-progress, 13.33%),
+        rgba(255, 255, 255, 0.18) var(--range-progress, 13.33%)
+    );
+}
+#maskOpacityInput::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+    transition: background-color var(--duration-micro) ease, box-shadow var(--duration-fast) ease;
+}
+#maskOpacityInput::-moz-range-thumb {
+    width: 1rem;
+    height: 1rem;
+    border-radius: 9999px;
+    background-color: #ffffff;
+    border: none;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.38), 0 0 0 0.5px rgba(0, 0, 0, 0.12);
+    transition: background-color var(--duration-micro) ease, box-shadow var(--duration-fast) ease;
+}
+@media (hover: hover) and (pointer: fine) {
+    body:not(.tab-blurred) #maskOpacityInput:enabled:hover::-webkit-slider-thumb {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+    }
+    body:not(.tab-blurred) #maskOpacityInput:enabled:hover::-moz-range-thumb {
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), 0 0 0 0.5px rgba(0, 0, 0, 0.16);
+    }
+}
+#maskOpacityInput:enabled:active::-webkit-slider-thumb {
+    background-color: rgba(242, 244, 248, 0.98);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
+#maskOpacityInput:enabled:active::-moz-range-thumb {
+    background-color: rgba(242, 244, 248, 0.98);
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.45), 0 0 0 3px rgba(255, 255, 255, 0.18);
+}
 .appearance-mode-picker {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -483,6 +526,7 @@ body.drag-settling .drag-handle {
         background: transparent;
         color: rgba(255, 255, 255, 0.6);
         border: 1px solid transparent;
+        border-radius: calc(var(--radius) - 0.25rem);
     }
     @media (hover: hover) and (pointer: fine) {
         body:not(.tab-blurred) .settings-tab-btn:hover:not(:disabled):not(.active) {
@@ -494,7 +538,7 @@ body.drag-settling .drag-handle {
         background: var(--tint-18);
         color: #ffffff;
         border-color: rgba(255, 255, 255, 0.25);
-        @apply shadow-tab-active;
+        box-shadow: var(--shadow-tab-active), inset 0 1px 0 0 rgba(255, 255, 255, 0.25);
     }
     .settings-action {
         @apply bg-white/5 border border-white/10 rounded-control text-white/80;

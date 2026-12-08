@@ -74,28 +74,30 @@
     justify-content: center;
     border-radius: var(--radius-control);
     font-weight: 500;
-    color: rgba(255, 255, 255, 0.85);
-    background: rgba(255, 255, 255, 0.10);
-    border: 1px solid rgba(255, 255, 255, 0.15);
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    color: #ffffff;
+    background-color: rgba(255, 255, 255, 0.16);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.20);
     transition: background-color var(--duration-micro) ease, border-color var(--duration-micro) ease, box-shadow var(--duration-micro) ease, color var(--duration-micro) ease, scale var(--button-press-duration, var(--duration-press-up)) var(--button-press-ease, var(--ease-spring));
     cursor: pointer;
 }
 
 .glass-btn-primary:focus-visible:not(:where([data-pointer-modal-focus])) {
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.60), 0 2px 6px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.60), 0 2px 8px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.20);
 }
 
 @media (hover: hover) and (pointer: fine) {
     body:not(.tab-blurred) .glass-btn-primary:enabled:hover:not(:active) {
-        background: rgba(255, 255, 255, 0.15);
-        border-color: rgba(255, 255, 255, 0.25);
+        background-color: rgba(255, 255, 255, 0.24);
+        border-color: rgba(255, 255, 255, 0.34);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26);
         color: #ffffff;
     }
 }
 
 .glass-btn-primary:enabled:active {
-    background-color: var(--tint-18);
+    background-color: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.36);
 }
 
 .glass-btn-primary:disabled {

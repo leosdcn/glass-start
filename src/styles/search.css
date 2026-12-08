@@ -1,8 +1,8 @@
 /* 搜索框、引擎菜单与联想列表。布局外壳及全站焦点规则见 page.css。 */
 
 @media (hover: hover) and (pointer: fine) {
-    body:not(.tab-blurred) #suggestionMenu:not(.keyboard-nav) .suggestion-item:hover {
-        background: rgba(255, 255, 255, 0.12);
+    body:not(.tab-blurred) #suggestionMenu:not(.keyboard-nav) .suggestion-item:not(.active):hover {
+        background-color: rgba(255, 255, 255, 0.12);
     }
 }
 
@@ -137,16 +137,15 @@
 .suggestion-item {
     position: relative;
     z-index: 2;
-    transition: color var(--duration-micro) ease;
-    border-radius: var(--radius, 1.5rem);
+    transition: background-color var(--duration-micro) ease, color var(--duration-micro) ease;
+    border-radius: var(--radius-inner, 1rem);
 }
 .suggestion-item > * {
     transition: transform var(--duration-popover-exit) var(--ease-spring);
 }
 .suggestion-item.active {
-    background: rgba(255, 255, 255, 0.18);
+    background-color: rgba(255, 255, 255, 0.18);
     color: #ffffff;
-    font-weight: 500;
 }
 .suggestion-item.active > * {
     transform: translateX(4px);
