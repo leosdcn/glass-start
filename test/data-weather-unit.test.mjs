@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildUnitBundle, runUnitBundle } from './support/unit-bundle.mjs';
 
-const bundleText = await buildUnitBundle(`export * from './src/js/modules/weather.js';
-    export * from './src/js/modules/weather-service.js';
+const bundleText = await buildUnitBundle(`export * from './src/js/modules/weather/weather.js';
+    export * from './src/js/modules/weather/weather-service.js';
     export { CONFIG } from './src/js/config/constants.js';`, builder => {
     builder.onLoad({ filter: /core\/dialogs\.js$/ }, () => ({
         contents: 'export function showConfirm(message){messages.push(message)}'

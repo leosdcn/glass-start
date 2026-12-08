@@ -1,11 +1,11 @@
 /** 壁纸选择持久化队列、主题提示同步与启动恢复。 */
-import { CONFIG, backgrounds } from '../config/constants.js';
-import { normalizeMaskOpacity } from '../config/backgrounds.js';
-import { storageGet, storageSet } from '../utils/storage.js';
-import { getWallpaperSelectionDB, setWallpaperSelectionDB } from '../utils/idb.js';
-import { state, modalState } from '../state/store.js';
-import { applyBgEffects, applyWallpaper, captureWallpaperFrame, getPreparedWallpaperImage } from '../core/wallpaper-renderer.js';
-import { sampleCustomWallpaperTheme } from '../core/theme-engine.js';
+import { CONFIG, backgrounds } from '../../config/constants.js';
+import { normalizeMaskOpacity } from '../../config/backgrounds.js';
+import { storageGet, storageSet } from '../../utils/storage.js';
+import { getWallpaperSelectionDB, setWallpaperSelectionDB } from '../../utils/idb.js';
+import { state, modalState } from '../../state/store.js';
+import { applyBgEffects, applyWallpaper, captureWallpaperFrame, getPreparedWallpaperImage } from '../../core/wallpaper-renderer.js';
+import { sampleCustomWallpaperTheme } from '../../core/theme-engine.js';
 
 export function getSavedMaskOpacity() {
     return normalizeMaskOpacity(storageGet(CONFIG.KEYS.MASK_OPACITY));

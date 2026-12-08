@@ -1,18 +1,18 @@
 /** 设置会话状态、选项卡切换、阶段锁与草稿重基；业务保存见 settings.js，数据维护见 settings-data.js。 */
-import { t, getLocale, getLanguagePreference, resolveLocale } from '../core/i18n.js';
-import { renderEditList, collectEditData } from './bookmark-editor.js';
-import { showConfirm } from '../core/dialogs.js';
-import { CONFIG } from '../config/constants.js';
-import { state, modalState, pageData } from '../state/store.js';
-import { replaceBookmarkDraft } from '../state/bookmark-draft.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
-import { applyBgEffects, flushBgEffects } from '../core/wallpaper-renderer.js';
-import { closeWallpaperDraft, showWallpaperDraft, showWallpaperError, previewDraftWallpaper, discardWallpaperDraftSelection, updateWallpaperStatusUI, updatePresetBgCardsUI, revertDraftWallpaper } from './wallpaper.js';
-import { getCommittedWallpaperUrl, getSavedMaskOpacity } from './wallpaper-store.js';
-import { getTransitionMode, syncTransitionSwitcherActive } from '../core/screen-state.js';
-import { cancelDragSort } from './bookmark-drag.js';
-import { closeBookmarkPicker } from './bookmark-picker.js';
+import { t, getLocale, getLanguagePreference, resolveLocale } from '../../core/i18n.js';
+import { renderEditList, collectEditData } from '../bookmarks/bookmark-editor.js';
+import { showConfirm } from '../../core/dialogs.js';
+import { CONFIG } from '../../config/constants.js';
+import { state, modalState, pageData } from '../../state/store.js';
+import { replaceBookmarkDraft } from '../../state/bookmark-draft.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { applyBgEffects, flushBgEffects } from '../../core/wallpaper-renderer.js';
+import { closeWallpaperDraft, showWallpaperDraft, showWallpaperError, previewDraftWallpaper, discardWallpaperDraftSelection, updateWallpaperStatusUI, updatePresetBgCardsUI, revertDraftWallpaper } from '../wallpaper/wallpaper.js';
+import { getCommittedWallpaperUrl, getSavedMaskOpacity } from '../wallpaper/wallpaper-store.js';
+import { getTransitionMode, syncTransitionSwitcherActive } from '../../core/screen-state.js';
+import { cancelDragSort } from '../bookmarks/bookmark-drag.js';
+import { closeBookmarkPicker } from '../bookmarks/bookmark-picker.js';
 
 /** @typedef {ReturnType<typeof readCommittedSettings>} SettingsBaseline */
 /** @typedef {{ initial?: SettingsBaseline, baseline?: SettingsBaseline, bookmarkRevision?: string }} EditSession */
@@ -81,7 +81,7 @@ export function getSettingsTabs() {
     return settingsTabsList;
 }
 
-/** @param {import('../types').ModalState['phase']} phase */
+/** @param {import('../../types').ModalState['phase']} phase */
 export function setEditPhase(phase) {
     modalState.phase = phase;
     const committing = phase === 'committing';

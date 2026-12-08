@@ -1,15 +1,16 @@
 /** 搜索联想候选生成、下拉面板渲染与网络 JSONP/Fetch 请求调度。 */
-import { t, getLocale } from '../core/i18n.js';
-import { rankBookmarkSuggestions, tokenizeSearchText } from '../utils/bookmark-search.js';
-import { getCategoryCatalog } from '../utils/category-catalog.js';
-import { bookmarkUrlKey } from '../utils/bookmark-model.js';
-import { CONFIG, DEFAULT_CATEGORIES } from '../config/constants.js';
-import { escapeHtml, safeUrl } from '../utils/helpers.js';
-import { state, pageData } from '../state/store.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
+import { t, getLocale } from '../../core/i18n.js';
+import { rankBookmarkSuggestions, tokenizeSearchText } from '../../utils/bookmark-search.js';
+import { getCategoryCatalog } from '../../utils/category-catalog.js';
+import { bookmarkUrlKey } from '../../utils/bookmark-model.js';
+import { CONFIG, DEFAULT_CATEGORIES } from '../../config/constants.js';
+import { escapeHtml, safeUrl } from '../../utils/helpers.js';
+import { state, pageData } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { getCachedNetworkSuggestions, startNetworkSuggestionRequest } from './search-suggest-net.js';
 
-/** @type {import('../types').SuggestionItem[]} */
+/** @type {import('../../types').SuggestionItem[]} */
 let suggestionItems = [];
 let lastSuggestionsSignature = '';
 /** @type {NodeListOf<HTMLElement> | HTMLElement[]} */
@@ -129,11 +130,11 @@ export function scheduleSuggestions(query) {
     fetchSuggestionsForQuery(engineKey, query, true, cacheKey);
 }
 
-/** @type {import('../types').SearchCandidateModel | null} */
+/** @type {import('../../types').SearchCandidateModel | null} */
 let cachedSearchCandidates = null;
-/** @type {import('../types').BookmarkItem[] | null} */
+/** @type {import('../../types').BookmarkItem[] | null} */
 let lastCandidatesBookmarksRef = null;
-/** @type {import('../types').CategoryCatalog | null} */
+/** @type {import('../../types').CategoryCatalog | null} */
 let lastCandidatesCatalogRef = null;
 
 function getSearchCandidates() {
@@ -148,11 +149,11 @@ function getSearchCandidates() {
         const names = englishName && englishName !== name ? [name, englishName] : [name];
         return [bookmarkUrlKey(url), names.map(name => name.toLowerCase())];
     })));
-    /** @type {import('../types').SearchCandidateItem[]} */
+    /** @type {import('../../types').SearchCandidateItem[]} */
     const candidates = [];
     const seenNormUrls = new Set();
     /**
-     * @param {import('../types').BookmarkItem} bm
+     * @param {import('../../types').BookmarkItem} bm
      * @param {string} normUrl
      * @param {string} defaultCat
      */
@@ -193,14 +194,14 @@ function getSearchCandidates() {
 /**
  * @param {string} query
  * @param {number} [limit]
- * @returns {import('../types').BookmarkSuggestion[]}
+ * @returns {import('../../types').BookmarkSuggestion[]}
  */
 function getLocalBookmarkSuggestions(query, limit = CONFIG.SUGGEST.MAX_LOCAL_ITEMS) {
     return rankBookmarkSuggestions(query, getSearchCandidates(), CONFIG.SUGGEST, limit);
 }
 
 /**
- * @param {import('../types').BookmarkSuggestion} bm
+ * @param {import('../../types').BookmarkSuggestion} bm
  * @param {number} idx
  */
 function getBookmarkSuggestionHTML(bm, idx) {
@@ -231,7 +232,7 @@ let localGroup = null;
 let netGroup = null;
 let lastRenderedLocalKey = '';
 
-/** @param {import('../types').BookmarkSuggestion[]} list */
+/** @param {import('../../types').BookmarkSuggestion[]} list */
 function getLocalListSignature(list) {
     return JSON.stringify(list.map(({ url, name, icon, desc, category }) => [url, name, icon, desc, category]));
 }
@@ -280,7 +281,7 @@ function renderNetSuggestionGroup(group, safeNetList, localCount, isNetLoading) 
 
 /**
  * 渲染搜索联想下拉面板
- * @param {import('../types').BookmarkSuggestion[]} [localList]
+ * @param {import('../../types').BookmarkSuggestion[]} [localList]
  * @param {string[]} [netList]
  * @param {boolean} [preserveSelection=false]
  * @param {boolean} [isNetLoading=false]
@@ -306,8 +307,8 @@ function renderSuggestions(localList = [], netList = [], preserveSelection = fal
     }
     if (!isOpen && !OverlayStack.push('suggestions', hideSuggestions, searchInput, suggestionMenu)) return;
     suggestionItems = [
-        ...localList.map(bm => (/** @type {import('../types').SuggestionBookmarkItem} */ ({ type: 'bookmark', text: bm.name, url: bm.url }))),
-        ...safeNetList.map(text => (/** @type {import('../types').SuggestionQueryItem} */ ({ type: 'query', text })))
+        ...localList.map(bm => (/** @type {import('../../types').SuggestionBookmarkItem} */ ({ type: 'bookmark', text: bm.name, url: bm.url }))),
+        ...safeNetList.map(text => (/** @type {import('../../types').SuggestionQueryItem} */ ({ type: 'query', text })))
     ];
     const waitingForOptions = isNetLoading && suggestionItems.length === 0;
     if (waitingForOptions) suggestionMenu.setAttribute('aria-busy', 'true');
@@ -383,11 +384,6 @@ export function hideSuggestions() {
     selectedSuggestionIdx = -1;
 }
 
-/** @type {Map<string, { list: string[]; timestamp: number }>} */
-const suggestCache = new Map();
-const SUGGEST_CACHE_TTL = 60000;
-const MAX_SUGGEST_CACHE_SIZE = 50;
-
 /**
  * 核心实时建议拉取函数
  * @param {string} engineKey
@@ -421,9 +417,9 @@ function fetchSuggestionsForQuery(engineKey, query, deferNetwork, queryKey) {
     suggestionQueryKey = cacheKey;
     const localList = getLocalBookmarkSuggestions(query, CONFIG.SUGGEST.MAX_LOCAL_ITEMS);
 
-    const cachedEntry = suggestCache.get(cacheKey);
-    if (cachedEntry && (Date.now() - cachedEntry.timestamp < SUGGEST_CACHE_TTL)) {
-        renderSuggestions(localList, cachedEntry.list, preserveSelection);
+    const cachedList = getCachedNetworkSuggestions(cacheKey);
+    if (cachedList) {
+        renderSuggestions(localList, cachedList, preserveSelection);
         return;
     }
 
@@ -434,7 +430,30 @@ function fetchSuggestionsForQuery(engineKey, query, deferNetwork, queryKey) {
             return;
         }
         renderSuggestions(localList, [], deferNetwork || preserveSelection, true);
-        requestNetworkSuggestions(engineKey, query, cacheKey, localList, reqId);
+        let cancelRequest = () => {};
+        const release = () => {
+            if (activeSuggestCleanup === cancel) activeSuggestCleanup = null;
+        };
+        const cancel = () => {
+            release();
+            cancelRequest();
+        };
+        activeSuggestCleanup = cancel;
+        cancelRequest = startNetworkSuggestionRequest({
+            engineKey,
+            query,
+            cacheKey,
+            reqId,
+            isCurrent: () => reqId === activeSuggestReqId,
+            onSuccess: list => {
+                release();
+                renderSuggestions(localList, list, true);
+            },
+            onFallback: () => {
+                release();
+                renderSuggestions(localList, [], true);
+            }
+        });
     };
     if (deferNetwork) {
         if (localList.length || OverlayStack.has('suggestions')) {
@@ -444,101 +463,5 @@ function fetchSuggestionsForQuery(engineKey, query, deferNetwork, queryKey) {
         suggestDebounceTimer = setTimeout(start, CONFIG.SUGGEST.DEBOUNCE_MS);
     } else {
         start();
-    }
-}
-
-/**
- * @param {string} engineKey
- * @param {string} query
- * @param {string} cacheKey
- * @param {import('../types').BookmarkSuggestion[]} localList
- * @param {number} reqId
- */
-function requestNetworkSuggestions(engineKey, query, cacheKey, localList, reqId) {
-    // 显式使用构建标记，让扩展产物裁掉 JSONP 的创建、注册和清理。
-    const cbName = window.__GLASS_EXTENSION__ ? '' : `__glassSuggestCb_${reqId}`;
-    const controller = window.__GLASS_EXTENSION__ || engineKey === 'wikipedia' ? new AbortController() : null;
-    const script = !window.__GLASS_EXTENSION__ && !controller ? document.createElement('script') : null;
-    /** @type {ReturnType<typeof setTimeout> | null} */
-    let timeoutTimer = null;
-
-    const cleanup = () => {
-        if (timeoutTimer !== null) {
-            clearTimeout(timeoutTimer);
-            timeoutTimer = null;
-        }
-        controller?.abort();
-        if (!window.__GLASS_EXTENSION__ && script) {
-            delete /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (window))[cbName];
-            script.onerror = null;
-            script.remove();
-        }
-        if (activeSuggestCleanup === cleanup) {
-            activeSuggestCleanup = null;
-        }
-    };
-
-    const handleSuggestFallback = () => {
-        cleanup();
-        if (reqId !== activeSuggestReqId) return;
-        renderSuggestions(localList, [], true);
-    };
-
-    activeSuggestCleanup = cleanup;
-    timeoutTimer = setTimeout(handleSuggestFallback, CONFIG.SUGGEST.JSONP_TIMEOUT);
-
-    /** @param {any} data */
-    const handleSuggestData = data => {
-        if (reqId !== activeSuggestReqId) { cleanup(); return; }
-        if (!Array.isArray(data)) return handleSuggestFallback();
-        const nested = Array.isArray(data[1]);
-        if (nested && typeof data[0] !== 'string') return handleSuggestFallback();
-        /** @type {unknown[]} */
-        const list = nested ? data[1] : data.map(item => item?.phrase ?? item);
-        const safeList = list.filter(/** @returns {item is string} */ item => typeof item === 'string' && item.trim().length > 0);
-        if ((list.length && !safeList.length) || (!nested && list.length !== safeList.length)) {
-            return handleSuggestFallback();
-        }
-        cleanup();
-        suggestCache.delete(cacheKey);
-        if (suggestCache.size >= MAX_SUGGEST_CACHE_SIZE) {
-            const oldest = suggestCache.keys().next().value;
-            if (oldest) suggestCache.delete(oldest);
-        }
-        const cachedList = safeList.slice(0, CONFIG.SUGGEST.MAX_TOTAL_ITEMS);
-        suggestCache.set(cacheKey, { list: cachedList, timestamp: Date.now() });
-        renderSuggestions(localList, cachedList, true);
-    };
-
-    if (controller) {
-        // 扩展使用域名权限读取 JSON，禁止把远程响应作为脚本执行。
-        let url = `https://${getLocale() === 'en' ? 'en' : 'zh'}.wikipedia.org/w/api.php?action=opensearch&format=json&search=${encodeURIComponent(query)}&origin=*`;
-        if (window.__GLASS_EXTENSION__) {
-            if (engineKey === 'bing') url = `https://api.bing.com/osjson.aspx?query=${encodeURIComponent(query)}`;
-            else if (engineKey === 'google') url = `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(query)}`;
-        }
-        fetch(url, {
-            signal: controller.signal,
-            credentials: 'omit'
-        }).then(response => {
-            if (!response.ok) throw new Error('Suggestion request failed');
-            return response.json();
-        }).then(handleSuggestData).catch(() => {
-            if (!controller.signal.aborted) handleSuggestFallback();
-        });
-        return;
-    }
-
-    if (!window.__GLASS_EXTENSION__ && script) {
-        /** @type {Record<string, unknown>} */ (/** @type {unknown} */ (window))[cbName] = handleSuggestData;
-        script.onerror = handleSuggestFallback;
-
-        if (engineKey === 'bing') {
-            script.src = `https://api.bing.com/osjson.aspx?query=${encodeURIComponent(query)}&JsonType=callback&JsonCallback=${cbName}`;
-        } else if (engineKey === 'google') {
-            script.src = `https://suggestqueries.google.com/complete/search?client=chrome&q=${encodeURIComponent(query)}&callback=${cbName}`;
-        }
-
-        document.body.appendChild(script);
     }
 }

@@ -1,13 +1,36 @@
+import { existsSync, readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { walkAst } from './ast.mjs';
+
 /** @typedef {{ type: string, [key: string]: any }} ASTNode */
 /** @typedef {{ kind: string, id?: string, value?: string }} EvalValue */
 /** @typedef {{ initializer?: ASTNode | null, property?: string, value?: EvalValue }} Binding */
 /** @typedef {{ parent: Scope | null, bindings: Map<string, Binding>, functionScope: boolean }} Scope */
 
-/** @param {ASTNode} node @returns {ASTNode[]} */
-const children = node => Object.values(node).flatMap(value => Array.isArray(value) ? value : [value])
-    .filter(value => value && typeof value.type === 'string');
-/** @param {ASTNode} node @param {(n: ASTNode) => void} visit */
-const walk = (node, visit) => { visit(node); children(node).forEach(child => walk(child, visit)); };
+/**
+ * 从已解析的 dom.js AST 中提取 cacheDOM() 的 ID 清单
+ * @param {ASTNode} ast
+ * @returns {string[]}
+ */
+function extractCachedDomIds(ast) {
+    /** @type {string[]} */
+    let ids = [];
+    walkAst(ast, node => {
+        if (ids.length || node.type !== 'VariableDeclarator' || node.id?.name !== 'ids') return;
+        const init = node.init;
+        if (init?.type === 'CallExpression' && init.callee?.type === 'MemberExpression' &&
+            init.callee.object?.type === 'Literal' && typeof init.callee.object.value === 'string') {
+            ids = init.callee.object.value.trim().split(/\s+/);
+        } else if (init?.type === 'Literal' && typeof init.value === 'string') {
+            ids = init.value.trim().split(/\s+/);
+        } else if (init?.type === 'ArrayExpression') {
+            ids = init.elements
+                .map((/** @type {any} */ el) => (el?.type === 'Literal' && typeof el.value === 'string' ? el.value : ''))
+                .filter(Boolean);
+        }
+    });
+    return ids;
+}
 
 /** 静态检查可识别的 DOM 引用；变量按词法作用域解析，注释及字符串不会被当成代码。
  * @param {Array<{ file: string, ast: ASTNode }>} sources
@@ -20,7 +43,7 @@ export function inspectDOMSources(sources, overlayPath, typesSource) {
     if (!overlay) throw new Error('无法读取 MODAL_OVERLAY_IDS 弹窗清单');
     /** @type {Set<string>} */
     const modalIds = new Set();
-    walk(overlay, node => {
+    walkAst(overlay, node => {
         if (node.type === 'VariableDeclarator' && node.id.name === 'MODAL_OVERLAY_IDS') {
             const array = node.init?.type === 'NewExpression' && node.init.arguments[0];
             if (array?.type === 'ArrayExpression') {
@@ -90,7 +113,11 @@ export function inspectDOMSources(sources, overlayPath, typesSource) {
                     for (const decl of node.declarations) bind(decl.id, target, decl.init);
                 }
             }
-            children(node).forEach(child => collect(child, scope));
+            for (const value of Object.values(node)) {
+                for (const child of Array.isArray(value) ? value : [value]) {
+                    if (child && typeof child.type === 'string') collect(child, scope);
+                }
+            }
         };
         collect(tree, null);
         /** @param {ASTNode} node */
@@ -98,6 +125,7 @@ export function inspectDOMSources(sources, overlayPath, typesSource) {
             for (let scope = scopes.get(node) ?? null; scope; scope = scope.parent) {
                 if (scope.bindings.has(node.name)) return scope.bindings.get(node.name);
             }
+            return undefined;
         };
         /** @param {EvalValue} value @param {string | undefined} key @returns {EvalValue[]} */
         const getMember = (value, key) => {
@@ -140,7 +168,7 @@ export function inspectDOMSources(sources, overlayPath, typesSource) {
         const stringOf = node => evaluate(node).find(value => value.kind === 'string')?.value;
         /** @param {ASTNode | null | undefined} node */
         const usesDOM = node => evaluate(node).some(value => value.kind === 'dom');
-        walk(tree, node => {
+        walkAst(tree, node => {
             const memberKey = keyOf(node);
             if (node.type === 'MemberExpression' && usesDOM(node.object) && memberKey) cachedReferences.add(memberKey);
             if (node.type === 'VariableDeclarator' && node.id.type === 'ObjectPattern' && usesDOM(node.init)) {
@@ -181,4 +209,53 @@ export function inspectDOMSources(sources, overlayPath, typesSource) {
     const interfaceBody = typesSource.match(/export\s+interface\s+DOMCache\s*\{([\s\S]*?)\n\s*\}/)?.[1] || '';
     const typedIds = new Set([...interfaceBody.matchAll(/^\s*(?:([\w$-]+)|['"]([^'"]+)['"])\??\s*:/gm)].map(match => match[1] || match[2]));
     return { cachedReferences, typedIds, visibilityViolations };
+}
+
+/**
+ * 校验 HTML DOM ID 唯一性、cacheDOM() 映射与 DOMCache 类型声明
+ * @param {string} root
+ * @param {string} indexHtml
+ * @param {Array<{ file: string, ast: ASTNode }>} parsedJsSources
+ */
+export function inspectDomIntegrity(root, indexHtml, parsedJsSources) {
+    const inspection = inspectDOMSources(
+        parsedJsSources,
+        join(root, 'src', 'js', 'core', 'overlay-stack.js'),
+        readFileSync(join(root, 'src', 'js', 'types.d.ts'), 'utf-8')
+    );
+    const bodyMatch = indexHtml.match(/<body\b[^>]*>([\s\S]*?)<\/body>/i);
+    const bodyHtml = bodyMatch ? bodyMatch[1] : indexHtml;
+    const noScriptBody = bodyHtml.replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '');
+    const spriteSvgPath = join(root, 'src', 'svg', 'sprite.svg');
+    const spriteSvg = existsSync(spriteSvgPath) ? readFileSync(spriteSvgPath, 'utf-8') : '';
+    const idMatches = [...(noScriptBody + '\n' + spriteSvg).matchAll(/\bid=["']([^"']+)["']/gi)];
+
+    const idCounts = new Map();
+    const duplicateIds = [];
+    const domIdSet = new Set();
+
+    for (const match of idMatches) {
+        const id = match[1];
+        domIdSet.add(id);
+        const count = (idCounts.get(id) || 0) + 1;
+        idCounts.set(id, count);
+        if (count === 2) duplicateIds.push(id);
+    }
+
+    const domJsPath = join(root, 'src', 'js', 'state', 'dom.js');
+    const domJsSource = parsedJsSources.find(source => source.file === domJsPath);
+    const cachedIds = domJsSource ? extractCachedDomIds(domJsSource.ast) : [];
+    const missingCachedIds = cachedIds.filter(id => !domIdSet.has(id));
+    const uncachedIds = [...inspection.cachedReferences].filter(id => !cachedIds.includes(id));
+    const untypedIds = [...inspection.cachedReferences].filter(id => !inspection.typedIds.has(id));
+
+    return {
+        domIdCount: domIdSet.size,
+        cachedCount: cachedIds.length,
+        duplicateIds,
+        missingCachedIds,
+        uncachedIds,
+        untypedIds,
+        visibilityViolations: inspection.visibilityViolations
+    };
 }

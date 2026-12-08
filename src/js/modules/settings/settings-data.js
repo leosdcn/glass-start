@@ -1,22 +1,22 @@
 /** 设置页书签导入导出、还原出厂设置及离线缓存清理。 */
-import { t } from '../core/i18n.js';
-import { renderEditList } from './bookmark-editor.js';
-import { showConfirm } from '../core/dialogs.js';
-import { CONFIG } from '../config/constants.js';
-import { getDefaultEngine } from '../config/engines.js';
-import { normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides } from '../utils/bookmark-model.js';
-import { storageGet, storageRemove } from '../utils/storage.js';
-import { IMAGE_CACHE_PREFIX, scopedCachePrefix, isScopedCache } from '../utils/offline-cache.js';
-import { modalState } from '../state/store.js';
-import { replaceBookmarkDraft } from '../state/bookmark-draft.js';
-import { dom } from '../state/dom.js';
-import { applyBgEffects } from '../core/wallpaper-renderer.js';
-import { pauseWallpaperDraft, resetWallpaperSettings } from './wallpaper.js';
-import { resetUserBookmarks, getImportedBookmarks } from './bookmarks.js';
-import { setEngine } from './search.js';
-import { syncTransitionSwitcherActive, resetNavDiscovery } from '../core/screen-state.js';
-import { closeBookmarkPicker } from './bookmark-picker.js';
-import { resetWeather } from './weather.js';
+import { t } from '../../core/i18n.js';
+import { renderEditList } from '../bookmarks/bookmark-editor.js';
+import { showConfirm } from '../../core/dialogs.js';
+import { CONFIG } from '../../config/constants.js';
+import { getDefaultEngine } from '../../config/engines.js';
+import { normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides } from '../../utils/bookmark-model.js';
+import { storageGet, storageRemove } from '../../utils/storage.js';
+import { IMAGE_CACHE_PREFIX, scopedCachePrefix, isScopedCache } from '../../utils/offline-cache.js';
+import { modalState } from '../../state/store.js';
+import { replaceBookmarkDraft } from '../../state/bookmark-draft.js';
+import { dom } from '../../state/dom.js';
+import { applyBgEffects } from '../../core/wallpaper-renderer.js';
+import { pauseWallpaperDraft, resetWallpaperSettings } from '../wallpaper/wallpaper.js';
+import { resetUserBookmarks, getImportedBookmarks } from '../bookmarks/bookmarks.js';
+import { setEngine } from '../search/search.js';
+import { syncTransitionSwitcherActive, resetNavDiscovery } from '../../core/screen-state.js';
+import { closeBookmarkPicker } from '../bookmarks/bookmark-picker.js';
+import { resetWeather } from '../weather/weather.js';
 import {
     beginEditCommit, cancelPendingImport, closeEditModal, commitBookmarks, finishEdit,
     getEditSession, readCommittedSettings, rebaseDraft, setActiveImportController,
@@ -94,7 +94,7 @@ export function importBookmarksJSON(file) {
             } else if (parsed && Array.isArray(parsed.bookmarks)) {
                 importedList = parsed.bookmarks;
             } else if (parsed && Array.isArray(parsed.categories)) {
-                parsed.categories.forEach((/** @type {Partial<import('../types').BookmarkCategory>} */ cat) => {
+                parsed.categories.forEach((/** @type {Partial<import('../../types').BookmarkCategory>} */ cat) => {
                     if (cat && Array.isArray(cat.bookmarks)) {
                         for (const bookmark of cat.bookmarks) importedList.push(bookmark);
                     }

@@ -1,12 +1,12 @@
-import { settleAnimation } from '../core/motion.js';
-import { t } from '../core/i18n.js';
-import { CONFIG } from '../config/constants.js';
-import { escapeHtml, safeUrl } from '../utils/helpers.js';
-import { bookmarkUrlKey, normalizeBookmarkUrl, normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides, resolveBookmarkIcon } from '../utils/bookmark-model.js';
-import { createLetterBadgeHtml, handleFaviconFailure, checkImageReady } from '../utils/favicon.js';
-import { modalState } from '../state/store.js';
-import { appendBookmarkDraft } from '../state/bookmark-draft.js';
-import { dom } from '../state/dom.js';
+import { settleAnimation } from '../../core/motion.js';
+import { t } from '../../core/i18n.js';
+import { CONFIG } from '../../config/constants.js';
+import { escapeHtml, safeUrl } from '../../utils/helpers.js';
+import { bookmarkUrlKey, normalizeBookmarkUrl, normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides, resolveBookmarkIcon } from '../../utils/bookmark-model.js';
+import { createLetterBadgeHtml, handleFaviconFailure, checkImageReady } from '../../utils/favicon.js';
+import { modalState } from '../../state/store.js';
+import { appendBookmarkDraft } from '../../state/bookmark-draft.js';
+import { dom } from '../../state/dom.js';
 
 export function updateAllBookmarkCounters() {
     const text = t('bookmark.count', { count: modalState.draftBookmarks.length });
@@ -16,7 +16,7 @@ export function updateAllBookmarkCounters() {
     if (pickerCount && pickerCount.textContent !== text) pickerCount.textContent = text;
 }
 
-/** @param {import('../types').DraftBookmarkItem} item */
+/** @param {import('../../types').DraftBookmarkItem} item */
 export function getEditFaviconInner(item) {
     const { name, icon, origUrl } = item;
     const initial = [...(name || '?').trim()][0]?.toUpperCase() || '?';
@@ -42,7 +42,7 @@ export function handleEditIconError(img) {
     });
 }
 
-/** @param {import('../types').DraftBookmarkItem} item */
+/** @param {import('../../types').DraftBookmarkItem} item */
 function getEditRowHTML(item) {
     const { name, url, id } = item;
     const safeId = escapeHtml(id);
@@ -69,7 +69,7 @@ function getEditRowHTML(item) {
 
 /**
  * 创建并追加一条草稿书签行到编辑列表
- * @param {{ name?: string, url?: string, icon?: string, desc?: string, overrides?: import('../types').CustomMetaItem, focus?: boolean }} [options]
+ * @param {{ name?: string, url?: string, icon?: string, desc?: string, overrides?: import('../../types').CustomMetaItem, focus?: boolean }} [options]
  * @returns {HTMLElement|null} 创建的 DOM 节点
  */
 export function appendDraftBookmarkRow({ name = '', url = '', icon = '', desc, overrides = {}, focus = false } = {}) {
@@ -132,7 +132,7 @@ export function renderEditList() {
 /**
  * 从内存草稿收集并清洗书签，不反向解析 DOM。
  * @param {() => void} [onInvalid] - 已保存或已填写的行无法保存时通知调用方。
- * @returns {import('../types').BookmarkItem[]}
+ * @returns {import('../../types').BookmarkItem[]}
  */
 export function collectEditData(onInvalid) {
     return normalizeBookmarks(modalState.draftBookmarks, item => {

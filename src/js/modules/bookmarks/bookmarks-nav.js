@@ -1,17 +1,17 @@
 /**
  * 分类目录与侧边栏导航渲染、导航图标调度
  */
-import { isScreenTransitioning } from '../core/screen-state.js';
-import { settleAnimation } from '../core/motion.js';
-import { CONFIG } from '../config/constants.js';
-import { escapeHtml, safeUrl, handleRovingKeyNav } from '../utils/helpers.js';
-import { localizeBookmarkUrl } from '../utils/bookmark-model.js';
-import { getFaviconHTML, getCategoryIconHTML, checkImageReady } from '../utils/favicon.js';
-import { getCategoryCatalog } from '../utils/category-catalog.js';
-import { pageData, state } from '../state/store.js';
-import { dom } from '../state/dom.js';
+import { isScreenTransitioning } from '../../core/screen-state.js';
+import { settleAnimation } from '../../core/motion.js';
+import { CONFIG } from '../../config/constants.js';
+import { escapeHtml, safeUrl, handleRovingKeyNav } from '../../utils/helpers.js';
+import { localizeBookmarkUrl } from '../../utils/bookmark-model.js';
+import { getFaviconHTML, getCategoryIconHTML, checkImageReady } from '../../utils/favicon.js';
+import { getCategoryCatalog } from '../../utils/category-catalog.js';
+import { pageData, state } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
 
-/** @type {import('../types').CategoryCatalog | undefined} */
+/** @type {import('../../types').CategoryCatalog | undefined} */
 let lastNavCatalog;
 let navIconsActivated = false;
 let navAllIconsActivated = false;

@@ -1,15 +1,15 @@
 /**
  * 书签派生、持久化与首屏快捷书签渲染；分类导航页与侧边栏见 bookmarks-nav.js。
  */
-import { getLocale } from '../core/i18n.js';
-import { CONFIG, DEFAULT_BOOKMARKS } from '../config/constants.js';
-import { escapeHtml, safeUrl } from '../utils/helpers.js';
-import { bookmarkUrlKey, localizeBookmarkUrl, normalizeBookmarkUrl, normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides, deriveNameFromUrl, faviconFromUrl } from '../utils/bookmark-model.js';
-import { getFaviconHTML, checkImageReady } from '../utils/favicon.js';
-import { storageGet, storageSet, storageRemove } from '../utils/storage.js';
-import { pageData } from '../state/store.js';
-import { dom } from '../state/dom.js';
-import { getCategoryCatalog } from '../utils/category-catalog.js';
+import { getLocale } from '../../core/i18n.js';
+import { CONFIG, DEFAULT_BOOKMARKS } from '../../config/constants.js';
+import { escapeHtml, safeUrl } from '../../utils/helpers.js';
+import { bookmarkUrlKey, localizeBookmarkUrl, normalizeBookmarkUrl, normalizeBookmark, normalizeBookmarks, normalizeBookmarkOverrides, deriveNameFromUrl, faviconFromUrl } from '../../utils/bookmark-model.js';
+import { getFaviconHTML, checkImageReady } from '../../utils/favicon.js';
+import { storageGet, storageSet, storageRemove } from '../../utils/storage.js';
+import { pageData } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
+import { getCategoryCatalog } from '../../utils/category-catalog.js';
 
 function readBookmarkRecord() {
     const missing = Symbol();
@@ -22,7 +22,7 @@ function readBookmarkRecord() {
 
 /** @param {unknown} stored @param {string[]} urls */
 function getCustomMeta(stored, urls) {
-    /** @type {Map<string, import('../types').CustomMetaItem>} */
+    /** @type {Map<string, import('../../types').CustomMetaItem>} */
     const entries = new Map();
     if (!stored || typeof stored !== 'object' || Array.isArray(stored)) return entries;
     const sources = new Set(urls);
@@ -43,9 +43,9 @@ function getCustomMeta(stored, urls) {
 
 /**
  * @param {string[]} keys
- * @param {readonly import('../types').BookmarkCategory[]} categories
- * @param {Record<string, import('../types').CustomMetaItem>} [customMeta]
- * @returns {import('../types').BookmarkItem[]}
+ * @param {readonly import('../../types').BookmarkCategory[]} categories
+ * @param {Record<string, import('../../types').CustomMetaItem>} [customMeta]
+ * @returns {import('../../types').BookmarkItem[]}
  */
 export function getDerivedBookmarks(keys, categories, customMeta = {}) {
     const catalog = getCategoryCatalog(categories).byUrl;
@@ -68,7 +68,7 @@ export function getDerivedBookmarks(keys, categories, customMeta = {}) {
     });
 }
 
-/** @param {import('../types').BookmarkItem[]} list */
+/** @param {import('../../types').BookmarkItem[]} list */
 export function getImportedBookmarks(list) {
     const catalog = getCategoryCatalog(pageData.categories).byUrl;
     const meta = Object.fromEntries(list.map(bookmark => {
@@ -80,7 +80,7 @@ export function getImportedBookmarks(list) {
     return getDerivedBookmarks(list.map(bookmark => bookmark.url), pageData.categories, meta);
 }
 
-/** @param {import('../types').BookmarkItem[]} list @param {string} [expectedRevision] */
+/** @param {import('../../types').BookmarkItem[]} list @param {string} [expectedRevision] */
 export function saveUserBookmarks(list, expectedRevision) {
     if (expectedRevision !== undefined && JSON.stringify(readBookmarkRecord()) !== expectedRevision) return 'conflict';
     const bookmarks = normalizeBookmarks(list, item => normalizeBookmark(item, deriveNameFromUrl(item?.url)));
@@ -112,7 +112,7 @@ export function loadBookmarks() {
     return revision;
 }
 
-/** @param {string[] | null} keys @param {Record<string, import('../types').CustomMetaItem>} meta */
+/** @param {string[] | null} keys @param {Record<string, import('../../types').CustomMetaItem>} meta */
 function writeBookmarkRecord(keys, meta) {
     const record = { version: 1, keys, meta };
     if (!storageSet(CONFIG.KEYS.BOOKMARKS, record)) return false;
@@ -122,10 +122,10 @@ function writeBookmarkRecord(keys, meta) {
     return { revision, bookmarks: pageData.bookmarks };
 }
 
-/** @type {({ revision: string, locale: string } & import('../types').PageData) | null} */
+/** @type {({ revision: string, locale: string } & import('../../types').PageData) | null} */
 let appliedBookmarkRecord = null;
 
-/** @param {{ keys?: unknown, meta?: Record<string, import('../types').CustomMetaItem> } | null} record @param {string} revision */
+/** @param {{ keys?: unknown, meta?: Record<string, import('../../types').CustomMetaItem> } | null} record @param {string} revision */
 function applyBookmarkRecord(record, revision) {
     const locale = getLocale();
     const { categories, bookmarks } = pageData;
@@ -147,7 +147,7 @@ function applyBookmarkRecord(record, revision) {
     appliedBookmarkRecord = { revision, locale, categories, bookmarks: pageData.bookmarks };
 }
 
-/** @param {import('../types').BookmarkItem} bm */
+/** @param {import('../../types').BookmarkItem} bm */
 function getBookmarkCardHTML(bm) {
     return `
         <a href="${safeUrl(localizeBookmarkUrl(bm.url))}" target="_blank" rel="noopener noreferrer"

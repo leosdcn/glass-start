@@ -1,12 +1,12 @@
-import { t, getLocale } from '../core/i18n.js';
-import { weatherTime, getForecastPeriod } from '../utils/weather-model.js';
-import { CONFIG } from '../config/constants.js';
-import { getWeatherTempUnit, weatherNum, toDisplayTemp } from '../utils/weather-data.js';
-import { escapeHtml } from '../utils/helpers.js';
-import { storageSet, storageRemove } from '../utils/storage.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
-import { forecastLabel, getWeatherIconHTML, renderWeatherCapsuleView, weatherDescription } from '../utils/weather-view.js';
+import { t, getLocale } from '../../core/i18n.js';
+import { weatherTime, getForecastPeriod } from '../../utils/weather-model.js';
+import { CONFIG } from '../../config/constants.js';
+import { getWeatherTempUnit, weatherNum, toDisplayTemp } from '../../utils/weather-data.js';
+import { escapeHtml } from '../../utils/helpers.js';
+import { storageSet, storageRemove } from '../../utils/storage.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { forecastLabel, getWeatherIconHTML, renderWeatherCapsuleView, weatherDescription } from '../../utils/weather-view.js';
 import {
     anySignal, hasWeatherCoordinates, readWeatherLocation, readWeatherCache,
     matchesForecastLocation, resolveWeatherLocation, fetchWeatherForecast
@@ -33,7 +33,7 @@ export function toggleWeatherPopover() {
     }
 }
 
-/** @type {import('../types').WeatherData | null} */
+/** @type {import('../../types').WeatherData | null} */
 let currentWeatherData = null;
 
 function toggleTempUnit() {
@@ -45,7 +45,7 @@ function toggleTempUnit() {
     if (data) displayWeather(data, unit);
 }
 
-/** @param {import('../types').WeatherData | null | undefined} data @param {'C' | 'F'} [unit] */
+/** @param {import('../../types').WeatherData | null | undefined} data @param {'C' | 'F'} [unit] */
 export function renderWeatherCapsule(data, unit) {
     if (!dom.weatherWidget) return;
     if (data?.current) currentWeatherData = data;
@@ -165,7 +165,7 @@ function weatherForecastRowHTML(day) {
     `;
 }
 
-/** @param {import('../types').WeatherData | null | undefined} data @param {'C' | 'F'} [unit] */
+/** @param {import('../../types').WeatherData | null | undefined} data @param {'C' | 'F'} [unit] */
 export function renderWeatherPopover(data, unit) {
     if (!data?.current) {
         showWeatherStatus('loading', `
@@ -297,14 +297,14 @@ export function updateWeather(force = false, initial = false) {
     return promise;
 }
 
-/** @param {import('../types').WeatherData} data @param {'C' | 'F'} [unit] */
+/** @param {import('../../types').WeatherData} data @param {'C' | 'F'} [unit] */
 function displayWeather(data, unit = getWeatherTempUnit()) {
     renderWeatherCapsule(data, unit);
     if (OverlayStack.has('weatherPopover')) renderWeatherPopover(data, unit);
 }
 
-/** @param {import('../types').WeatherData | null} cache
- * @param {import('../types').WeatherLocation | null} locCache
+/** @param {import('../../types').WeatherData | null} cache
+ * @param {import('../../types').WeatherLocation | null} locCache
  * @param {boolean} force
  * @param {AbortSignal} signal
  */

@@ -1,27 +1,27 @@
-import { t } from '../core/i18n.js';
+import { t } from '../../core/i18n.js';
 /**
  * 设置事件装配
  *
  * 设置按钮、书签草稿编辑与拖拽排序的事件装配。
  */
-import { CONFIG } from '../config/constants.js';
-import { checkImageReady } from '../utils/favicon.js';
-import { handleRovingKeyNav } from '../utils/helpers.js';
+import { CONFIG } from '../../config/constants.js';
+import { checkImageReady } from '../../utils/favicon.js';
+import { handleRovingKeyNav } from '../../utils/helpers.js';
 
-import { modalState, state } from '../state/store.js';
-import { updateBookmarkDraft, removeBookmarkDraft } from '../state/bookmark-draft.js';
-import { dom } from '../state/dom.js';
+import { modalState, state } from '../../state/store.js';
+import { updateBookmarkDraft, removeBookmarkDraft } from '../../state/bookmark-draft.js';
+import { dom } from '../../state/dom.js';
 
-import { initDragSort } from './bookmark-drag.js';
+import { initDragSort } from '../bookmarks/bookmark-drag.js';
 
-import { uploadWallpaper, previewDraftWallpaper, resetDraftWallpaper } from './wallpaper.js';
+import { uploadWallpaper, previewDraftWallpaper, resetDraftWallpaper } from '../wallpaper/wallpaper.js';
 import { openEditModal, saveEditModal, previewDraftMaskOpacity, openLanguageModal, saveLanguageModal, cancelLanguageModal, selectLanguage, selectDraftTransitionMode } from './settings.js';
 import { cancelEditModal, switchSettingsTab, openWallpaperUrlInput, submitWallpaperUrlInput, closeWallpaperUrlInput, getSettingsTabs } from './settings-session.js';
 import { resetAllSettings, importBookmarksJSON, exportBookmarksJSON, clearOfflineCache } from './settings-data.js';
 import { openShortcutModal, closeShortcutModal, openCreditsModal, closeCreditsModal } from './settings-static-modals.js';
-import { openBookmarkPicker, closeBookmarkPicker, addBookmarkFromPicker } from './bookmark-picker.js';
-import { getEditFaviconInner, handleEditIconError, appendDraftBookmarkRow } from './bookmark-editor.js';
-import { animateBookmarkRemoval } from './bookmark-motion.js';
+import { openBookmarkPicker, closeBookmarkPicker, addBookmarkFromPicker } from '../bookmarks/bookmark-picker.js';
+import { getEditFaviconInner, handleEditIconError, appendDraftBookmarkRow } from '../bookmarks/bookmark-editor.js';
+import { animateBookmarkRemoval } from '../bookmarks/bookmark-motion.js';
 
 function bindLanguageAndModalEvents() {
     dom.languageBtn?.addEventListener('click', e => {

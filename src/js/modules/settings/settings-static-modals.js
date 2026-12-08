@@ -1,11 +1,11 @@
 /** 快捷键速查与开源致谢静态弹窗渲染与生命周期。 */
-import { t } from '../core/i18n.js';
-import { CONFIG, IS_MAC } from '../config/constants.js';
-import { escapeHtml, safeUrl } from '../utils/helpers.js';
-import { getCategoryIconHTML } from '../utils/favicon.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
-import { hideSuggestions } from './search-suggestions.js';
+import { t } from '../../core/i18n.js';
+import { CONFIG, IS_MAC } from '../../config/constants.js';
+import { escapeHtml, safeUrl } from '../../utils/helpers.js';
+import { getCategoryIconHTML } from '../../utils/favicon.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { hideSuggestions } from '../search/search-suggestions.js';
 
 /** @type {Record<string, string>} */
 const KBD = {

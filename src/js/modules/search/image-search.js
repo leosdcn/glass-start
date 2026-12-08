@@ -1,9 +1,9 @@
 /** 以图搜图（Bing 缩放编码与 Google Lens 无来源表单上传）及图片链接探测。 */
-import { t, getLocale } from '../core/i18n.js';
-import { CONFIG } from '../config/constants.js';
-import { getDefaultEngine } from '../config/engines.js';
-import { state } from '../state/store.js';
-import { dom } from '../state/dom.js';
+import { t, getLocale } from '../../core/i18n.js';
+import { CONFIG } from '../../config/constants.js';
+import { getDefaultEngine } from '../../config/engines.js';
+import { state } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
 
 const IMAGE_SEARCH_UPLOADS = __GLASS_IMAGE_SEARCH_UPLOADS__;
 

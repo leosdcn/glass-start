@@ -2,22 +2,22 @@
  * 设置面板与弹窗管理系统
  * 负责设置弹窗打开/保存、外观草稿与语言弹窗；会话工具见 settings-session.js，导入导出与重置见 settings-data.js。
  */
-import { t, getLocale, getLanguagePreference } from '../core/i18n.js';
-import { renderEditList } from './bookmark-editor.js';
-import { showConfirm } from '../core/dialogs.js';
-import { CONFIG } from '../config/constants.js';
-import { storageSet } from '../utils/storage.js';
-import { state, modalState } from '../state/store.js';
-import { replaceBookmarkDraft } from '../state/bookmark-draft.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
-import { applyBgEffects } from '../core/wallpaper-renderer.js';
-import { flushWallpaperSelection, prepareWallpaperDraft, closeWallpaperDraft, updateWallpaperStatusUI, showWallpaperError, discardWallpaperDraftSelection } from './wallpaper.js';
-import { commitWallpaperDimming, commitWallpaperSelection, getCommittedWallpaperUrl, getSavedMaskOpacity } from './wallpaper-store.js';
-import { loadBookmarks, saveUserBookmarks, getBookmarkRevision } from './bookmarks.js';
-import { cancelSearchSubmission, closeDropdown } from './search.js';
-import { hideSuggestions } from './search-suggestions.js';
-import { syncTransitionSwitcherActive, setTransitionMode } from '../core/screen-state.js';
+import { t, getLocale, getLanguagePreference } from '../../core/i18n.js';
+import { renderEditList } from '../bookmarks/bookmark-editor.js';
+import { showConfirm } from '../../core/dialogs.js';
+import { CONFIG } from '../../config/constants.js';
+import { storageSet } from '../../utils/storage.js';
+import { state, modalState } from '../../state/store.js';
+import { replaceBookmarkDraft } from '../../state/bookmark-draft.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { applyBgEffects } from '../../core/wallpaper-renderer.js';
+import { flushWallpaperSelection, prepareWallpaperDraft, closeWallpaperDraft, updateWallpaperStatusUI, showWallpaperError, discardWallpaperDraftSelection } from '../wallpaper/wallpaper.js';
+import { commitWallpaperDimming, commitWallpaperSelection, getCommittedWallpaperUrl, getSavedMaskOpacity } from '../wallpaper/wallpaper-store.js';
+import { loadBookmarks, saveUserBookmarks, getBookmarkRevision } from '../bookmarks/bookmarks.js';
+import { cancelSearchSubmission, closeDropdown } from '../search/search.js';
+import { hideSuggestions } from '../search/search-suggestions.js';
+import { syncTransitionSwitcherActive, setTransitionMode } from '../../core/screen-state.js';
 import {
     beginEditCommit, cancelEditModal, closeLanguageModal,
     commitBookmarks, finishEdit, getEditSession, readCommittedSettings,

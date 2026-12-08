@@ -1,16 +1,16 @@
 /**
  * 壁纸选择、预览、上传与预设列表；持久化队列见 wallpaper-store.js。
  */
-import { t } from '../core/i18n.js';
-import { CONFIG, backgrounds } from '../config/constants.js';
-import { PRESET_WALLPAPERS } from '../config/backgrounds.js';
-import { escapeHtml } from '../utils/helpers.js';
-import { storageRemove } from '../utils/storage.js';
-import { getWallpaperSelectionDB } from '../utils/idb.js';
-import { state, modalState } from '../state/store.js';
-import { dom } from '../state/dom.js';
-import { applyWallpaper, captureWallpaperFrame, getPreparedWallpaperImage, restoreWallpaperFrame } from '../core/wallpaper-renderer.js';
-import { showConfirm } from '../core/dialogs.js';
+import { t } from '../../core/i18n.js';
+import { CONFIG, backgrounds } from '../../config/constants.js';
+import { PRESET_WALLPAPERS } from '../../config/backgrounds.js';
+import { escapeHtml } from '../../utils/helpers.js';
+import { storageRemove } from '../../utils/storage.js';
+import { getWallpaperSelectionDB } from '../../utils/idb.js';
+import { state, modalState } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
+import { applyWallpaper, captureWallpaperFrame, getPreparedWallpaperImage, restoreWallpaperFrame } from '../../core/wallpaper-renderer.js';
+import { showConfirm } from '../../core/dialogs.js';
 import {
     captureWallpaperDraftBase, clearWallpaperDraftBase, commitWallpaperSelection, enqueueWallpaperSelection,
     findPresetBgIndex, getCommittedWallpaperUrl, getRetainedWallpaperImage, getWallpaperDraftBase,
@@ -18,7 +18,7 @@ import {
     waitForWallpaperCommitQueue, waitForWallpaperRestore
 } from './wallpaper-store.js';
 
-/** @typedef {import('../types').WallpaperSelectionTask} WallpaperTask */
+/** @typedef {import('../../types').WallpaperSelectionTask} WallpaperTask */
 /** @type {WallpaperTask | null} */
 let liveWallpaperTask = null;
 

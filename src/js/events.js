@@ -1,7 +1,7 @@
 /** 全局快捷键、页面唤醒和跨业务菜单协调；控件内部事件见各业务事件模块。 */
-import { cancelDragSort } from './modules/bookmark-drag.js';
-import { loadBookmarks } from './modules/bookmarks.js';
-import { cancelCategoryPulse } from './modules/bookmarks-nav.js';
+import { cancelDragSort } from './modules/bookmarks/bookmark-drag.js';
+import { loadBookmarks } from './modules/bookmarks/bookmarks.js';
+import { cancelCategoryPulse } from './modules/bookmarks/bookmarks-nav.js';
 import { resetActiveCard } from './core/gestures.js';
 import { resetScreenInput, canScrollStartDown } from './core/screen-input.js';
 
@@ -11,14 +11,14 @@ import { state } from './state/store.js';
 import { dom } from './state/dom.js';
 import { OverlayStack } from './core/overlay-stack.js';
 import { switchToStart, switchToNav, isScreenTransitioning, reconcileScreenState } from './core/screen-state.js';
-import { closeDropdown, toggleDropdown } from './modules/search.js';
-import { hideSuggestions, cancelSuggestionRequest } from './modules/search-suggestions.js';
-import { handleSearchKeydown } from './modules/search-events.js';
-import { toggleWeatherPopover, closeWeatherPopover, updateWeather } from './modules/weather.js';
+import { closeDropdown, toggleDropdown } from './modules/search/search.js';
+import { hideSuggestions, cancelSuggestionRequest } from './modules/search/search-suggestions.js';
+import { handleSearchKeydown } from './modules/search/search-events.js';
+import { toggleWeatherPopover, closeWeatherPopover, updateWeather } from './modules/weather/weather.js';
 import { updateClock, stopClockTimer } from './modules/clock.js';
 import { checkServiceWorkerUpdate } from './core/service-worker-updates.js';
-import { switchBg } from './modules/wallpaper.js';
-import { openShortcutModal, closeShortcutModal } from './modules/settings-static-modals.js';
+import { switchBg } from './modules/wallpaper/wallpaper.js';
+import { openShortcutModal, closeShortcutModal } from './modules/settings/settings-static-modals.js';
 
 /** @type {AbortController | null} */
 let tabBlurAbortController = null;
