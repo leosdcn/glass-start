@@ -99,6 +99,15 @@ test('两种切屏模式均在主脚本执行前恢复导航位置，接管时�
       assert.ok(Math.abs(before.top) < 1);
       assert.equal(before.visibility, 'visible');
       assert.equal(await evalJS(`getComputedStyle(document.getElementById('scrollDownHint')).visibility`), 'hidden');
+      assert.deepEqual(await evalJS(`(() => {
+        const hintIcon = document.querySelector('#scrollDownHint .scroll-hint');
+        const colon = document.querySelector('.clock-colon');
+        return [
+          hintIcon?.getAnimations().length,
+          hintIcon ? getComputedStyle(hintIcon).willChange : null,
+          colon ? getComputedStyle(colon).willChange : null
+        ];
+      })()`), [0, 'auto', 'auto']);
       assert.equal(await evalJS(`getComputedStyle(document.getElementById('navSection')).transitionProperty`), 'none');
       if (mode === 'sheet') {
         await sleep(1600); // 旧实现会在主脚本到达前撤掉预渲染状态。
@@ -252,6 +261,44 @@ test('页面切换状态、无障碍隔离与 BFCache 恢复 (浏览器回归)',
       }
     }
     assert.equal(await evalJS('(window.__restoreChanges || []).length'), 0);
+  } finally {
+    await chrome.close();
+    await server.close();
+  }
+});
+
+test('已发现导航停止提示层合成与隐藏弹窗图标惰性加载', async () => {
+  const { server, chrome, send, evalJS } = await launchSession();
+  try {
+    await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hasDiscoveredNav', '1');` });
+    await navigateAndWait(send, evalJS, `http://127.0.0.1:${server.port}/`, 'typeof openEditModal === "function"');
+    const idleCheck = await evalJS(`(() => {
+      const hint = document.getElementById('scrollDownHint');
+      const hintIcon = hint?.querySelector('.scroll-hint');
+      const modalImgs = [...document.querySelectorAll('#tabData img')];
+      const fetchedUrls = new Set(performance.getEntriesByType('resource').map(r => r.name));
+      return {
+        hintHidden: hint ? getComputedStyle(hint).visibility === 'hidden' : false,
+        hintAnimCount: hintIcon?.getAnimations().length,
+        hintWillChange: hintIcon ? getComputedStyle(hintIcon).willChange : null,
+        modalImgsLazy: modalImgs.length === 2 && modalImgs.every(img => img.loading === 'lazy'),
+        modalImgsFetchedOnStart: modalImgs.some(img => fetchedUrls.has(img.src))
+      };
+    })()`);
+    assert.deepEqual(idleCheck, {
+      hintHidden: true,
+      hintAnimCount: 0,
+      hintWillChange: 'auto',
+      modalImgsLazy: true,
+      modalImgsFetchedOnStart: false
+    });
+
+    await evalJS(`(async () => {
+      await openEditModal();
+      document.getElementById('tab-btn-data').click();
+    })()`);
+    await waitFor(evalJS, `[...document.querySelectorAll('#tabData img')].every(img => img.complete && img.naturalWidth > 0)`);
+    console.log('✅ 已发现导航停用提示子动画并释放合成层；隐藏弹窗图标惰性加载且打开数据页后正常渲染');
   } finally {
     await chrome.close();
     await server.close();

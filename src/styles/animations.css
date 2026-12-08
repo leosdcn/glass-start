@@ -9,6 +9,9 @@
         transition: none !important;
         scroll-behavior: auto !important;
     }
+    .fade-in, .clock-colon, .scroll-hint {
+        will-change: auto;
+    }
 }
 
 /* 入场淡入与缩放动画。 */
@@ -78,8 +81,8 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.75; }
 }
-.screen-restoring .clock-colon { animation: none; opacity: 1; }
-html[data-screen="nav"] .clock-colon { animation-play-state: paused; }
+.screen-restoring .clock-colon { animation: none; opacity: 1; will-change: auto; }
+html[data-screen="nav"] .clock-colon { animation-play-state: paused; will-change: auto; }
 
 /* 滚动指示器动画 */
 .scroll-hint {
@@ -87,7 +90,7 @@ html[data-screen="nav"] .clock-colon { animation-play-state: paused; }
     transform: translateZ(0);
     animation: bounceDown 3s ease-in-out infinite;
 }
-html[data-screen="nav"] .scroll-hint { animation-play-state: paused; }
+html[data-screen="nav"] .scroll-hint { animation-play-state: paused; will-change: auto; }
 
 @keyframes bounceDown {
     0%, 100% { transform: translateY(0); opacity: 0.45; }
