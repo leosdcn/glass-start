@@ -1,9 +1,9 @@
 /** 天气地理定位解析、预报接口请求与缓存校验服务。 */
-import { t, getLocale } from '../core/i18n.js';
-import { formatLocationFullName, stripAdminSuffix, normalizeWeatherForecast } from '../utils/weather-model.js';
-import { CONFIG } from '../config/constants.js';
-import { isUsableWeatherData } from '../utils/weather-data.js';
-import { storageGet, storageRemove } from '../utils/storage.js';
+import { t, getLocale } from '../../core/i18n.js';
+import { formatLocationFullName, stripAdminSuffix, normalizeWeatherForecast } from '../../utils/weather-model.js';
+import { CONFIG } from '../../config/constants.js';
+import { isUsableWeatherData } from '../../utils/weather-data.js';
+import { storageGet, storageRemove } from '../../utils/storage.js';
 
 /**
  * @param {Array<AbortSignal | undefined | null>} signals
@@ -50,8 +50,8 @@ async function fetchJsonWithTimeout(url, timeoutMs, signal) {
 
 /**
  * 零经纬度也是有效坐标，不能按真假判断位置是否存在。
- * @param {import('../types').WeatherLocation | null | undefined} location
- * @returns {location is import('../types').WeatherLocation}
+ * @param {import('../../types').WeatherLocation | null | undefined} location
+ * @returns {location is import('../../types').WeatherLocation}
  */
 export function hasWeatherCoordinates(location) {
     return !!location
@@ -78,8 +78,8 @@ export function readWeatherCache() {
     return cache;
 }
 
-/** @param {import('../types').WeatherLocation | null | undefined} a
- * @param {import('../types').WeatherLocation} b
+/** @param {import('../../types').WeatherLocation | null | undefined} a
+ * @param {import('../../types').WeatherLocation} b
  */
 export function matchesForecastLocation(a, b) {
     return hasWeatherCoordinates(a)
@@ -90,7 +90,7 @@ export function matchesForecastLocation(a, b) {
 }
 
 /**
- * @param {import('../types').WeatherLocation | null} locCache
+ * @param {import('../../types').WeatherLocation | null} locCache
  * @param {boolean} force
  * @param {AbortSignal} signal
  */
@@ -106,7 +106,7 @@ export async function resolveWeatherLocation(locCache, force, signal) {
 /**
  * @param {number} now
  * @param {AbortSignal} signal
- * @returns {Promise<import('../types').WeatherLocation | null>}
+ * @returns {Promise<import('../../types').WeatherLocation | null>}
  */
 async function resolveZhIpLocation(now, signal) {
     try {
@@ -125,7 +125,7 @@ async function resolveZhIpLocation(now, signal) {
         const geoUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(queryName)}&language=zh&count=10`;
         const geoData = await fetchJsonWithTimeout(geoUrl, CONFIG.WEATHER.TIMEOUT_IP, signal);
         const results = geoData?.results || [];
-        let matched = results.find((/** @type {import('../types').GeocodingResultItem} */ r) => {
+        let matched = results.find((/** @type {import('../../types').GeocodingResultItem} */ r) => {
             const matchCountry = !country || (r.country && (r.country.includes(country) || country.includes(r.country)));
             const matchProv = !cleanProv || (r.admin1 && (r.admin1.includes(cleanProv) || cleanProv.includes(r.admin1))) || (r.name && r.name.includes(cleanProv));
             return matchCountry && matchProv;
@@ -162,7 +162,7 @@ async function resolveZhIpLocation(now, signal) {
 /**
  * @param {number} now
  * @param {AbortSignal} signal
- * @returns {Promise<import('../types').WeatherLocation>}
+ * @returns {Promise<import('../../types').WeatherLocation>}
  */
 async function executeResolveWeatherLocation(now, signal) {
     if (getLocale() !== 'en') {
@@ -194,7 +194,7 @@ async function executeResolveWeatherLocation(now, signal) {
     throw new Error('Weather location unavailable');
 }
 
-/** @param {import('../types').WeatherLocation} loc @param {AbortSignal} [signal] */
+/** @param {import('../../types').WeatherLocation} loc @param {AbortSignal} [signal] */
 export async function fetchWeatherForecast(loc, signal) {
     const lat = loc.lat;
     const lon = loc.lon;

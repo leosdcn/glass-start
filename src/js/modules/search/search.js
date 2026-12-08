@@ -1,13 +1,13 @@
 /** 搜索引擎切换、表单提交、URL/书签跳转与以图搜图调度；候选联想见 search-suggestions.js。 */
-import { t, getLocale } from '../core/i18n.js';
-import { CONFIG, engines } from '../config/constants.js';
-import { getDefaultEngine, IMAGE_SEARCH_LINKS, normalizeEngine } from '../config/engines.js';
-import { localizeBookmarkUrl } from '../utils/bookmark-model.js';
-import { escapeHtml } from '../utils/helpers.js';
-import { storageSet } from '../utils/storage.js';
-import { state } from '../state/store.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
+import { t, getLocale } from '../../core/i18n.js';
+import { CONFIG, engines } from '../../config/constants.js';
+import { getDefaultEngine, IMAGE_SEARCH_LINKS, normalizeEngine } from '../../config/engines.js';
+import { localizeBookmarkUrl } from '../../utils/bookmark-model.js';
+import { escapeHtml } from '../../utils/helpers.js';
+import { storageSet } from '../../utils/storage.js';
+import { state } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
 import { checkImageLink, getImageSearchEngine, uploadImageSearch } from './image-search.js';
 import { getSuggestionItem, hideSuggestions, parseSearchLink } from './search-suggestions.js';
 

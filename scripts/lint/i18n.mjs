@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { walkAst } from './ast.mjs';
 
 /** Validate only the supported translation contract, alongside the existing lint.
  * @param {string} root
@@ -38,17 +39,12 @@ export async function inspectI18n(root, sources, html) {
             checkKey(`cache.extension.${key.slice(6)}`);
         } else if (!Object.hasOwn(dictionaries.en, key)) throw new Error(`Unknown translation key: ${key}`);
     };
-    /** @param {any} node */
-    const walk = node => {
-        if (typeof node?.type !== 'string') return;
-        if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 't'
-            && node.arguments[0]?.type === 'Literal') checkKey(node.arguments[0].value);
-        for (const value of Object.values(node)) {
-            if (Array.isArray(value)) value.forEach(walk);
-            else if (value && typeof value === 'object') walk(value);
-        }
-    };
-    for (const { ast } of sources) walk(ast);
+    for (const { ast } of sources) {
+        walkAst(ast, node => {
+            if (node.type === 'CallExpression' && node.callee.type === 'Identifier' && node.callee.name === 't'
+                && node.arguments[0]?.type === 'Literal') checkKey(node.arguments[0].value);
+        });
+    }
     for (const { title } of PRESET_WALLPAPERS) checkKey(title);
     for (const match of html.matchAll(/\bdata-i18n(?:-(?:placeholder|title|aria-label|alt|content))?="([^"]+)"/g)) checkKey(match[1]);
     if (html.split('<!-- INJECT_I18N_HEAD -->').length !== 2) throw new Error('Language head slot must occur once');

@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { buildUnitBundle, runUnitBundle } from './support/unit-bundle.mjs';
 
-const bundleText = await buildUnitBundle(`export * from './src/js/modules/wallpaper.js';
-    export * from './src/js/modules/wallpaper-store.js';
+const bundleText = await buildUnitBundle(`export * from './src/js/modules/wallpaper/wallpaper.js';
+    export * from './src/js/modules/wallpaper/wallpaper-store.js';
     export {state,modalState} from './src/js/state/store.js';
     export {CONFIG,backgrounds} from './src/js/config/constants.js';`, b => {
     b.onLoad({ filter: /utils\/idb\.js$/ }, () => ({ contents: `

@@ -1,9 +1,9 @@
 /** 搜索输入、输入法、候选与引擎菜单的控件事件；跨业务关闭和全局快捷键由 events.js 协调。 */
-import { state } from '../state/store.js';
-import { dom } from '../state/dom.js';
-import { settleAnimation } from '../core/motion.js';
-import { OverlayStack } from '../core/overlay-stack.js';
-import { handleRovingKeyNav } from '../utils/helpers.js';
+import { state } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
+import { settleAnimation } from '../../core/motion.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { handleRovingKeyNav } from '../../utils/helpers.js';
 import { activateSuggestion, cancelSearchSubmission, closeDropdown, setEngine, submitImageSearch } from './search.js';
 import { selectSuggestion, fetchSuggestions, cancelSuggestionRequest, hideSuggestions, getSelectedSuggestionIdx, scheduleSuggestions, handleSuggestionKeyNav } from './search-suggestions.js';
 import { getImageSearchEngine } from './image-search.js';

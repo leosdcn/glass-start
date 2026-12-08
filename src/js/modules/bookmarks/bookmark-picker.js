@@ -2,14 +2,14 @@
  * 预置书签目录挑选器模块
  * 处理备选书签卡片渲染、动态可用性过滤以及挑选器弹窗生命周期。
  */
-import { t } from '../core/i18n.js';
-import { escapeHtml } from '../utils/helpers.js';
-import { bookmarkUrlKey } from '../utils/bookmark-model.js';
-import { pageData } from '../state/store.js';
-import { dom } from '../state/dom.js';
-import { OverlayStack } from '../core/overlay-stack.js';
-import { getFaviconHTML, getCategoryIconHTML, checkImageReady, handleIconError } from '../utils/favicon.js';
-import { getCategoryCatalog } from '../utils/category-catalog.js';
+import { t } from '../../core/i18n.js';
+import { escapeHtml } from '../../utils/helpers.js';
+import { bookmarkUrlKey } from '../../utils/bookmark-model.js';
+import { pageData } from '../../state/store.js';
+import { dom } from '../../state/dom.js';
+import { OverlayStack } from '../../core/overlay-stack.js';
+import { getFaviconHTML, getCategoryIconHTML, checkImageReady, handleIconError } from '../../utils/favicon.js';
+import { getCategoryCatalog } from '../../utils/category-catalog.js';
 import { updateAllBookmarkCounters, getExistingUrls, appendDraftBookmarkRow } from './bookmark-editor.js';
 
 function initPickerFaviconObserver() {
@@ -20,7 +20,7 @@ function initPickerFaviconObserver() {
     });
 }
 
-/** @type {import('../types').CategoryCatalog | null} */
+/** @type {import('../../types').CategoryCatalog | null} */
 let pickerCatalog = null;
 /** @type {Element | null} */
 let pickerRoot = null;

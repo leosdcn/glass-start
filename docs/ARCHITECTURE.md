@@ -36,7 +36,7 @@
 | `.github/` | CI、部署工作流及 Issue / PR 模板 |
 | 根目录工程文件 | `package.json` 与锁文件管理依赖和命令；`tsconfig.json`、`tsconfig.sw.json`、`tsconfig.scripts.json` 与 `tsconfig.tests.json` 分别管理页面、Service Worker、工程/测试辅助脚本及顶层测试文件的类型检查；`wrangler.jsonc` 配置 Cloudflare 部署；`start.command` 为 macOS 启动入口 |
 
-`test/artifacts/` 保存本地测试输出。已归档的调试产物可在 `test/artifacts/archive/YYYY-MM-DD/` 的 `index.json` 中按原路径查找，索引记录文件清单和 SHA-256。该目录由 Git 忽略，历史报告引用的本地产物仅在保有相关记录的工作区可查。
+`test/artifacts/` 用于保存本地测试输出（截图、指标等），该目录由 Git 忽略，重跑对应测试会覆盖同名输出。
 
 历史验证包括 [2026-10-24 审计修复](./reports/2026-10-24-audit.md)、[2026-10-28 目录与扩展核实](./reports/2026-10-28-structure-verification.md)、[2026-10-28 多语言验证](./reports/2026-10-28-english-localization.md)、[2026-10-29 模块修复](./reports/2026-10-29-module-review.md) 和 [2026-11-08 v5.5.0 验收](./reports/2026-11-08-regression-verification.md)。性能对照见 [2026-10-23 Safari](./reports/2026-10-23-safari-performance.md)、[2026-10-25 切屏基准](./reports/2026-10-25-transition-performance.md) 和 [2026-10-29 切屏与恢复](./reports/2026-10-29-transition-audit.md)。结果仅适用于各报告所列源码与环境。
 
@@ -50,19 +50,19 @@
 | :--- | :--- | :--- | :--- | :--- |
 | 启动、全局按键与失焦 | `init()`、`keydown`、`tab-blurred` | `main.js` → `init.js` / `events.js` | `page.css` | `lifecycle.test`、`ui-screen-gestures` |
 | 双屏、滚轮、触摸与恢复 | `startSection`、`navSection`、`navContent` | `core/screen-state.js`、`core/screen-input.js` | `page.css`、`animations.css` | `ui-screen-`、`ui-input-device-performance` |
-| 快捷书签、分类导航与图标 | `bookmarks`、`navCategories`、`sidebarList` | `modules/bookmarks.js`、`modules/bookmarks-nav.js`；字段与 URL 在 `utils/bookmark-model.js`，图标在 `utils/favicon.js`，目录索引在 `utils/category-catalog.js` | `page.css`、`glass.css` | `data-i18n`、`ui-nav-rendering`、`infra-theme-favicon` |
-| 搜索、引擎及本地/网络联想 | `searchInput`、`engineBtn`、`suggestionMenu` | `modules/search.js`、`modules/search-suggestions.js`、`modules/search-events.js`；`utils/bookmark-search.js`；`config/engines.js`、`config/engine-icons.js`、`config/engine-head.js` | `search.css` | `ui-search`、`data-request-performance`、`data-pure-models`、`data-bookmarks-features` |
-| 以图搜图、图片链接分流 | `imageSearchBtn`、`imageSearchInput`、`lensUploadFrame` | `modules/search.js`、`modules/image-search.js`、`modules/search-events.js`；上传配置在 `config/image-search-uploads.json`，搜图结果页在 `config/engines.js` | `search.css`、`page.css` | `ui-search` |
-| 设置打开、完成、取消与重置 | `editModal`、`saveEditBtn`、`tabAppearance`、`tabData` | `modules/settings.js`、`modules/settings-session.js`、`modules/settings-data.js`；控件事件在 `modules/settings-events.js` | `settings.css`、`glass.css` | `data-settings-save`、`ui-modal-accessibility`、`ui-rendered-contracts` |
-| 书签草稿、挑选与拖拽 | `draftBookmarks`、`editList`、`bookmarkPicker` | `state/bookmark-draft.js`、`modules/bookmark-editor.js`、`modules/bookmark-picker.js`、`modules/bookmark-drag.js` | `settings.css`、`glass.css` | `data-bookmark-picker`、`data-bookmarks-features`、`data-pure-models` |
-| 壁纸预览、取消、保存与主题色 | `bgLayer`、`presetWallpaperGrid`、`urlBgInput` | `modules/wallpaper.js`、`modules/wallpaper-store.js`；`core/wallpaper-renderer.js`、`core/theme-engine.js`；`utils/idb.js`；`config/backgrounds.js`、`config/themes.js` | `page.css`；壁纸网格在 `settings.css` | `data-wallpaper`、`infra-theme-favicon` |
-| 天气、定位与缓存显示 | `weatherBtn`、`weatherPopover`、`weatherNum` | `modules/weather.js`、`modules/weather-service.js`；`utils/weather-model.js`、`utils/weather-data.js`、`utils/weather-view.js`、`utils/weather-head.js`；`config/weather-icons.js` | `page.css`、`glass.css` | `data-weather-features`、`data-request-performance`、`data-weather-unit`、`data-pure-models` |
+| 快捷书签、分类导航与图标 | `bookmarks`、`navCategories`、`sidebarList` | `modules/bookmarks/bookmarks.js`、`modules/bookmarks/bookmarks-nav.js`；字段与 URL 在 `utils/bookmark-model.js`，图标在 `utils/favicon.js`，目录索引在 `utils/category-catalog.js` | `page.css`、`glass.css` | `data-i18n`、`ui-nav-rendering`、`infra-theme-favicon` |
+| 搜索、引擎及本地/网络联想 | `searchInput`、`engineBtn`、`suggestionMenu` | `modules/search/search.js`、`modules/search/search-suggestions.js`、`modules/search/search-suggest-net.js`、`modules/search/search-events.js`；`utils/bookmark-search.js`；`config/engines.js`、`config/engine-icons.js`、`config/engine-head.js` | `search.css` | `ui-search`、`data-request-performance`、`data-pure-models`、`data-bookmarks-features` |
+| 以图搜图、图片链接分流 | `imageSearchBtn`、`imageSearchInput`、`lensUploadFrame` | `modules/search/search.js`、`modules/search/image-search.js`、`modules/search/search-events.js`；上传配置在 `config/image-search-uploads.json`，搜图结果页在 `config/engines.js` | `search.css`、`page.css` | `ui-search` |
+| 设置打开、完成、取消与重置 | `editModal`、`saveEditBtn`、`tabAppearance`、`tabData` | `modules/settings/settings.js`、`modules/settings/settings-session.js`、`modules/settings/settings-data.js`；控件事件在 `modules/settings/settings-events.js` | `settings.css`、`glass.css` | `data-settings-save`、`ui-modal-accessibility`、`ui-rendered-contracts` |
+| 书签草稿、挑选与拖拽 | `draftBookmarks`、`editList`、`bookmarkPicker` | `state/bookmark-draft.js`、`modules/bookmarks/bookmark-editor.js`、`modules/bookmarks/bookmark-picker.js`、`modules/bookmarks/bookmark-drag.js` | `settings.css`、`glass.css` | `data-bookmark-picker`、`data-bookmarks-features`、`data-pure-models` |
+| 壁纸预览、取消、保存与主题色 | `bgLayer`、`presetWallpaperGrid`、`urlBgInput` | `modules/wallpaper/wallpaper.js`、`modules/wallpaper/wallpaper-store.js`；`core/wallpaper-renderer.js`、`core/theme-engine.js`；`utils/idb.js`；`config/backgrounds.js`、`config/themes.js` | `page.css`；壁纸网格在 `settings.css` | `data-wallpaper`、`infra-theme-favicon` |
+| 天气、定位与缓存显示 | `weatherBtn`、`weatherPopover`、`weatherNum` | `modules/weather/weather.js`、`modules/weather/weather-service.js`；`utils/weather-model.js`、`utils/weather-data.js`、`utils/weather-view.js`、`utils/weather-head.js`；`config/weather-icons.js` | `page.css`、`glass.css` | `data-weather-features`、`data-request-performance`、`data-weather-unit`、`data-pure-models` |
 | 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `core/i18n.js`；`utils/bookmark-model.js`、`utils/category-catalog.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `settings.css` | `data-i18n` |
-| 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings.js`、`modules/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
+| 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings/settings.js`、`modules/settings/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
 | 时钟与日期 | `clock`、`date` | `modules/clock.js` | `page.css` | `lifecycle.test`、`infra-module-boundaries` |
-| 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings-static-modals.js`（内容、开关）、`modules/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
-| 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-rendering-performance`、`ui-input-device-performance`、`data-animation-cleanup-unit` |
-| 网页离线缓存、升级与清理 | `ACTIVATE_UPDATE`、`updateNotice`、`clearCacheBtn` | 根目录 `sw.js`；`core/service-worker-updates.js`；清理流程在 `modules/settings-data.js`，按钮绑定在 `modules/settings-events.js` | `page.css` | `infra-sw-`、`data-settings-save` |
+| 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings/settings-static-modals.js`（内容、开关）、`modules/settings/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
+| 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmarks/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-rendering-performance`、`ui-input-device-performance`、`data-animation-cleanup-unit` |
+| 网页离线缓存、升级与清理 | `ACTIVATE_UPDATE`、`updateNotice`、`clearCacheBtn` | 根目录 `sw.js`；`core/service-worker-updates.js`；清理流程在 `modules/settings/settings-data.js`，按钮绑定在 `modules/settings/settings-events.js` | `page.css` | `infra-sw-`、`data-settings-save` |
 | 网页构建、并发发布、首帧与扩展差异 | 构建插槽、`publishWebBuild`、`__GLASS_EXTENSION__` | 根目录 `scripts/build.cjs`、`scripts/publish-build.cjs`、`scripts/html-template.cjs`、`scripts/build-extension.cjs`、`src/extension/manifest.json` | `main.css` 为唯一编译入口 | `infra-build-pipeline`、`infra-security`、`infra-chrome-extension`、`infra-theme-favicon` |
 
 ### 样式索引
@@ -94,7 +94,7 @@ CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加�
 | 所在层 | 可导入范围 | 边界 |
 | :--- | :--- | :--- |
 | 顶层 `main.js / init.js / events.js` | 顶层及下方各运行时层 | 启动、唤醒、全局快捷键及跨业务协调；不承载控件内部的数据流程。 |
-| `modules/` | 业务模块、core、utils、state、config | 按具体功能组织；控件事件可放在对应的 `*-events.js`，不得反向导入顶层装配或测试模块。相关业务可直接调用，不强行引入消息总线。 |
+| `modules/` | 业务模块、core、utils、state、config | 按业务域子目录组织（`bookmarks/`、`settings/`、`search/`、`wallpaper/`、`weather/` 及单文件 `clock.js`）；控件事件放在对应的 `*-events.js`，不得反向导入顶层装配或测试模块。相关业务可直接调用，不强行引入消息总线。 |
 | `core/` | core、utils、state、config | 页面共用机制；不导入业务模块，业务回调由顶层装配，例如切屏钩子。 |
 | `utils/` | utils、config；需要翻译或语言环境时可使用 `core/i18n.js` | 不导入共享应用状态、DOM 缓存、业务或顶层装配；DOM 工具只操作显式传入的节点。 |
 | `state/` | state、config | 保存共享数据及草稿操作；不渲染、不绑定事件、不发请求或落盘。 |
@@ -107,20 +107,20 @@ CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加�
 
 | 数据 / 行为 | 修改入口与协作边界 |
 | :--- | :--- |
-| `state.engine` | `modules/search.js` 校验并更新偏好和引擎控件。用户选引擎后，由 `search-events.js` 关闭菜单并用当前查询请求联想。启动和设置重置只应用偏好。全局事件分发搜索按键与跨业务关闭。 |
+| `state.engine` | `modules/search/search.js` 校验并更新偏好和引擎控件。用户选引擎后，由 `search-events.js` 关闭菜单并用当前查询请求联想。启动和设置重置只应用偏好。全局事件分发搜索按键与跨业务关闭。 |
 | `state.currentSection`、切屏锁 | `core/screen-state.js`；输入识别在 `core/screen-input.js`，导航渲染钩子由 `init.js` 注册。 |
-| 设置会话与提交阶段 | `modules/settings.js` 更新 `modalState.phase`，由阶段派生 `state.editOpen` 和按钮状态；`settings-events.js` 负责控件绑定与局部交互。 |
-| `modalState.draftBookmarks`、`bookmarksChanged` | 通过 `state/bookmark-draft.js` 增删改排；编辑器负责行渲染、清洗与收集，挑选器负责目录卡片，`modules/bookmark-drag.js` 负责拖拽，删除与重排共用 `modules/bookmark-motion.js` 的 FLIP。 |
-| 壁纸草稿、`state.bg / customWallpaper`、图片任务及暗度预览队列 | `modules/wallpaper.js` 管理选择、预览和提交；设置模块决定何时保存或取消。图层与取色分别在 `core/wallpaper-renderer.js / theme-engine.js`。 |
-| 语言、暗度、切屏动效草稿 | `modules/settings.js` 协调草稿与顺序提交；实际暗度显示交给 wallpaper，切屏模式交给 screen-state，语言生效通过刷新完成。 |
-| `pageData.categories / bookmarks` | 分类由 `init.js` 初始化，发布后只读。内容变化时替换目录数组，按数组和语言重建共享索引。快捷书签由 `modules/bookmarks.js` 派生、保存并渲染。 |
+| 设置会话与提交阶段 | `modules/settings/settings.js` 更新 `modalState.phase`，由阶段派生 `state.editOpen` 和按钮状态；`settings-events.js` 负责控件绑定与局部交互。 |
+| `modalState.draftBookmarks`、`bookmarksChanged` | 通过 `state/bookmark-draft.js` 增删改排；编辑器负责行渲染、清洗与收集，挑选器负责目录卡片，`modules/bookmarks/bookmark-drag.js` 负责拖拽，删除与重排共用 `modules/bookmarks/bookmark-motion.js` 的 FLIP。 |
+| 壁纸草稿、`state.bg / customWallpaper`、图片任务及暗度预览队列 | `modules/wallpaper/wallpaper.js` 管理选择、预览和提交；设置模块决定何时保存或取消。图层与取色分别在 `core/wallpaper-renderer.js / theme-engine.js`。 |
+| 语言、暗度、切屏动效草稿 | `modules/settings/settings.js` 协调草稿与顺序提交；实际暗度显示交给 wallpaper，切屏模式交给 screen-state，语言生效通过刷新完成。 |
+| `pageData.categories / bookmarks` | 分类由 `init.js` 初始化，发布后只读。内容变化时替换目录数组，按数组和语言重建共享索引。快捷书签由 `modules/bookmarks/bookmarks.js` 派生、保存并渲染。 |
 | 搜索候选、天气请求、图层和主题内部状态 | 留在对应模块内部；跨模块只调用导出操作，不为测试新增生产状态写入口。 |
 | 持久化 | 业务模块决定内容与时机；`utils/storage.js / idb.js` 只执行存储操作，不回调业务或渲染。设置保存不是跨存储的原子事务。 |
 | 浮层显示、隔离与焦点 | `core/overlay-stack.js` 维护关闭顺序及非模态面板的交互状态，原生模态负责背景隔离和 Tab 导航。顶层转交 Escape，业务提供关闭回调。 |
 
 ### 工程、样式与测试
 
-构建入口 `scripts/build.cjs` 负责产物流程，`publish-build.cjs` 负责发布与前版回收，`html-template.cjs` 只处理模板结构，扩展构建复用网页编译。同一轮构建读取一次应用版本和搜图上传配置，供品牌卡片、扩展清单、CSP 与应用脚本使用。开发服务与文件监听分别在 `server.cjs / watch.cjs`。证书由 `server.cjs` 统一查找。macOS 启动器使用自动 HTTPS 模式，无证书时尝试 `mkcert`，仍无法取得证书时回退 HTTP。显式 HTTPS 缺少证书时退出。单文件通过父目录按文件名监听。源码目录按层级监听各级目录，避开 Linux 递归监听在原子替换后可能继续跟踪旧文件的问题。监听比较内容，同内容保存跳过重建，新增、删除和原子替换仍会检查。lint 的 DOM、CSS、多语言检查分别由对应辅助脚本实现，不进入浏览器。样式按上方样式索引划分布局、材质和动效，同一控件可组合使用；测试共享设施只放在 `test/support/`，业务源码不得导入。
+构建入口 `scripts/build.cjs` 负责产物流程，`publish-build.cjs` 负责发布与前版回收，`html-template.cjs` 只处理模板结构，扩展构建复用网页编译。同一轮构建读取一次应用版本和搜图上传配置，供品牌卡片、扩展清单、CSP 与应用脚本使用。开发服务与文件监听分别在 `server.cjs / watch.cjs`。证书由 `server.cjs` 统一查找。macOS 启动器使用自动 HTTPS 模式，无证书时尝试 `mkcert`，仍无法取得证书时回退 HTTP。显式 HTTPS 缺少证书时退出。单文件通过父目录按文件名监听。源码目录按层级监听各级目录，避开 Linux 递归监听在原子替换后可能继续跟踪旧文件的问题。监听比较内容，同内容保存跳过重建，新增、删除和原子替换仍会检查。静态检查入口 `scripts/lint.mjs` 统一调度 `scripts/lint/` 下的子检查器（`ast`、`dom`、`css`、`i18n`、`html`、`bookmarks`、`manifest`），不进入浏览器。样式按上方样式索引划分布局、材质和动效，同一控件可组合使用；测试共享设施只放在 `test/support/`，业务源码不得导入。
 
 ## 模块与构建
 
@@ -169,7 +169,7 @@ HTML 使用唯一构建插槽注入入口、样式和 SVG。标记缺失、重�
 
 工程根目录 `scripts/` 下根据运行时职责与加载模式明确区分模块格式：
 - **CommonJS (`.cjs`)**：用于构建、发布与本地服务主链路（`build.cjs`、`build-extension.cjs`、`publish-build.cjs`、`retain-deployed.cjs`、`html-template.cjs`、`server.cjs`、`watch.cjs`、`terminal.cjs`）。以同步方式调用 `child_process.execFileSync` 与 `esbuild.buildSync`，保持构建发布状态机的线性确定性与异常拦截。
-- **ES Modules (`.mjs`)**：用于静态代码分析、校验与周边工具（`lint.mjs`、`lint-dom.mjs`、`lint-css.mjs`、`lint-i18n.mjs`、`sync-icons.mjs`、`validate-w3c.mjs`、`capture-preview.mjs`）。天然对齐 `src/js/` 业务源码的 ESM import 特性，便于通过动态 `import()` 原生加载业务配置（如 `backgrounds.js`、`themes.js`）并复用 Acorn 语法分析树。
+- **ES Modules (`.mjs`)**：用于静态代码分析、校验与周边工具（`lint.mjs`、`lint/*.mjs`、`sync-icons.mjs`、`validate-w3c.mjs`、`capture-preview.mjs`）。天然对齐 `src/js/` 业务源码的 ESM import 特性，便于通过动态 `import()` 原生加载业务配置（如 `backgrounds.js`、`themes.js`）并复用 Acorn 语法分析树。
 
 Chrome 扩展通过 `npm run build:extension` 独立生成 `extension/`。`scripts/build-extension.cjs` 复用同一编译入口，在临时目录中把内联脚本按原位置和执行顺序外置，并用 `src/extension/manifest.json` 替换 PWA 清单，版本号仍取自 `package.json`。扩展使用 Manifest V3 覆盖新标签页，不包含后台脚本或网页 Service Worker；本地资源随扩展更新。编译标记 `window.__GLASS_EXTENSION__` 让搜索联想使用 JSON 请求并裁掉 JSONP 分支，其余业务和 LocalStorage / IndexedDB 存储复用网页源码。扩展与网页拥有独立的存储来源。
 
@@ -239,15 +239,15 @@ flowchart LR
 
 | 模块 | 职责 |
 | :--- | :--- |
-| `modules/settings.js` | 设置弹窗打开、顺序提交与语言切换协调 |
-| `modules/settings-session.js` | 设置会话状态、阶段锁、选项卡切换、草稿重基及壁纸直链输入开关 |
-| `modules/settings-data.js` | 书签导入导出、还原出厂设置与离线缓存清理 |
-| `modules/settings-static-modals.js` | 快捷键速查与开源致谢弹窗内容与开关 |
-| `modules/bookmark-editor.js` | 草稿行渲染、计数及收集 |
-| `modules/bookmark-picker.js` | 目录挑选器的开关、卡片复用及可选状态更新 |
-| `modules/settings-events.js` | 设置控件事件、草稿字段更新、局部反馈和拖拽装配 |
-| `modules/bookmark-drag.js` | 鼠标与触屏重排、迟滞判定 |
-| `modules/bookmark-motion.js` | 书签行删除退场与共用 FLIP，按行取消或接管动效 |
+| `modules/settings/settings.js` | 设置弹窗打开、顺序提交与语言切换协调 |
+| `modules/settings/settings-session.js` | 设置会话状态、阶段锁、选项卡切换、草稿重基及壁纸直链输入开关 |
+| `modules/settings/settings-data.js` | 书签导入导出、还原出厂设置与离线缓存清理 |
+| `modules/settings/settings-static-modals.js` | 快捷键速查与开源致谢弹窗内容与开关 |
+| `modules/bookmarks/bookmark-editor.js` | 草稿行渲染、计数及收集 |
+| `modules/bookmarks/bookmark-picker.js` | 目录挑选器的开关、卡片复用及可选状态更新 |
+| `modules/settings/settings-events.js` | 设置控件事件、草稿字段更新、局部反馈和拖拽装配 |
+| `modules/bookmarks/bookmark-drag.js` | 鼠标与触屏重排、迟滞判定 |
+| `modules/bookmarks/bookmark-motion.js` | 书签行删除退场与共用 FLIP，按行取消或接管动效 |
 | `core/motion.js` | Web Animations API 动画收尾与减弱动效偏好响应 |
 | `core/dialogs.js` | 共用确认框，不依赖设置或壁纸业务 |
 
@@ -257,7 +257,7 @@ flowchart LR
 
 外观页在桌面将自定义壁纸、暗度和切屏动效横排，窄屏自然换行，沿用设置弹窗的高度约束。网络直链输入在自定义壁纸列原位替换来源按钮，不增加设置区高度；壁纸网格按完整卡片计算行高，卡片固定 16:10，名称居中叠在底部的半透明毛玻璃栏，空间不足时由内容区滚动。选中态同步描边、右上角勾选及 `aria-pressed`。
 
-`modules/wallpaper.js` 管理选择、恢复、预加载、图片上传及背景暗度预览；`core/wallpaper-renderer.js` 管理图层切换；`core/theme-engine.js` 管理采样与浏览器外壳颜色。
+`modules/wallpaper/wallpaper.js` 管理选择、恢复、预加载、图片上传及背景暗度预览；`core/wallpaper-renderer.js` 管理图层切换；`core/theme-engine.js` 管理采样与浏览器外壳颜色。
 
 网页版启动只加载当前预设壁纸。成功用快捷键切换后，符合桌面和网络条件时预取下一张。扩展启动时也可预取随包的下一张预设。
 
@@ -359,7 +359,7 @@ flowchart LR
     File["选图、拖入或粘贴单张图片"] -->|浏览器处理后通过表单上传| ImageSearch
 ```
 
-`utils/bookmark-search.js` 负责纯数据匹配与排序，`modules/search-suggestions.js` 负责候选装配、请求和界面，`modules/search.js` 负责切换引擎与分流提交，`modules/search-events.js` 负责控件事件、输入法与搜索按键。本地候选随输入即时更新，网络请求防抖。查询已有本地候选或面板已经展开时，防抖期间就显示网络占位。占位组对辅助技术隐藏，仅有占位时以 `aria-busy` 标记列表。书签和网络联想同时出现时以横线分隔。清空输入或候选为空时，面板淡出后再清理候选节点。
+`utils/bookmark-search.js` 负责纯数据匹配与排序，`modules/search/search-suggestions.js` 负责候选装配与界面，`modules/search/search-suggest-net.js` 负责联想缓存与网络传输，`modules/search/search.js` 负责切换引擎与分流提交，`modules/search/search-events.js` 负责控件事件、输入法与搜索按键。本地候选随输入即时更新，网络请求防抖。查询已有本地候选或面板已经展开时，防抖期间就显示网络占位。占位组对辅助技术隐藏，仅有占位时以 `aria-busy` 标记列表。书签和网络联想同时出现时以横线分隔。清空输入或候选为空时，面板淡出后再清理候选节点。
 
 开始组词时作废未决联想，保留已展开的面板，并将方向键和回车交给输入法。组词结束时按完整查询刷新候选，之后的独立 Enter 可立即提交。Tab 和 Shift+Tab 收起候选并按浏览器默认顺序移动焦点。
 
@@ -387,11 +387,11 @@ flowchart LR
     Forecast -->|失败| Fallback
 ```
 
-中文界面先通过 IPIP 获取省市，再由 Open-Meteo 地名查询换成坐标。该链路失败时使用 `ipwho.is`，英文界面直接使用 `ipwho.is`。请求和缓存有效期分别见 [weather-service.js](../src/js/modules/weather-service.js) 和 [constants.js](../src/js/config/constants.js)。
+中文界面先通过 IPIP 获取省市，再由 Open-Meteo 地名查询换成坐标。该链路失败时使用 `ipwho.is`，英文界面直接使用 `ipwho.is`。请求和缓存有效期分别见 [weather-service.js](../src/js/modules/weather/weather-service.js) 和 [constants.js](../src/js/config/constants.js)。
 
 `utils/weather-model.js` 分别转换当前实况与按地点日期索引的每日预报。每日天气码、降水概率和带日期的太阳事件保留各自含义。展示层使用地点时区选择今天、明天和下一次太阳事件，并兼容旧缓存的文字与时间字段。未带时区的旧缓存沿用系统时区，缺失数值显示占位符。
 
-`modules/weather.js` 的一次刷新拥有定位、预报和发布权限。主应用初始化时复用同一次读取的预报缓存，天气胶囊与浮层使用同一个温度单位。自动刷新可用已知地点的预报临时显示，确认地点后才写入预报缓存。若坐标相同，或地点名称和语言一致且坐标偏差在配置阈值内，可复用这次请求。已显示临时预报且地点名称未变时，确认后只更新位置记录。否则取消仍在进行的旧预报，立即请求新地点。地点确认后单独保存，网络响应和预报缓存共用日期校验，支持旧版无日期条目。空预报和日期损坏的缓存会在读取时作废，新预报在成功渲染后写入。预报缓存失配或过期时下次刷新仍会请求。定位失败时可回退到已知地点，预报失败时可保留已有画面。唤醒和手动刷新共享当前任务。天气详情在打开浮层时从最新数据生成。浮层打开期间保留温标按钮、刷新按钮和归属链接的节点，更新只替换显示数据的区域。设置重置会中止请求并清除天气视图、地点、预报缓存及温度偏好。
+`modules/weather/weather.js` 的一次刷新拥有定位、预报和发布权限。主应用初始化时复用同一次读取的预报缓存，天气胶囊与浮层使用同一个温度单位。自动刷新可用已知地点的预报临时显示，确认地点后才写入预报缓存。若坐标相同，或地点名称和语言一致且坐标偏差在配置阈值内，可复用这次请求。已显示临时预报且地点名称未变时，确认后只更新位置记录。否则取消仍在进行的旧预报，立即请求新地点。地点确认后单独保存，网络响应和预报缓存共用日期校验，支持旧版无日期条目。空预报和日期损坏的缓存会在读取时作废，新预报在成功渲染后写入。预报缓存失配或过期时下次刷新仍会请求。定位失败时可回退到已知地点，预报失败时可保留已有画面。唤醒和手动刷新共享当前任务。天气详情在打开浮层时从最新数据生成。浮层打开期间保留温标按钮、刷新按钮和归属链接的节点，更新只替换显示数据的区域。设置重置会中止请求并清除天气视图、地点、预报缓存及温度偏好。
 
 湿度、风速和降水概率按配置分档选择图标。数值通过共用的 `weatherNum()` 清洗，时间经 `weatherTime()` 校验，地点等文本按 HTML 或原生 DOM 边界安全输出。
 

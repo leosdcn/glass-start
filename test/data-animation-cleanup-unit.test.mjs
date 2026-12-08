@@ -5,23 +5,23 @@ import { readFileSync } from 'node:fs';
 import { buildUnitBundle, runUnitBundle } from './support/unit-bundle.mjs';
 const messages = JSON.parse(readFileSync(new URL('../src/js/config/locales/zh-CN.json', import.meta.url), 'utf8'));
 
-const bundleText = await buildUnitBundle(`export {bindEditEvents} from './src/js/modules/settings-events.js';
+const bundleText = await buildUnitBundle(`export {bindEditEvents} from './src/js/modules/settings/settings-events.js';
     export {applyWallpaper} from './src/js/core/wallpaper-renderer.js';
     export {modalState} from './src/js/state/store.js';`, b => {
-    b.onLoad({ filter: /modules\/settings\.js$/ }, () => ({ contents:
+    b.onLoad({ filter: /modules\/settings\/settings\.js$/ }, () => ({ contents:
         'export const ' + ['openEditModal', 'saveEditModal', 'previewDraftMaskOpacity',
             'openLanguageModal', 'saveLanguageModal', 'cancelLanguageModal',
             'selectLanguage', 'selectDraftTransitionMode'].map(name => `${name}=()=>{}`).join(',')
     }));
-    b.onLoad({ filter: /modules\/settings-session\.js$/ }, () => ({ contents:
+    b.onLoad({ filter: /modules\/settings\/settings-session\.js$/ }, () => ({ contents:
         'export const cancelEditModal=()=>{},switchSettingsTab=()=>{},openWallpaperUrlInput=()=>{},submitWallpaperUrlInput=()=>{},closeWallpaperUrlInput=()=>{},getSettingsTabs=()=>[];' }));
-    b.onLoad({ filter: /modules\/settings-data\.js$/ }, () => ({ contents:
+    b.onLoad({ filter: /modules\/settings\/settings-data\.js$/ }, () => ({ contents:
         'export const resetAllSettings=()=>{},importBookmarksJSON=()=>{},exportBookmarksJSON=()=>{},clearOfflineCache=()=>{};' }));
-    b.onLoad({ filter: /modules\/settings-static-modals\.js$/ }, () => ({ contents:
+    b.onLoad({ filter: /modules\/settings\/settings-static-modals\.js$/ }, () => ({ contents:
         'export const openShortcutModal=()=>{},closeShortcutModal=()=>{},openCreditsModal=()=>{},closeCreditsModal=()=>{};' }));
-    b.onLoad({ filter: /modules\/bookmark-picker\.js$/ }, () => ({ contents:
+    b.onLoad({ filter: /modules\/bookmarks\/bookmark-picker\.js$/ }, () => ({ contents:
         'export const openBookmarkPicker=()=>{},closeBookmarkPicker=()=>{},addBookmarkFromPicker=()=>{};' }));
-    b.onLoad({ filter: /modules\/wallpaper\.js$/ }, () => ({ contents:
+    b.onLoad({ filter: /modules\/wallpaper\/wallpaper\.js$/ }, () => ({ contents:
         'export const uploadWallpaper=()=>{},previewDraftWallpaper=()=>{},resetDraftWallpaper=()=>{};' }));
     b.onLoad({ filter: /core\/dialogs\.js$/ }, () => ({ contents: 'export function showConfirm(){}' }));
     b.onLoad({ filter: /core\/theme-engine\.js$/ }, () => ({ contents:

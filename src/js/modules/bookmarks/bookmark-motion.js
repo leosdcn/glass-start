@@ -1,6 +1,6 @@
-import { settleAnimation } from '../core/motion.js';
-import { CONFIG } from '../config/constants.js';
-import { dom } from '../state/dom.js';
+import { settleAnimation } from '../../core/motion.js';
+import { CONFIG } from '../../config/constants.js';
+import { dom } from '../../state/dom.js';
 import { updateAllBookmarkCounters } from './bookmark-editor.js';
 
 /** @type {WeakMap<HTMLElement, () => void>} */
