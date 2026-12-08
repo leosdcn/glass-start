@@ -280,7 +280,7 @@ Before a release, run `npm run build` and then `npm run test:w3c` to check the n
 
 After building, run `node scripts/capture-preview.mjs --lang=en` to regenerate the English README screenshots. Omit `--lang=en` to generate the Chinese screenshots.
 
-> 💡 **macOS launcher**. Run `npm ci` before the first launch, then double-click `start.command` in the project root. It builds the website and opens it directly in your regular Google Chrome (falling back to the default browser if Chrome is not installed). It uses certificates from the project root, `.cert/`, or the `SSL_CERT` and `SSL_KEY` paths. If none are available, it tries `mkcert` and falls back to HTTP if no certificate is generated. To preview in a temporary isolated Chrome profile instead, run `node scripts/server.cjs --isolated --auto-https`. Set `CHROME_PATH` to target a different Chrome app bundle.
+> 💡 **macOS launcher**. Run `npm ci` before the first launch, then double-click `start.command` in the project root. It builds the website and opens it in Google Chrome, with the default browser as a fallback. Certificates specified by `SSL_CERT` and `SSL_KEY` take precedence. Automatic mode reuses a certificate that covers the current local and LAN addresses, or uses `mkcert` to issue one and saves it in `.cert/`. If issuance fails, the server uses an existing certificate and marks addresses it does not cover. The server uses HTTP when no certificate is available. Each device accessing the HTTPS preview must trust the issuing root CA. To use a temporary Chrome profile, run `node scripts/server.cjs --isolated --auto-https`. Set `CHROME_PATH` to target a different Chrome app bundle.
 
 ---
 
