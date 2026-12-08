@@ -137,6 +137,7 @@
 .suggestion-item {
     position: relative;
     z-index: 2;
+    height: 2.625rem;
     transition: background-color var(--duration-micro) ease, color var(--duration-micro) ease;
     border-radius: var(--radius-inner, 1rem);
 }
@@ -156,11 +157,4 @@
 
 #suggestionMenu > [role="group"]:empty {
     display: none;
-}
-
-#suggestionMenu > [role="group"]:not(:empty) + [role="group"]:not(:empty)::before {
-    content: '';
-    display: block;
-    margin: 0.25rem 0.875rem;
-    border-top: 1px solid rgba(255, 255, 255, 0.16);
 }

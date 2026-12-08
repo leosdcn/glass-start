@@ -215,13 +215,13 @@ function getBookmarkSuggestionHTML(bm, idx) {
              role="option" aria-selected="false" 
              data-url="${escapeHtml(bm.url)}"
              data-idx="${idx}"
-             class="suggestion-item px-3.5 py-2.5 rounded-2xl text-sm text-white/90 flex items-center gap-3 glass-interactive cursor-pointer hover:text-white">
+             class="suggestion-item px-3.5 h-10.5 rounded-2xl text-sm text-white/90 flex items-center gap-3 glass-interactive cursor-pointer hover:text-white">
             ${iconHtml}
             <div class="truncate flex-1 min-w-0 flex items-center gap-2">
                 <span class="truncate font-medium text-white/95">${escapeHtml(bm.name)}</span>
                 ${bm.desc ? `<span class="truncate text-xs text-white/45 hidden sm:inline">${escapeHtml(bm.desc)}</span>` : ''}
             </div>
-            <span class="text-2xs px-2 py-0.5 apple-radius bg-white/10 border border-white/15 text-white/60 shrink-0">${escapeHtml(bm.category || '')}</span>
+            <span class="text-2xs leading-none px-2 py-1 apple-radius bg-white/10 border border-white/15 text-white/60 shrink-0">${escapeHtml(bm.category || '')}</span>
         </div>
     `;
 }
@@ -253,7 +253,7 @@ function renderNetSuggestionGroup(group, safeNetList, localCount, isNetLoading) 
                 <div id="sug-opt-${idx}"
                      role="option" aria-selected="false"
                      data-idx="${idx}"
-                     class="suggestion-item group px-3.5 py-2.5 rounded-2xl text-sm text-white/85 flex items-center gap-3 glass-interactive cursor-pointer hover:text-white">
+                     class="suggestion-item group px-3.5 h-10.5 rounded-2xl text-sm text-white/85 flex items-center gap-3 glass-interactive cursor-pointer hover:text-white">
                     <svg class="w-5 h-5 text-white/40 group-hover:text-white/80 shrink-0 pointer-events-none select-none transition-colors" aria-hidden="true"><use href="#icon-search"/></svg>
                     <span class="truncate flex-1 min-w-0 font-normal tracking-wide">${escapeHtml(item)}</span>
                 </div>
@@ -267,7 +267,7 @@ function renderNetSuggestionGroup(group, safeNetList, localCount, isNetLoading) 
         for (let k = 0; k < skeletonCount; k++) {
             const widthClass = k % 2 === 0 ? 'w-44' : 'w-28';
             skeletonHtml += `
-                <div aria-hidden="true" class="px-3.5 py-2.5 rounded-2xl flex items-center gap-3 select-none pointer-events-none animate-pulse">
+                <div aria-hidden="true" class="px-3.5 h-10.5 rounded-2xl flex items-center gap-3 select-none pointer-events-none animate-pulse">
                     <svg class="w-5 h-5 text-white/20 shrink-0 pointer-events-none select-none" aria-hidden="true"><use href="#icon-search"/></svg>
                     <div class="h-5 bg-white/15 rounded-2xl ${widthClass}"></div>
                 </div>
