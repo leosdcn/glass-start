@@ -73,6 +73,10 @@ export function applyBgEffects(opacity, defer = false) {
         if (maskOpacityInput.value !== value) maskOpacityInput.value = value;
         if (maskOpacityInput.getAttribute('aria-valuenow') !== value) maskOpacityInput.setAttribute('aria-valuenow', value);
         if (maskOpacityInput.getAttribute('aria-valuetext') !== label) maskOpacityInput.setAttribute('aria-valuetext', label);
+        const min = Number(maskOpacityInput.min || 5);
+        const max = Number(maskOpacityInput.max || CONFIG.APPEARANCE.MAX_MASK_OPACITY);
+        const pct = max > min ? Math.max(0, Math.min(100, ((op - min) / (max - min)) * 100)) : 0;
+        maskOpacityInput.style.setProperty('--range-progress', `${pct.toFixed(2)}%`);
     }
 }
 
