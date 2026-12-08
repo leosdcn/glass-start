@@ -3,6 +3,32 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launchSession, waitFor } from './support/helpers.mjs';
 
+test('320px 触屏的暗度与动效控件分行，滑块可点按轨道周围', async () => {
+  const { chrome, server, send, evalJS } = await launchSession();
+  try {
+    await send('Emulation.setDeviceMetricsOverride', { width:320, height:568, deviceScaleFactor:1, mobile:true });
+    await send('Emulation.setTouchEmulationEnabled', { enabled:true });
+    await evalJS('openEditModal()');
+    await waitFor(evalJS, 'dom.editModal.open && dom.editModal.getAnimations({subtree:true}).length === 0');
+    await evalJS("document.getElementById('tab-btn-appearance').click()");
+    const slider = await evalJS(`(() => {
+      const { left, top, width, height, bottom } = dom.maskOpacityInput.getBoundingClientRect();
+      const motion = dom.settingsTransitionGrid.getBoundingClientRect();
+      return { x:left + width * 0.7, y:top + height / 2 - 19, height, bottom, motionTop:motion.top };
+    })()`);
+    assert.ok(slider.motionTop >= slider.bottom);
+    assert.ok(slider.height >= 44);
+    await send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{ x:slider.x, y:slider.y }] });
+    await send('Input.dispatchTouchEvent', { type:'touchEnd', touchPoints:[] });
+    await waitFor(evalJS, `Number(dom.maskOpacityInput.value) > 45
+      && dom.maskOpacityVal.textContent === dom.maskOpacityInput.value + '%'
+      && dom.maskOpacityInput.getAttribute('aria-valuetext') === dom.maskOpacityVal.textContent`);
+  } finally {
+    await chrome.close();
+    await server.close();
+  }
+});
+
 test('跨分辨率与视口切换无多余布局过渡', async () => {
   const { chrome, server, send, evalJS } = await launchSession();
   const settle = () => evalJS(`Promise.all(document.getAnimations()

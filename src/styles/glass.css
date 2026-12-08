@@ -83,7 +83,8 @@
 }
 
 .glass-btn-primary:focus-visible:not(:where([data-pointer-modal-focus])) {
-    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.60), 0 2px 8px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.20);
+    outline: 2px solid rgba(255, 255, 255, 0.60);
+    outline-offset: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {

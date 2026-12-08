@@ -96,20 +96,34 @@
 .appearance-dim-control {
     display: flex;
     align-items: center;
-    min-height: 2.25rem;
 }
 #maskOpacityInput {
-    background: linear-gradient(
+    --dimming-track-height: 0.375rem;
+    --dimming-thumb-size: 1rem;
+    --dimming-track: linear-gradient(
         to right,
         rgba(255, 255, 255, 0.78) var(--range-progress, 13.33%),
         rgba(255, 255, 255, 0.18) var(--range-progress, 13.33%)
     );
+    height: 2.25rem;
+    background: transparent;
+}
+#maskOpacityInput::-webkit-slider-runnable-track {
+    height: var(--dimming-track-height);
+    border-radius: 9999px;
+    background: var(--dimming-track);
+}
+#maskOpacityInput::-moz-range-track {
+    height: var(--dimming-track-height);
+    border-radius: 9999px;
+    background: var(--dimming-track);
 }
 #maskOpacityInput::-webkit-slider-thumb {
     -webkit-appearance: none;
     appearance: none;
-    width: 1rem;
-    height: 1rem;
+    width: var(--dimming-thumb-size);
+    height: var(--dimming-thumb-size);
+    margin-top: calc((var(--dimming-track-height) - var(--dimming-thumb-size)) / 2);
     border-radius: 9999px;
     background-color: #ffffff;
     border: none;
@@ -117,8 +131,8 @@
     transition: background-color var(--duration-micro) ease, box-shadow var(--duration-fast) ease;
 }
 #maskOpacityInput::-moz-range-thumb {
-    width: 1rem;
-    height: 1rem;
+    width: var(--dimming-thumb-size);
+    height: var(--dimming-thumb-size);
     border-radius: 9999px;
     background-color: #ffffff;
     border: none;
@@ -183,11 +197,15 @@
     .appearance-mode-picker { gap: 0.125rem; }
     .appearance-mode-picker .settings-transition-btn { padding-inline: 0.25rem; }
 }
+@media (max-width: 359.98px) {
+    .appearance-controls { grid-template-columns: minmax(0, 1fr); }
+    .appearance-motion { padding-left: 0; border-left: 0; }
+}
 @media (pointer: coarse) {
     .appearance-mode-picker { height: 2.75rem; min-height: 2.75rem; box-sizing: border-box; align-items: stretch; }
     .appearance-mode-picker .settings-transition-btn { height: 100%; min-height: 0; }
     .appearance-controls .settings-action { min-height: 2.75rem; }
-    .appearance-controls .appearance-dim-control { min-height: 2.75rem; }
+    #maskOpacityInput { height: 2.75rem; }
     .appearance-url-row :is(input, button) { min-height: 2.75rem; }
 }
 

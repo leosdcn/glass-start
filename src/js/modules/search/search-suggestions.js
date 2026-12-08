@@ -48,6 +48,12 @@ export function getSuggestionItem(index) {
 export function getSelectedSuggestionIdx() { return selectedSuggestionIdx; }
 export function getActiveSuggestReqId() { return activeSuggestReqId; }
 
+export function revealSuggestionMenu() {
+    if (OverlayStack.has('suggestions')) {
+        dom.suggestionMenu?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+    }
+}
+
 /**
  * @param {number} index
  * @param {{ keyboard?: boolean }} [options]
@@ -340,6 +346,7 @@ function renderSuggestions(localList = [], netList = [], preserveSelection = fal
     lastSuggestionsSignature = signature;
     selectSuggestion(Math.min(prevIdx, suggestionItems.length - 1));
     if (!waitingForOptions) suggestionMenu.removeAttribute('aria-busy');
+    if (!isOpen) revealSuggestionMenu();
 }
 
 /** 作废未决联想，保留已渲染的候选。 */

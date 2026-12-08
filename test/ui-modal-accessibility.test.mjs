@@ -23,6 +23,37 @@ async function forceFocusVisible(send, root, selector) {
   return () => send('CSS.forcePseudoState', { nodeId, forcedPseudoClasses: [] });
 }
 
+test('鼠标悬停时设置完成按钮仍显示键盘焦点', async () => {
+  const { server, chrome, send, evalJS } = await launchSession();
+  const showsFocus = async () => {
+    const style = await evalJS(`(() => {
+      const { outlineStyle, outlineWidth, boxShadow } = getComputedStyle(dom.saveEditBtn);
+      return { outlineStyle, outlineWidth, boxShadow };
+    })()`);
+    return (style.outlineStyle === 'solid' && style.outlineWidth === '2px') || visibleRing.test(style.boxShadow);
+  };
+  try {
+    await evalJS('openEditModal()');
+    await waitFor(evalJS, 'dom.editModal.open && dom.editModal.getAnimations().length === 0');
+    await evalJS('dom.cancelEditBtn.focus()');
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', { type, key:'Tab', code:'Tab', windowsVirtualKeyCode:9 });
+    }
+    const point = await evalJS(`(() => {
+      const { left, top, width, height } = dom.saveEditBtn.getBoundingClientRect();
+      return { x:left + width / 2, y:top + height / 2 };
+    })()`);
+    await waitFor(evalJS, 'dom.saveEditBtn.matches(":focus-visible") && dom.saveEditBtn.getAnimations().length === 0');
+    assert.equal(await showsFocus(), true);
+    await send('Input.dispatchMouseEvent', { type:'mouseMoved', ...point });
+    await waitFor(evalJS, 'dom.saveEditBtn.matches(":hover:focus-visible") && dom.saveEditBtn.getAnimations().length === 0');
+    assert.equal(await showsFocus(), true);
+  } finally {
+    await chrome.close();
+    await server.close();
+  }
+});
+
 test('设置的初始页签在鼠标打开时隐藏焦点环，使用键盘时恢复', async () => {
   const { server, chrome, send, evalJS } = await launchSession();
   const press = async (key, windowsVirtualKeyCode, text) => {

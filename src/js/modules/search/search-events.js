@@ -5,7 +5,7 @@ import { settleAnimation } from '../../core/motion.js';
 import { OverlayStack } from '../../core/overlay-stack.js';
 import { handleRovingKeyNav } from '../../utils/helpers.js';
 import { activateSuggestion, cancelSearchSubmission, closeDropdown, setEngine, submitImageSearch } from './search.js';
-import { selectSuggestion, fetchSuggestions, cancelSuggestionRequest, hideSuggestions, getSelectedSuggestionIdx, scheduleSuggestions, handleSuggestionKeyNav } from './search-suggestions.js';
+import { selectSuggestion, fetchSuggestions, cancelSuggestionRequest, hideSuggestions, getSelectedSuggestionIdx, scheduleSuggestions, handleSuggestionKeyNav, revealSuggestionMenu } from './search-suggestions.js';
 import { getImageSearchEngine } from './image-search.js';
 
 let isComposing = false;
@@ -83,6 +83,7 @@ function bindSuggestionMenuEvents() {
     const suggestionMenu = dom.suggestionMenu;
     if (!suggestionMenu) return;
 
+    window.addEventListener('resize', revealSuggestionMenu, { passive: true });
     suggestionMenu.addEventListener('pointerdown', e => {
         if (isComposing) e.preventDefault();
     });
@@ -102,8 +103,9 @@ function bindSuggestionMenuEvents() {
     };
     suggestionMenu.addEventListener('click', handleSuggestionClick);
     suggestionMenu.addEventListener('auxclick', handleSuggestionClick);
-    suggestionMenu.addEventListener('mouseover', e => {
-        if (isComposing) return;
+    // 滚动会在静止指针下触发 mouseover，实际移动后才交还选择权。
+    suggestionMenu.addEventListener('pointermove', e => {
+        if (isComposing || e.pointerType === 'touch') return;
         if (suggestionMenu.classList.contains('keyboard-nav')) suggestionMenu.classList.remove('keyboard-nav');
         const targetEl = e.target instanceof Element ? e.target : null;
         const item = /** @type {HTMLElement|null} */ (targetEl?.closest('.suggestion-item'));

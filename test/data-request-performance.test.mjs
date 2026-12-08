@@ -103,8 +103,9 @@ try {
             dom.searchInput.dispatchEvent(new Event('input', {bubbles:true}));
             fetchSuggestions('bing', query);
         };
+        const movePointer = item => item.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerType:'mouse'}));
         begin('chat');
-        dom.suggestionMenu.querySelector('.suggestion-item').dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+        movePointer(dom.suggestionMenu.querySelector('.suggestion-item'));
         const before = dom.searchInput.value;
         window['__glassSuggestCb_' + activeSuggestReqId](['chat',['chat result','chat other']]);
         const hoverPreserved = before === 'chat' && dom.searchInput.value === 'chat' &&
@@ -112,9 +113,9 @@ try {
         const observer = new MutationObserver(()=>{});
         observer.observe(dom.suggestionMenu, {attributes:true, subtree:true});
         const item = dom.suggestionMenu.querySelector('[data-idx="0"]');
-        for (let i=0; i<30; i++) item.dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
+        for (let i=0; i<30; i++) movePointer(item);
         const repeatedWrites = observer.takeRecords().length;
-        dom.suggestionMenu.querySelector('[data-idx="1"]').dispatchEvent(new MouseEvent('mouseover',{bubbles:true}));
+        movePointer(dom.suggestionMenu.querySelector('[data-idx="1"]'));
         const changedWrites = observer.takeRecords().length;
         observer.disconnect();
         const uniqueSelection = dom.suggestionMenu.querySelectorAll('[aria-selected="true"]').length === 1;
