@@ -276,7 +276,7 @@ npm run build:extension
 
 构建后执行 `node scripts/capture-preview.mjs` 可更新中文 README 截图；添加 `--lang=en` 可更新英文截图。
 
-> 💡 **macOS 便捷启动**：首次运行前执行 `npm ci`，随后可双击根目录的 `start.command`。脚本构建项目并直接在普通 Chrome 中打开预览（未安装 Chrome 时回退默认浏览器）；自动复用项目根目录、`.cert/` 或 `SSL_CERT` / `SSL_KEY` 指定的证书。没有现成证书时尝试用 `mkcert` 签发，未取得证书时以 HTTP 启动。若需隔离临时 Chrome 配置预览，可运行 `node scripts/server.cjs --isolated --auto-https`。自定义 Chrome 应用路径可通过 `CHROME_PATH` 指定。
+> 💡 **macOS 便捷启动**。首次运行前执行 `npm ci`，随后双击根目录的 `start.command`。脚本构建项目并在普通 Chrome 中打开预览（未安装时打开默认浏览器）。`SSL_CERT` 和 `SSL_KEY` 指定的证书优先。自动模式复用覆盖当前本机及局域网地址的证书，或用 `mkcert` 签发并保存到 `.cert/`。签发失败时会复用现有证书并标出它未覆盖的地址。没有证书时以 HTTP 启动。通过其他设备访问 HTTPS 时，该设备也须信任签发证书的根 CA。临时 Chrome 配置可使用 `node scripts/server.cjs --isolated --auto-https`，自定义 Chrome 路径用 `CHROME_PATH` 指定。
 
 ---
 

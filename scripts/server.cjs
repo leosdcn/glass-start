@@ -5,7 +5,8 @@ const path = require('path');
 const { exec, execFile, spawn, spawnSync } = require('child_process');
 const os = require('os');
 const zlib = require('zlib');
-const { createHash } = require('node:crypto');
+const { createHash, X509Certificate } = require('node:crypto');
+const { isIP } = require('node:net');
 const { Readable, pipeline } = require('node:stream');
 const { main: runFullBuild, startWatch } = require('./build.cjs');
 
@@ -52,7 +53,47 @@ async function openStaticFile(root, relativePath) {
     return null;
 }
 
-function resolveSslConfig() {
+/** @param {X509Certificate} certificate @param {string} host */
+function certificateCovers(certificate, host) {
+    return Boolean(isIP(host) ? certificate.checkIP(host) : certificate.checkHost(host, { subject: 'never' }));
+}
+
+/** @param {{ cert: string, key: string }} pair */
+function readSslPair(pair) {
+    const cert = fs.readFileSync(pair.cert);
+    const key = pair.key === pair.cert ? cert : fs.readFileSync(pair.key);
+    return { cert, key, identity: new X509Certificate(cert) };
+}
+
+/** @param {string} keypairFile @param {string[]} hosts */
+function issuePreviewCertificate(keypairFile, hosts) {
+    let stage;
+    try {
+        const directory = path.dirname(keypairFile);
+        fs.mkdirSync(directory, { recursive: true, mode: 0o700 });
+        stage = fs.mkdtempSync(path.join(directory, '.preview-'));
+        const cert = path.join(stage, 'cert.pem');
+        const key = path.join(stage, 'key.pem');
+        const result = spawnSync('mkcert', ['-cert-file', cert, '-key-file', key, ...hosts], {
+            stdio: 'ignore', timeout: 5000, killSignal: 'SIGKILL'
+        });
+        if (result.status !== 0) return null;
+        const ssl = readSslPair({ cert, key });
+        const stagedKeypair = path.join(stage, 'keypair.pem');
+        // 私钥与证书一起发布，避免并发启动读到不同批次的文件。
+        fs.writeFileSync(stagedKeypair, Buffer.concat([ssl.cert, ssl.key]), { mode: 0o600 });
+        fs.renameSync(stagedKeypair, keypairFile);
+        return ssl;
+    } catch (error) {
+        console.warn(`无法保存自动签发的预览证书：${error instanceof Error ? error.message : String(error)}`);
+        return null;
+    } finally {
+        if (stage) fs.rmSync(stage, { recursive: true, force: true });
+    }
+}
+
+/** @param {string[]} lanIps */
+function resolveSslConfig(lanIps) {
     const requireHttps = process.argv.includes('--https') || process.env.HTTPS === '1';
     const autoHttps = process.argv.includes('--auto-https');
     if (!requireHttps && !autoHttps) return null;
@@ -60,38 +101,49 @@ function resolveSslConfig() {
     const root = path.join(__dirname, '..');
     const customCert = process.env.SSL_CERT;
     const customKey = process.env.SSL_KEY;
+    const hosts = ['localhost', '127.0.0.1', '::1', ...lanIps];
 
     const custom = customCert && customKey;
+    const autoKeypair = '.cert/auto-preview-keypair.pem';
     const candidates = (custom ? [[customCert, customKey]] : [
         ['localhost.pem', 'localhost-key.pem'],
         ['localhost+2.pem', 'localhost+2-key.pem'],
         ['cert.pem', 'key.pem'],
         ['.cert/localhost.pem', '.cert/localhost-key.pem'],
-        ['.cert/cert.pem', '.cert/key.pem']
+        ['.cert/cert.pem', '.cert/key.pem'],
+        [autoKeypair, autoKeypair]
     ]).map(([cert, key]) => ({ cert: path.resolve(root, cert), key: path.resolve(root, key) }));
-    const findPair = () => candidates.find(({ cert, key }) => fs.existsSync(cert) && fs.existsSync(key));
-    let pair = findPair();
-    if (!pair && custom) {
+    const available = candidates.filter(({ cert, key }) => fs.existsSync(cert) && fs.existsSync(key));
+    const first = available[0];
+    if (!first && custom) {
         throw new Error(`指定的 SSL 证书或私钥不存在: cert=${candidates[0].cert}, key=${candidates[0].key}`);
     }
-    if (!pair && autoHttps) {
-        // 先复用现有证书，无匹配时才尝试签发。
-        const result = spawnSync('mkcert', ['localhost', '127.0.0.1', '::1'], { cwd: root, stdio: 'ignore', timeout: 5000, killSignal: 'SIGKILL' });
-        if (result.status === 0) pair = findPair();
+    if (!custom) {
+        const now = Date.now();
+        for (const pair of available) {
+            const identity = new X509Certificate(fs.readFileSync(pair.cert));
+            if (now >= identity.validFromDate.getTime() && now <= identity.validToDate.getTime()
+                && hosts.every(host => certificateCovers(identity, host))) return readSslPair(pair);
+        }
+        if (autoHttps) {
+            const generated = issuePreviewCertificate(path.join(root, autoKeypair), hosts);
+            if (generated) return generated;
+        }
     }
-    if (pair) return { cert: fs.readFileSync(pair.cert), key: fs.readFileSync(pair.key) };
+    if (first) return readSslPair(first);
     if (!requireHttps) return null;
 
     console.error(`\n${c.red}${c.bold}❌ 未检测到本地 SSL 证书文件！${c.reset}`);
     console.error(`  使用 HTTPS 启动需先生成本地受信任证书。推荐使用 mkcert：`);
     console.error(`    1. 安装 mkcert:     ${c.cyan}brew install mkcert${c.reset} (macOS) 或 ${c.cyan}choco install mkcert${c.reset} (Windows)`);
     console.error(`    2. 安装本地根 CA:   ${c.cyan}mkcert -install${c.reset}`);
-    console.error(`    3. 签发本地证书:     ${c.cyan}mkcert localhost 127.0.0.1 ::1${c.reset}`);
+    console.error(`    3. 签发本地证书:     ${c.cyan}mkcert -cert-file localhost.pem -key-file localhost-key.pem ${hosts.join(' ')}${c.reset}`);
     console.error(`  生成 localhost.pem 和 localhost-key.pem 后再次运行即可。\n`);
     process.exit(1);
 }
 
-const sslConfig = resolveSslConfig();
+const lanIps = [...new Set(getLanIps())];
+const sslConfig = resolveSslConfig(lanIps);
 const isHttps = Boolean(sslConfig);
 const protocol = isHttps ? 'https' : 'http';
 
@@ -377,17 +429,22 @@ function startListening(requestedPort) {
         }
         process.send?.(port);
 
-        const lanIps = getLanIps();
+        /** @param {string} host */
+        const address = host => {
+            const url = `${c.cyan}${protocol}://${host}:${port}/${c.reset}`;
+            return sslConfig && !certificateCovers(sslConfig.identity, host)
+                ? `${url} ${c.yellow}（证书未覆盖此地址）${c.reset}` : url;
+        };
         console.log(`\n${c.cyan}${HR_DOUBLE}${c.reset}`);
         console.log(`${c.bold}${c.cyan}🚀 Glass Start — 本地开发与局域网预览服务 (${protocol.toUpperCase()})${c.reset}`);
         console.log(`${c.cyan}${HR_DOUBLE}${c.reset}\n`);
 
-        console.log(`  💻 ${c.bold}本机访问:${c.reset}    ${c.cyan}${protocol}://localhost:${port}/${c.reset}`);
-        console.log(`  🔗 ${c.bold}本地回环:${c.reset}    ${c.cyan}${protocol}://127.0.0.1:${port}/${c.reset}`);
+        console.log(`  💻 ${c.bold}本机访问:${c.reset}    ${address('localhost')}`);
+        console.log(`  🔗 ${c.bold}本地回环:${c.reset}    ${address('127.0.0.1')}`);
         if (lanIps.length > 0) {
-            console.log(`  📱 ${c.bold}局域网访问:${c.reset}  ${c.cyan}${protocol}://${lanIps[0]}:${port}/${c.reset}`);
+            console.log(`  📱 ${c.bold}局域网访问:${c.reset}  ${address(lanIps[0])}`);
             if (lanIps.length > 1) {
-                console.log(`  🌐 ${c.bold}其它网卡:${c.reset}    ${lanIps.slice(1).map(ip => `${c.cyan}${protocol}://${ip}:${port}/${c.reset}`).join(', ')}`);
+                console.log(`  🌐 ${c.bold}其它网卡:${c.reset}    ${lanIps.slice(1).map(address).join(', ')}`);
             }
         }
         if (enableWatch) {
@@ -397,7 +454,11 @@ function startListening(requestedPort) {
         }
         console.log(`\n${c.gray}─── 💡 快速提示 ${'─'.repeat(LINE_WIDTH - 16)}${c.reset}`);
         if (enableWatch) console.log(`  • 源码修改后自动重新构建 dist/，刷新浏览器即可预览`);
-        console.log(`  • 局域网设备 (手机 / 平板) 连接同一 Wi-Fi 后即可直接访问上述局域网地址`);
+        if (lanIps.length > 0) {
+            console.log(isHttps
+                ? '  • 局域网设备请使用证书覆盖的地址，并信任签发证书的根 CA'
+                : '  • 局域网设备 (手机 / 平板) 连接同一 Wi-Fi 后可访问上述局域网地址');
+        }
         console.log(`  • 停止本地服务请按: ${c.yellow}Ctrl + C${c.reset}`);
         console.log(`${c.gray}${HR_DOUBLE}${c.reset}\n`);
 
