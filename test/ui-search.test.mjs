@@ -107,7 +107,7 @@ test('从天气切回搜索、更新候选和输入法确认', async () => {
         lateResponse(['githu',['stale during composition']]);
         const keptOldResults = dom.suggestionMenu.classList.contains('active') && bookmark.isConnected &&
           !getSuggestScript() && !dom.suggestionMenu.textContent.includes('stale during composition');
-        bookmark.dispatchEvent(new MouseEvent('mouseover', {bubbles:true}));
+        bookmark.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerType:'mouse'}));
         bookmark.dispatchEvent(new MouseEvent('click', {bubbles:true,ctrlKey:true}));
         const arrowUnclaimed = input.dispatchEvent(new KeyboardEvent('keydown',
           {key:'ArrowDown',bubbles:true,cancelable:true}));
@@ -145,6 +145,65 @@ test('从天气切回搜索、更新候选和输入法确认', async () => {
   } finally {
     await chrome.close();
     await server.close();
+  }
+});
+
+test('矮窗口内滚动联想保持键盘选中项，打开时完整显示面板', async () => {
+  const { server, chrome, send, evalJS } = await launchSession();
+  const resize = height => send('Emulation.setDeviceMetricsOverride', {
+    width:1280, height, deviceScaleFactor:1, mobile:false
+  });
+  const press = async (key, windowsVirtualKeyCode, modifiers = 0) => {
+    for (const type of ['rawKeyDown', 'keyUp']) {
+      await send('Input.dispatchKeyEvent', { type, key, code:key, windowsVirtualKeyCode, modifiers });
+    }
+  };
+  try {
+    await resize(720);
+    await evalJS(`window.originalFetch = window.fetch; window.originalOpen = window.open;
+      window.fetch = async () => ({ok:true, json:async () => ['git', ['git docs', 'git download']]});
+      window.open = url => { window.openedSuggestion = url; };
+      dom.engineBtn.click(); dom.dropdownMenu.querySelector('[data-engine="wikipedia"]').click();
+      dom.searchInput.focus();`);
+    await send('Input.insertText', { text:'git' });
+    await waitFor(evalJS, `dom.suggestionMenu.querySelectorAll('[role="option"]').length === 4
+      && dom.suggestionMenu.getAnimations().length === 0`);
+    await resize(420);
+    await waitFor(evalJS, 'innerHeight === 420 && dom.suggestionMenu.getBoundingClientRect().bottom <= innerHeight');
+    await evalJS("dom.startContent.scrollTo({top:0, behavior:'instant'})");
+    const point = await evalJS(`(() => {
+      const menu = dom.suggestionMenu;
+      const {left, top, width} = menu.querySelector('[role="option"]').getBoundingClientRect();
+      return { x:left + width / 2, y:Math.ceil(top) + 1 };
+    })()`);
+    await send('Input.dispatchMouseEvent', { type:'mouseMoved', ...point });
+    await press('ArrowLeft', 37);
+    await press('ArrowUp', 38);
+    await waitFor(evalJS, `dom.startContent.scrollTop > 0 &&
+      dom.suggestionMenu.querySelector('[data-idx="3"]').getBoundingClientRect().bottom <= innerHeight + 1`);
+    await evalJS('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
+    assert.equal(await evalJS(`document.activeElement === dom.searchInput
+      && dom.searchInput.getAttribute('aria-activedescendant') === 'sug-opt-3'
+      && document.getElementById('sug-opt-3').getAttribute('aria-selected') === 'true'
+      && dom.suggestionMenu.classList.contains('keyboard-nav')`), true);
+    await press('Enter', 13, 2);
+    assert.equal(new URL(await evalJS('window.openedSuggestion')).searchParams.get('search'), 'git download');
+
+    await press('Escape', 27);
+    await evalJS(`dom.startContent.scrollTop = 0; fetchSuggestions(state.engine, 'git')`);
+    await waitFor(evalJS, `dom.suggestionMenu.getAnimations().length === 0`);
+    assert.equal(await evalJS(`(() => {
+      const {top, bottom} = dom.suggestionMenu.getBoundingClientRect();
+      return dom.searchInput.getAttribute('aria-expanded') === 'true'
+        && dom.searchInput.getBoundingClientRect().top >= 0 && top >= 0 && bottom <= innerHeight;
+    })()`), true);
+  } finally {
+    try {
+      await evalJS('window.fetch = window.originalFetch; window.open = window.originalOpen');
+    } finally {
+      await chrome.close();
+      await server.close();
+    }
   }
 });
 
@@ -634,7 +693,7 @@ test('联想激活读取模型数据而非 DOM 文本，输入按钮与局部联
         fetchSuggestions('bing', 'audit-unmatched-query');
         window['__glassSuggestCb_' + activeSuggestReqId](['query', ['first-result', 'second-result']]);
         const item = dom.suggestionMenu.querySelector('[data-idx="1"] span');
-        item.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }));
+        item.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType:'mouse' }));
         const selected = selectedSuggestionIdx;
         item.textContent = 'tampered-result';
         dom.searchInput.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }));
