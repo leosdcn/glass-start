@@ -17,7 +17,7 @@
 | F5 · 清缓存影响其他部署 | 真实清理入口删除同源其他 scope 的注册和缓存；不影响其他域名。 | 限定当前 scope；保留其他注册、其他缓存、未知归属历史池和网页共享图标池。扩展清理自己的图标池；离线重载及已存数据保留通过。 |
 | F6 · 测试与保存契约冲突 | 动画测试 mock 缺少 8 个导出；壁纸测试与 README 均要求即选即存，但实现为设置内草稿。不能仅凭实现认定测试过时。 | 用户授权后沿用设置内预览、完成保存、取消放弃，弹窗外快捷键立即保存；统一文档和断言。补齐 mock，保留实际提交时的事务失败与重试验证。 |
 
-位置：[壁纸](../../src/js/modules/wallpaper/wallpaper.js)、[设置](../../src/js/modules/settings/settings.js)、[URL 渲染](../../src/js/modules/bookmarks/bookmarks.js)、[URL 过滤](../../src/js/utils/helpers.js)、[搜索](../../src/js/modules/search/search.js)、[缓存清理](../../src/js/modules/settings/settings-events.js)。
+位置：[壁纸](../../src/js/modules/wallpaper.js)、[设置](../../src/js/modules/settings.js)、[URL 渲染](../../src/js/modules/bookmarks.js)、[URL 过滤](../../src/js/utils/helpers.js)、[搜索](../../src/js/modules/search.js)、[缓存清理](../../src/js/modules/settings-events.js)。
 
 同一壁纸流程还修复了预设快照歧义：原来 `null` 同时表示任意预设和“恢复默认”，会漏保存或回退。现在快照保存具体预设路径，草稿 `null` 仅表示恢复默认；预览、选中态、取消和保存已验证。
 
