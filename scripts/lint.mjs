@@ -21,6 +21,7 @@ import {
     stripNonHtmlMarkup
 } from './lint/html.mjs';
 import { inspectBookmarksData } from './lint/bookmarks.mjs';
+import { inspectDocLinks, inspectReportIndex } from './lint/docs.mjs';
 import { inspectExtensionManifestPermissions } from './lint/manifest.mjs';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -170,6 +171,29 @@ runCheck('版本号单一真理源检查异常', () => {
     } else {
         failCount++;
         logItem(`版本号未对齐: pkg=${expectedVersion}, lock=${lock.version}, lockPkg=${lock.packages?.['']?.version}, htmlSlot=${hasVersionSlot}`, 'error');
+    }
+});
+
+runCheck('文档相对链接检查异常', () => {
+    const { checked, files, failures } = inspectDocLinks(root);
+    if (failures.length === 0) {
+        passCount++;
+        logItem(`文档链接完整：${files.length} 份文档的 ${checked} 处本地链接均可解析`);
+    } else {
+        failCount++;
+        const detail = failures.slice(0, 8).map(item => `${item.file}:${item.line} → ${item.target}`).join('\n    ');
+        logItem(`发现 ${failures.length} 处失效文档链接:\n    ${detail}`, 'error');
+    }
+});
+
+runCheck('历史报告索引检查异常', () => {
+    const { total, missing } = inspectReportIndex(root);
+    if (missing.length === 0) {
+        passCount++;
+        logItem(`${total} 篇历史报告均已登记在 docs/reports/README.md`);
+    } else {
+        failCount++;
+        logItem(`以下报告未登记在 docs/reports/README.md:\n    ${missing.join('\n    ')}`, 'error');
     }
 });
 
