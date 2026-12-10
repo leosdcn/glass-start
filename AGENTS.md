@@ -22,7 +22,7 @@
 - HTML/CSS/数据静态规范由 `npm run lint` 兜底（包括按钮 `type`、SVG ARIA 属性、禁止 `-webkit-font-smoothing`、`!important` 限缩、输入框 >= 16px、`:hover` 加 `body:not(.tab-blurred)`、预设图标与简介字数上限）；在 JS 模板字符串或未覆盖路径新增 DOM/样式时同样须遵守。
 - 首屏共享配置只修改 `src/js/config/` 下的对应模块，由构建注入 `src/index.html` 插槽；不要在 HTML 内联壁纸、引擎图标或天气图标副本。
 - Chrome 扩展复用网页源码，通过构建标记 `window.__GLASS_EXTENSION__` 区分行为；扩展脚本必须本地打包，不使用内联脚本或远程 JSONP，不注册网页 Service Worker。新增网络接口时，在 `scripts/content-security-policy.cjs` 核对网页与扩展的 CSP 及扩展主机权限。构建会将扩展策略写入产物清单。
-- 文件按职责归位：`core/` 放页面共用机制，`modules/` 放具体功能及其控件事件，应用初始化和跨业务事件装配放在 `src/js/` 顶层。Node 工具按模块格式使用 `.cjs` / `.mjs`；测试辅助文件放在 `test/support/`，业务测试与回归用例按业务域归入 `test/` 顶层对应套件（不新建按修复/审计批次命名的杂烩测试文件）；历史报告使用 `docs/reports/YYYY-MM-DD-topic.md`。
+- 文件按职责归位：`core/` 放页面共用机制，`modules/` 放具体功能及其控件事件，应用初始化和跨业务事件装配放在 `src/js/` 顶层。Node 工具按模块格式使用 `.cjs` / `.mjs`；测试辅助文件放在 `test/support/`，业务测试与回归用例按业务域归入 `test/` 顶层对应套件（不新建按修复/审计批次命名的杂烩测试文件）；历史报告使用 `docs/reports/YYYY-MM-DD-topic.md`，并当天登记到 `docs/reports/README.md` 索引（lint 会校验链接与登记完整性）。
 - 依赖方向以架构文档为准：`core/`、`utils/`、`state/` 不导入业务模块，业务模块不导入顶层装配或测试适配。移动函数后直接更新消费方导入，不保留转发入口；书签规则、图标处理和存储分别在 `utils/bookmark-model.js`、`utils/favicon.js`、`utils/storage.js`，不再堆入 `helpers.js`。
 
 ## 验证
