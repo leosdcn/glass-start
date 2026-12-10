@@ -1,9 +1,12 @@
 /** 验证搜索联想、输入法组合、网址/图片分流及以图搜图交互。 */
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { launchSession, pressKey, waitFor, withJsonpStub } from './support/helpers.mjs';
+import { writeTestPng } from './support/png-fixture.mjs';
 test('从天气切回搜索、更新候选和输入法确认', async () => {
   const { server, chrome, send, evalJS } = await launchSession();
   const press = (key) => pressKey(evalJS, key);
@@ -465,10 +468,13 @@ test('新图片提交作废旧网址探测，打开设置作废尚未完成的�
 
 test('相机打开本地选图并提交给当前引擎', async () => {
   const { server, chrome, send, evalJS } = await launchSession();
+  const fixtureDir = mkdtempSync(join(process.env.GLASS_TEST_TMPDIR || tmpdir(), 'glass-image-'));
   try {
     const imagePath = fileURLToPath(new URL('../src/extension/icon16.png', import.meta.url));
     const image = readFileSync(imagePath);
-    const largePngPath = fileURLToPath(new URL('../docs/assets/preview-start.png', import.meta.url));
+    // 超过 100 万像素的确定性测试图，验证 Bing 上传前的缩放与 JPEG 重编码。
+    const largePngPath = join(fixtureDir, 'large.png');
+    writeTestPng(largePngPath, 1440, 900);
     const destinations = [
       ['bing', 'https://www.bing.com/images/search'],
       ['google', 'https://lens.google.com/v3/upload']
@@ -545,6 +551,7 @@ test('相机打开本地选图并提交给当前引擎', async () => {
   } finally {
     await chrome.close();
     await server.close();
+    rmSync(fixtureDir, { recursive: true, force: true });
   }
 });
 

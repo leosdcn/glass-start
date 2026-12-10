@@ -11,8 +11,10 @@ const OUTPUT_DIR = join(ROOT_DIR, 'docs', 'assets');
 // 默认保留中文截图；node scripts/capture-preview.mjs --lang=en 生成英文版。
 const language = process.argv.find(arg => arg.startsWith('--lang='))?.slice(7) || 'zh-CN';
 if (!['zh-CN', 'en'].includes(language)) throw new Error('Unsupported language: ' + language);
-const startFilename = language === 'en' ? 'preview-start-en.png' : 'preview-start.png';
-const navFilename = language === 'en' ? 'preview-nav-en.png' : 'preview-nav.png';
+// 直接输出 WebP：仓库只保留压缩后的文档图，避免为 README 存放大体积 PNG。
+const startFilename = language === 'en' ? 'preview-start-en.webp' : 'preview-start.webp';
+const navFilename = language === 'en' ? 'preview-nav-en.webp' : 'preview-nav.webp';
+const SHOT_OPTIONS = { format: 'webp', quality: 82, captureBeyondViewport: false };
 
 await mkdir(OUTPUT_DIR, { recursive: true });
 
@@ -33,11 +35,11 @@ try {
 
   const FIXED_TS = new Date('2026-10-27T12:00:00+08:00').getTime();
 
-  // 1. 设置 1440x900 @2x 视口与地理/时区模拟
+  // 1. 设置 1440x900 视口与地理/时区模拟；截图按 1x 输出，成品宽度即 README 使用的 1440。
   await send('Emulation.setDeviceMetricsOverride', {
     width: 1440,
     height: 900,
-    deviceScaleFactor: 2,
+    deviceScaleFactor: 1,
     mobile: false
   });
   await send('Emulation.setGeolocationOverride', {
@@ -136,7 +138,7 @@ try {
 
   // 5. 截取首屏起始页（使用上述等待和固定数据）
   console.log('📸 截取首屏起始页 (' + startFilename + ')...');
-  const startSnap = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  const startSnap = await send('Page.captureScreenshot', SHOT_OPTIONS);
   await writeFile(join(OUTPUT_DIR, startFilename), Buffer.from(startSnap.data, 'base64'));
 
   // 6. 切换到第二屏导航页，等待可视区域内全部图标加载并淡入至完全不透明
@@ -154,15 +156,8 @@ try {
   await evalJS('Promise.all(document.getElementById("navSection").getAnimations({ subtree: true }).map(a => a.finished.catch(() => {})))');
   await evalJS('new Promise(resolve => setTimeout(() => requestAnimationFrame(() => requestAnimationFrame(resolve)), 150))');
 
-  const navSnap = await send('Page.captureScreenshot', { format: 'png', captureBeyondViewport: false });
+  const navSnap = await send('Page.captureScreenshot', SHOT_OPTIONS);
   await writeFile(join(OUTPUT_DIR, navFilename), Buffer.from(navSnap.data, 'base64'));
-
-  // 7. 使用 sips 优化为 1440px 宽度
-  try {
-    const { execFileSync } = await import('node:child_process');
-    execFileSync('sips', ['-Z', '1440', join(OUTPUT_DIR, startFilename)], { timeout: 15000, killSignal: 'SIGKILL', stdio: 'ignore' });
-    execFileSync('sips', ['-Z', '1440', join(OUTPUT_DIR, navFilename)], { timeout: 15000, killSignal: 'SIGKILL', stdio: 'ignore' });
-  } catch(e) {}
 
   console.log('✅ Chrome 截图已成功生成至 docs/assets/ !');
 } finally {
