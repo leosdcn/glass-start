@@ -14,7 +14,7 @@ if (!['zh-CN', 'en'].includes(language)) throw new Error('Unsupported language: 
 // 直接输出 WebP：仓库只保留压缩后的文档图，避免为 README 存放大体积 PNG。
 const startFilename = language === 'en' ? 'preview-start-en.webp' : 'preview-start.webp';
 const navFilename = language === 'en' ? 'preview-nav-en.webp' : 'preview-nav.webp';
-const SHOT_OPTIONS = { format: 'webp', quality: 82, captureBeyondViewport: false };
+const SHOT_OPTIONS = { format: 'webp', quality: 90, captureBeyondViewport: false };
 
 await mkdir(OUTPUT_DIR, { recursive: true });
 
