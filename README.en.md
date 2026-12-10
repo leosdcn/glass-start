@@ -23,11 +23,11 @@
 </p>
 
 <p align="center">
-  <img src="./docs/assets/preview-start-en.webp" alt="Glass Start start page preview" width="840">
+  <img src="./docs/assets/preview-start-en.png" alt="Glass Start start page preview" width="840">
 </p>
 
 <p align="center">
-  <img src="./docs/assets/preview-nav-en.webp" alt="Glass Start bookmark categories preview" width="840">
+  <img src="./docs/assets/preview-nav-en.png" alt="Glass Start bookmark categories preview" width="840">
 </p>
 
 ---

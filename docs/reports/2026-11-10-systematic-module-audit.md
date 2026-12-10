@@ -12,11 +12,11 @@ Git 历史也表明问题来自不同阶段。淘汰合并代码在 `b08aa81`（
 
 | 优先级 | 复现与结果 | 代码入口 |
 | --- | --- | --- |
-| P2 · 编辑错误导致书签丢失 | 保持其他书签有效，将一条已保存书签的地址改成 `https://`，点击「完成」。设置正常关闭，原书签从已保存列表消失。实测从 8 条减到 7 条。既有回归覆盖全部书签无效时拒绝保存。 | [草稿清洗](../../src/js/modules/bookmarks/bookmark-editor.js#L128)、[保存入口](../../src/js/modules/settings/settings.js)、[混合草稿回归](../../test/data-settings-save.test.mjs#L595) |
-| P2 · 部分格式异常的天气响应污染落盘记录 | 先缓存有效的 21°，再让预报返回 HTTP 200，包含有效的 19° 和 `daily.time: [{"toString":null}]`。应用保留当前画面上的 21°，却已落盘 19° 和异常日期。刷新后详情初始化抛出类型错误，自动更新没有发出请求。此处使用本地响应夹具。 | [预报转换](../../src/js/utils/weather-model.js#L106)、[日期比较](../../src/js/utils/weather-model.js#L160)、[落盘与渲染顺序](../../src/js/modules/weather/weather.js) |
-| P3 · 两个标签页之间会写错壁纸首帧提示 | B 先打开设置，A 随后保存第二张预设壁纸。B 只改暗度并保存。IndexedDB 保持第二张，LocalStorage 提示却被写回第一张。刷新时实测先预载第一张，再从 IndexedDB 恢复第二张。 | [暗度提交与首帧提示](../../src/js/modules/wallpaper/wallpaper.js#L182)、[首帧读取](../../src/index.html#L74) |
-| P3 · 分类 JSON 的展开操作会让合法导入失败 | 同一份数据由 150,000 个应跳过的空条目和 1 条有效书签组成。使用扁平数组导入能进入确认页，放进单个分类的 `bookmarks` 数组却提示解析错误。分类路径把整个数组展开成一次函数调用的参数。 | [分类导入](../../src/js/modules/settings/settings.js) |
-| P3 · 联想展开时 Tab 无法继续页面焦点导航 | 在真实 Chrome 中让搜索框显示联想，连续发送 6 次 Tab、6 次 Shift+Tab，焦点一直停在搜索框。Escape 关闭列表后 Tab 可以离开。原先的 Tab 循环与 combobox 的标准键盘模式有差异。 | [按键处理](../../src/js/modules/search/search-events.js#L129)、[快捷键说明](../../src/js/config/constants.js#L168)、[W3C Combobox 模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction) |
+| P2 · 编辑错误导致书签丢失 | 保持其他书签有效，将一条已保存书签的地址改成 `https://`，点击「完成」。设置正常关闭，原书签从已保存列表消失。实测从 8 条减到 7 条。既有回归覆盖全部书签无效时拒绝保存。 | [草稿清洗](../../src/js/modules/bookmark-editor.js#L128)、[保存入口](../../src/js/modules/settings.js#L485)、[混合草稿回归](../../test/data-settings-save.test.mjs#L595) |
+| P2 · 部分格式异常的天气响应污染落盘记录 | 先缓存有效的 21°，再让预报返回 HTTP 200，包含有效的 19° 和 `daily.time: [{"toString":null}]`。应用保留当前画面上的 21°，却已落盘 19° 和异常日期。刷新后详情初始化抛出类型错误，自动更新没有发出请求。此处使用本地响应夹具。 | [预报转换](../../src/js/utils/weather-model.js#L106)、[日期比较](../../src/js/utils/weather-model.js#L160)、[落盘与渲染顺序](../../src/js/modules/weather.js#L580) |
+| P3 · 两个标签页之间会写错壁纸首帧提示 | B 先打开设置，A 随后保存第二张预设壁纸。B 只改暗度并保存。IndexedDB 保持第二张，LocalStorage 提示却被写回第一张。刷新时实测先预载第一张，再从 IndexedDB 恢复第二张。 | [暗度提交与首帧提示](../../src/js/modules/wallpaper.js#L182)、[首帧读取](../../src/index.html#L74) |
+| P3 · 分类 JSON 的展开操作会让合法导入失败 | 同一份数据由 150,000 个应跳过的空条目和 1 条有效书签组成。使用扁平数组导入能进入确认页，放进单个分类的 `bookmarks` 数组却提示解析错误。分类路径把整个数组展开成一次函数调用的参数。 | [分类导入](../../src/js/modules/settings.js#L397) |
+| P3 · 联想展开时 Tab 无法继续页面焦点导航 | 在真实 Chrome 中让搜索框显示联想，连续发送 6 次 Tab、6 次 Shift+Tab，焦点一直停在搜索框。Escape 关闭列表后 Tab 可以离开。原先的 Tab 循环与 combobox 的标准键盘模式有差异。 | [按键处理](../../src/js/modules/search-events.js#L129)、[快捷键说明](../../src/js/config/constants.js#L168)、[W3C Combobox 模式](https://www.w3.org/WAI/ARIA/apg/patterns/combobox/#keyboardinteraction) |
 | P3 · 浏览器解析为同一地址的书签仍会重复 | 导入 `https://example.test/` 和 `https://EXAMPLE.TEST:443/`，草稿保留两条。基线用 URL 解析验证主机，却仍用原字符串去重。 | [URL 标识](../../src/js/utils/bookmark-model.js#L32)、[去重](../../src/js/utils/bookmark-model.js#L124) |
 
 另有一处验证工具的使用陷阱。`npm test -- data-i18n-unit data-pure-models` 只运行第一个筛选对应的 4 个用例并成功退出。文档只约定一个文件名片段，运行器对额外参数没有提示。审计记录应核对实际运行的测试文件。参见[测试运行器](../../test/run.mjs#L10)。

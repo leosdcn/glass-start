@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { constants, tmpdir, availableParallelism } from 'node:os';
 import { cleanupChromeProcesses } from './support/chrome-processes.mjs';
-import { isStandaloneTest, requiresBuild } from './support/test-selection.mjs';
+import { requiresBuild, standaloneTests } from './support/test-selection.mjs';
 
 process.env.AUTO_OPEN = '0';
 
@@ -13,7 +13,7 @@ const rootDir = join(testDir, '..');
 const patterns = process.argv.slice(2).filter(arg => !arg.startsWith('-')).map(pattern => pattern.toLowerCase());
 const unitOnly = process.argv.includes('--unit');
 const available = readdirSync(testDir).filter(name => name.endsWith('.test.mjs') &&
-  (!unitOnly || isStandaloneTest(name)));
+  (!unitOnly || standaloneTests.has(name)));
 const unmatched = patterns.filter(pattern => !available.some(name => name.toLowerCase().includes(pattern)));
 const files = available.filter(name => !patterns.length || patterns.some(pattern => name.toLowerCase().includes(pattern))).sort();
 if (unmatched.length || !files.length) {
