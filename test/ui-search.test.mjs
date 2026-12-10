@@ -468,7 +468,8 @@ test('相机打开本地选图并提交给当前引擎', async () => {
   try {
     const imagePath = fileURLToPath(new URL('../src/extension/icon16.png', import.meta.url));
     const image = readFileSync(imagePath);
-    const largePngPath = fileURLToPath(new URL('../docs/assets/preview-start.png', import.meta.url));
+    // 1440×900 超过 Bing 的 120 万像素上限，用于验证缩放与 JPEG 编码。
+    const largePngPath = fileURLToPath(new URL('./support/fixtures/image-search-large.png', import.meta.url));
     const destinations = [
       ['bing', 'https://www.bing.com/images/search'],
       ['google', 'https://lens.google.com/v3/upload']
