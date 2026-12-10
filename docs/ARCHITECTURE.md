@@ -30,15 +30,15 @@
 | `scripts/` | 构建、开发服务、静态检查、图标同步等工程工具；CommonJS 使用 `.cjs`，ES 模块使用 `.mjs` |
 | `test/` | 顶层保留回归用例、运行器及性能评测入口；`support/` 集中 CDP、测试服务器、共用辅助函数和测试选择规则；测试产物位于已忽略的 `test/artifacts/` |
 | `docs/` | 持续维护的架构说明、切屏评测说明及可选 Safari 参考清单 |
-| `docs/reports/` | 必要的历史修复、验证及性能依据，统一命名为 `YYYY-MM-DD-topic.md`；结论以报告所列版本和环境为限，不重复记录当前架构或每轮开发过程 |
-| `docs/performance/`、`docs/assets/` | 性能原始数据与文档图片 |
+| `docs/reports/` | 必要的历史修复、验证及性能依据，统一命名为 `YYYY-MM-DD-topic.md`，每篇登记在 [索引](./reports/README.md)；结论以报告所列版本和环境为限，不重复记录当前架构或每轮开发过程 |
+| `docs/performance/`、`docs/assets/` | 性能原始数据与文档图片；截图统一为 WebP（`capture-preview.mjs` 直接输出） |
 | `dist/`、`extension/` | 网页版与 Chrome 扩展的构建产物，由构建生成，不手工修改，不纳入 Git |
 | `.github/` | CI、部署工作流及 Issue / PR 模板 |
 | 根目录工程文件 | `package.json` 与锁文件管理依赖和命令；`tsconfig.json`、`tsconfig.sw.json`、`tsconfig.scripts.json` 与 `tsconfig.tests.json` 分别管理页面、Service Worker、工程/测试辅助脚本及顶层测试文件的类型检查；`wrangler.jsonc` 配置 Cloudflare 部署；`start.command` 为 macOS 启动入口 |
 
 `test/artifacts/` 用于保存本地测试输出（截图、指标等），该目录由 Git 忽略，重跑对应测试会覆盖同名输出。
 
-历史验证包括 [2026-10-24 审计修复](./reports/2026-10-24-audit.md)、[2026-10-28 目录与扩展核实](./reports/2026-10-28-structure-verification.md)、[2026-10-28 多语言验证](./reports/2026-10-28-english-localization.md)、[2026-10-29 模块修复](./reports/2026-10-29-module-review.md) 和 [2026-11-08 v5.5.0 验收](./reports/2026-11-08-regression-verification.md)。性能对照见 [2026-10-23 Safari](./reports/2026-10-23-safari-performance.md)、[2026-10-25 切屏基准](./reports/2026-10-25-transition-performance.md) 和 [2026-10-29 切屏与恢复](./reports/2026-10-29-transition-audit.md)。结果仅适用于各报告所列源码与环境。
+历史报告的完整清单、基线与结论状态（现行 / 最新 / 已被取代）见 [报告索引](./reports/README.md)；索引同时标注同类报告中应优先阅读的一篇。结果仅适用于各报告所列源码与环境。
 
 ## 模块索引
 
@@ -83,7 +83,7 @@ CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加�
 - 共享书签目录和中文默认快捷入口维护在根目录 `bookmarks.json`。语言入口差异、译文和英文默认快捷入口见 `config/locales/catalog-*.json`。运行时配置位于 `config/`，其中 `constants.js` 定义通用阈值、存储键及计时配置。
 - 全局模型见 `state/store.js`，草稿操作见 `state/bookmark-draft.js`；新增 DOM 缓存键同步 `state/dom.js` 与 `types.d.ts`。
 - HTML 安全输出和列表键盘导航用 `utils/helpers.js`；书签字段及 URL 规则用 `utils/bookmark-model.js`；图标输出与失败处理用 `utils/favicon.js`；LocalStorage JSON 读写用 `utils/storage.js`，壁纸 IndexedDB 用 `utils/idb.js`；目录索引用 `utils/category-catalog.js`。主应用测试接口仅在 `testing/bridge.js`，生产构建裁除；搜索内部状态仅通过只读访问器暴露，不提供测试专用的状态写入口。
-- 本地图标下载/转换入口为根目录 `scripts/sync-icons.mjs`，资源在 `public/icons/`；测试共用 CDP 和服务辅助模块在 `test/support/`，回归用例保持 `test/` 顶层。
+- 本地图标下载/转换入口为根目录 `scripts/sync-icons.mjs`，资源在 `public/icons/`；测试共用 CDP、服务与夹具辅助模块在 `test/support/`，回归用例保持 `test/` 顶层。
 
 ## 模块边界与状态归属
 
@@ -120,7 +120,7 @@ CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加�
 
 ### 工程、样式与测试
 
-构建入口 `scripts/build.cjs` 负责产物流程，`publish-build.cjs` 负责发布与前版回收，`html-template.cjs` 只处理模板结构，扩展构建复用网页编译。同一轮构建读取一次应用版本和搜图上传配置，供品牌卡片、扩展清单、CSP 与应用脚本使用。开发服务与文件监听分别在 `server.cjs / watch.cjs`。证书由 `server.cjs` 统一查找。macOS 启动器使用自动 HTTPS 模式，无证书时尝试 `mkcert`，仍无法取得证书时回退 HTTP。显式 HTTPS 缺少证书时退出。单文件通过父目录按文件名监听。源码目录按层级监听各级目录，避开 Linux 递归监听在原子替换后可能继续跟踪旧文件的问题。监听比较内容，同内容保存跳过重建，新增、删除和原子替换仍会检查。静态检查入口 `scripts/lint.mjs` 统一调度 `scripts/lint/` 下的子检查器（`ast`、`dom`、`css`、`i18n`、`html`、`bookmarks`、`manifest`），不进入浏览器。样式按上方样式索引划分布局、材质和动效，同一控件可组合使用；测试共享设施只放在 `test/support/`，业务源码不得导入。
+构建入口 `scripts/build.cjs` 负责产物流程，`publish-build.cjs` 负责发布与前版回收，`html-template.cjs` 只处理模板结构，扩展构建复用网页编译。同一轮构建读取一次应用版本和搜图上传配置，供品牌卡片、扩展清单、CSP 与应用脚本使用。开发服务与文件监听分别在 `server.cjs / watch.cjs`。证书由 `server.cjs` 统一查找。macOS 启动器使用自动 HTTPS 模式，无证书时尝试 `mkcert`，仍无法取得证书时回退 HTTP。显式 HTTPS 缺少证书时退出。单文件通过父目录按文件名监听。源码目录按层级监听各级目录，避开 Linux 递归监听在原子替换后可能继续跟踪旧文件的问题。监听比较内容，同内容保存跳过重建，新增、删除和原子替换仍会检查。静态检查入口 `scripts/lint.mjs` 统一调度 `scripts/lint/` 下的子检查器（`ast`、`dom`、`css`、`i18n`、`html`、`bookmarks`、`manifest`、`docs`），不进入浏览器；`docs` 校验根目录、`docs/` 与 `.github/` 下 Markdown 的本地链接（含 HTML `<a href>` / `<img src>`），以及每篇报告是否已登记在索引中。样式按上方样式索引划分布局、材质和动效，同一控件可组合使用；测试共享设施只放在 `test/support/`，业务源码不得导入。
 
 ## 模块与构建
 
