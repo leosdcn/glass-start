@@ -29,7 +29,7 @@
 
 ## 文件处理与 CSP
 
-- 相机选图、拖放与粘贴共用上传流程。浏览器尝试解码缺少 MIME 类型的图片和仅有 `viewBox` 的 SVG。用原生表单字段提交，提交后移除临时字段并清空文件输入，处理结束时释放解码用的对象 URL。图片由浏览器直接提交给对应服务，应用不持久化图片。[控件事件](../../src/js/modules/search-events.js) · [上传函数](../../src/js/modules/search.js)
+- 相机选图、拖放与粘贴共用上传流程。浏览器尝试解码缺少 MIME 类型的图片和仅有 `viewBox` 的 SVG。用原生表单字段提交，提交后移除临时字段并清空文件输入，处理结束时释放解码用的对象 URL。图片由浏览器直接提交给对应服务，应用不持久化图片。[控件事件](../../src/js/modules/search/search-events.js) · [上传函数](../../src/js/modules/search/search.js)
 - 本地解码失败时，搜索框下方的绝对定位状态区显示提示，页面布局保持原位。输入文字、清空搜索框或切换引擎时清除提示。
 - 网页模板、[托管响应头](../../public/_headers)和[扩展清单](../../src/extension/manifest.json)的 `form-action` 均放行两个上传路径以及 `www.google.com/search` 结果路径。浏览器直接向对应提供方提交图片。
 
