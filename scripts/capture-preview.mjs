@@ -35,11 +35,11 @@ try {
 
   const FIXED_TS = new Date('2026-10-27T12:00:00+08:00').getTime();
 
-  // 1. 设置 1440x900 视口与地理/时区模拟，按 1x 输出原尺寸截图。
+  // 1. 设置 1440x900 视口与地理/时区模拟，按 2x 输出 2880×1800 截图。
   await send('Emulation.setDeviceMetricsOverride', {
     width: 1440,
     height: 900,
-    deviceScaleFactor: 1,
+    deviceScaleFactor: 2,
     mobile: false
   });
   await send('Emulation.setGeolocationOverride', {
