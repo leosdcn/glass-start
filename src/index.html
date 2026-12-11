@@ -194,6 +194,8 @@
       })();
     </script>
 
+    <div id="christmasSnow" class="christmas-snow" aria-hidden="true" hidden></div>
+
     <!-- ========== 第一屏：起始页 ========== -->
     <main id="startSection" aria-label="起始页" data-i18n-aria-label="ui.start.page">
         <h1 class="sr-only"><span data-i18n="ui.glass.start.a.clear.start">Glass Start — 通透起始页</span></h1>
@@ -231,9 +233,10 @@
         </script>
         <div id="startContent" class="flex h-full flex-col items-center">
             <!-- 时钟 -->
-            <div class="shrink-0 text-center clock-text mb-10 md:mb-14 select-none">
+            <div class="relative shrink-0 text-center clock-text mb-10 md:mb-14 select-none">
                 <time id="clock" datetime="00:00" class="text-5xl sm:text-7xl md:text-8xl lg:text-9xl font-clock tracking-tight tabular-nums block">00<span class="clock-colon mx-0.5 sm:mx-1">:</span>00</time>
                 <div id="date" class="text-xs sm:text-sm md:text-base mt-3.5 sm:mt-4 md:mt-5 text-white/75 font-normal uppercase drop-shadow-sm min-h-[1.5em]">&nbsp;</div>
+                <span id="christmasGreeting" class="christmas-greeting" data-i18n="ui.merry.christmas" hidden>圣诞快乐</span>
                 <script>(function(){const n=new Date();const c=document.getElementById('clock');const d=document.getElementById('date');if(c){const h=String(n.getHours()).padStart(2,'0');const m=String(n.getMinutes()).padStart(2,'0');c.innerHTML=`${h}<span class="clock-colon mx-0.5 sm:mx-1">:</span>${m}`;c.setAttribute('datetime',`${h}:${m}`);}if(d){const formatted=window.__GLASS_I18N__?.formatDate?.(n);if(formatted)d.textContent=formatted;}})()</script>
             </div>
 

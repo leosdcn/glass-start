@@ -59,7 +59,7 @@
 | 天气、定位与缓存显示 | `weatherBtn`、`weatherPopover`、`weatherNum` | `modules/weather/weather.js`、`modules/weather/weather-service.js`；`utils/weather-model.js`、`utils/weather-data.js`、`utils/weather-view.js`、`utils/weather-head.js`；`config/weather-icons.js` | `page.css`、`glass.css` | `data-weather-features`、`data-request-performance`、`data-weather-unit`、`data-pure-models` |
 | 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `core/i18n.js`；`utils/bookmark-model.js`、`utils/category-catalog.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `settings.css` | `data-i18n` |
 | 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings/settings.js`、`modules/settings/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
-| 时钟与日期 | `clock`、`date` | `modules/clock.js` | `page.css` | `lifecycle.test`、`infra-module-boundaries` |
+| 时钟、日期与圣诞装饰 | `clock`、`date`、`christmasSnow`、`christmasGreeting` | `modules/clock.js`、`modules/christmas.js`、`config/christmas.js` | `page.css`、`animations.css` | `lifecycle.test`、`infra-module-boundaries` |
 | 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings/settings-static-modals.js`（内容、开关）、`modules/settings/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
 | 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmarks/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-rendering-performance`、`ui-input-device-performance`、`data-animation-cleanup-unit` |
 | 网页离线缓存、升级与清理 | `ACTIVATE_UPDATE`、`updateNotice`、`clearCacheBtn` | 根目录 `sw.js`；`core/service-worker-updates.js`；清理流程在 `modules/settings/settings-data.js`，按钮绑定在 `modules/settings/settings-events.js` | `page.css` | `infra-sw-`、`data-settings-save` |
@@ -94,7 +94,7 @@ CSS 通过 `main.css` 按其 `@import` 顺序编译为内联样式，不增加�
 | 所在层 | 可导入范围 | 边界 |
 | :--- | :--- | :--- |
 | 顶层 `main.js / init.js / events.js` | 顶层及下方各运行时层 | 启动、唤醒、全局快捷键及跨业务协调；不承载控件内部的数据流程。 |
-| `modules/` | 业务模块、core、utils、state、config | 按业务域子目录组织（`bookmarks/`、`settings/`、`search/`、`wallpaper/`、`weather/` 及单文件 `clock.js`）；控件事件放在对应的 `*-events.js`，不得反向导入顶层装配或测试模块。相关业务可直接调用，不强行引入消息总线。 |
+| `modules/` | 业务模块、core、utils、state、config | 按业务域子目录组织（`bookmarks/`、`settings/`、`search/`、`wallpaper/`、`weather/` 及单文件 `clock.js`、`christmas.js`）；控件事件放在对应的 `*-events.js`，不得反向导入顶层装配或测试模块。相关业务可直接调用，不强行引入消息总线。 |
 | `core/` | core、utils、state、config | 页面共用机制；不导入业务模块，业务回调由顶层装配，例如切屏钩子。 |
 | `utils/` | utils、config；需要翻译或语言环境时可使用 `core/i18n.js` | 不导入共享应用状态、DOM 缓存、业务或顶层装配；DOM 工具只操作显式传入的节点。 |
 | `state/` | state、config | 保存共享数据及草稿操作；不渲染、不绑定事件、不发请求或落盘。 |
