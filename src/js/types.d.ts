@@ -137,6 +137,8 @@ export interface IOverlayStack {
 export interface DOMCache {
     clock: HTMLElement | null;
     date: HTMLElement | null;
+    christmasSnow: HTMLElement | null;
+    christmasGreeting: HTMLElement | null;
     searchInput: HTMLInputElement | null;
     searchClearBtn: HTMLButtonElement | null;
     imageSearchInput: HTMLInputElement | null;

@@ -1,6 +1,7 @@
-/** 时钟与日期显示、整分钟计时器生命周期。 */
+/** 时钟、日期与节日显示，整分钟计时器生命周期。 */
 import { formatDate } from '../core/i18n.js';
 import { dom } from '../state/dom.js';
+import { updateChristmas } from './christmas.js';
 
 /** @type {ReturnType<typeof setTimeout>|null} */
 let clockTimerId = null;
@@ -52,5 +53,6 @@ export function updateClock() {
         const date = formatDate(n);
         if (dateEl.textContent !== date) dateEl.textContent = date;
     }
+    updateChristmas(n);
     scheduleClockTick();
 }
