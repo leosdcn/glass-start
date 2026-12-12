@@ -27,6 +27,9 @@
 /
   Cache-Control: public, max-age=0, must-revalidate
 
+/image-builds/*
+  Cache-Control: public, max-age=31536000, immutable
+
 /app-builds/*
   Cache-Control: public, max-age=31536000, immutable
 

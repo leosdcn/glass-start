@@ -4,7 +4,7 @@
 import { t } from '../../core/i18n.js';
 import { CONFIG, backgrounds } from '../../config/constants.js';
 import { PRESET_WALLPAPERS } from '../../config/backgrounds.js';
-import { escapeHtml } from '../../utils/helpers.js';
+import { escapeHtml, imageAssetUrl } from '../../utils/helpers.js';
 import { storageRemove } from '../../utils/storage.js';
 import { getWallpaperSelectionDB } from '../../utils/idb.js';
 import { state, modalState } from '../../state/store.js';
@@ -218,7 +218,7 @@ async function executeWallpaperSelection(task, url, preparedImage) {
             } catch { finish(null); }
         };
         img.onerror = () => finish(null);
-        img.src = url;
+        img.src = imageAssetUrl(url);
     }));
     while (task.pause) await task.pause.done;
     if (task !== currentWallpaperTask(task.mode)) return false;
@@ -300,7 +300,7 @@ function preloadNextBg() {
     const nextBgUrl = backgrounds[nextIdx];
     if (nextBgUrl) {
         const img = new Image();
-        img.src = nextBgUrl;
+        img.src = imageAssetUrl(nextBgUrl);
     }
 }
 
@@ -323,7 +323,7 @@ function renderPresetWallpapers(grid) {
         </button>`;
     }).join('');
     grid.querySelectorAll('img').forEach((img, i) => {
-        img.src = PRESET_WALLPAPERS[i].url.replace(/\.avif$/i, '-thumb.avif');
+        img.src = imageAssetUrl(PRESET_WALLPAPERS[i].url.replace(/\.avif$/i, '-thumb.avif'));
         if (img.complete && img.naturalWidth > 0) img.classList.add('loaded');
         else img.addEventListener('load', () => img.classList.add('loaded'), { once: true });
     });

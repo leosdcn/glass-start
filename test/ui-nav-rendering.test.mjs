@@ -34,7 +34,7 @@ test("图标空闲准备与延迟加载", async () => {
         const iconsIn = blocks => blocks.flatMap(block => [...block.querySelectorAll('img.lazy-icon')]);
         const prepared = iconsIn(categories.slice(0, ${limit}));
         const deferred = iconsIn(categories.slice(${limit}));
-        return prepared.length > 0 && prepared.every(img=>img.getAttribute('src')?.startsWith('./icons/') &&
+        return prepared.length > 0 && prepared.every(img=>img.getAttribute('src')?.startsWith('./image-builds/') &&
             img.loading === 'eager' && img.fetchPriority === 'low') &&
             deferred.length > 0 && deferred.every(img => {
                 if (img.hasAttribute('src') || !img.dataset.navSrc) return false;
@@ -149,14 +149,14 @@ test("图标空闲准备与延迟加载", async () => {
                     errors.push(container.id + ': 图标数量 ' + icons.length + '/' + bookmarks.length);
                     continue;
                 }
-                const expected = bookmarks.map(bookmark => new URL(bookmark.icon, location.href).href).sort();
+                const expected = bookmarks.map(bookmark => new URL(window.__imageAssetUrl(bookmark.icon), location.href).href).sort();
                 const actual = icons.map(icon => icon.src).sort();
                 if (expected.some((url, index) => url !== actual[index])) {
                     errors.push(container.id + ': 渲染的图标与书签目录不一致');
                 }
                 for (const icon of icons) {
                     const url = new URL(icon.src, location.href);
-                    if (url.origin !== location.origin || !url.pathname.startsWith('/icons/')) {
+                    if (url.origin !== location.origin || !/^[/]image-builds[/][a-f0-9]{24}[/]icons[/]/.test(url.pathname)) {
                         errors.push(icon.src + ': 图标来源错误');
                         continue;
                     }

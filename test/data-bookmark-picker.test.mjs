@@ -33,7 +33,7 @@ await test("目录图标复用与过期预览请求", async () => {
             renderedIcon:image.getAttribute('src'), savedIcon:pageData.bookmarks.at(-1).icon};
     })()`);
         assert.deepEqual(selected.draft,selected.expected);
-        assert.equal(selected.renderedIcon,selected.expected.icon);
+        assert.equal(selected.renderedIcon,await evalJS(`window.__imageAssetUrl(${JSON.stringify(selected.expected.icon)})`));
         assert.equal(selected.savedIcon,selected.expected.icon);
         assert.equal(external.length,0);
         console.log('✅ 从目录添加、草稿预览与保存均使用原始本地图标和元数据，无外部图标请求');
@@ -50,9 +50,10 @@ await test("目录图标复用与过期预览请求", async () => {
         await saveEditModal();
         return { originalIcon, previewIcon, savedIcon: pageData.bookmarks[0].icon };
     })()`);
-        assert.ok(equivalentUrl.originalIcon.startsWith('./icons/'));
+        assert.ok(equivalentUrl.originalIcon.startsWith('./image-builds/'));
         assert.equal(equivalentUrl.previewIcon, equivalentUrl.originalIcon);
-        assert.equal(equivalentUrl.savedIcon, equivalentUrl.originalIcon);
+        assert.ok(equivalentUrl.savedIcon.startsWith('./icons/'));
+        assert.equal(await evalJS(`window.__imageAssetUrl(pageData.bookmarks[0].icon)`), equivalentUrl.originalIcon);
         assert.equal(external.length, 0);
 
         await evalJS(`(async () => {
@@ -170,7 +171,7 @@ await test("挑选器节点复用与目录失效", async () => {
         pageData.categories = [{ ...category, bookmarks: [bookmark, ...bookmarks] }, ...categories];
         openBookmarkPicker();
         const updated=[...dom.pickerContent.querySelectorAll('.picker-item')].find(item=>item.dataset.url===bookmark.url);
-        return reuseItems.every(node=>!node.isConnected) && updated.querySelector('img').getAttribute('src')===bookmark.icon;
+        return reuseItems.every(node=>!node.isConnected) && updated.querySelector('img').getAttribute('src')===window.__imageAssetUrl(bookmark.icon);
     })()`),true);
         assert.equal(await evalJS(`(() => {
         dom.donePickerBtn.click();

@@ -122,30 +122,9 @@ async function compileTailwindCss() {
     }
 }
 
-// 3. 处理并复制 Service Worker 底座脚本与静态资产
-/**
- * @param {string} targetDir
- * @param {{ extension: boolean, version: string, webHeader: string }} options
- */
-function buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader }) {
-    logSection('2/4', '📑 构建 Service Worker 与静态资产 (sw.js & assets)');
-    const assetsStart = Date.now();
-    
-    // 3.1 Service Worker
-    if (!extension) {
-        const source = fs.readFileSync(PATHS.sw, 'utf-8');
-        const declaration = source.match(/const\s+CORE_CACHE\s*=\s*['"][^'"]+['"];/)?.[0];
-        if (!declaration) throw new Error('Service Worker 缺少 CORE_CACHE 构建插槽');
-        const swContent = replaceOnce(source, declaration, `const CORE_CACHE = '${version}';`);
-        const worker = esbuild.buildSync({
-            stdin: { contents: swContent, resolveDir: ROOT_DIR, sourcefile: PATHS.sw },
-            bundle: true, write: false, format: 'iife', minify: true, target: 'es2020', legalComments: 'none'
-        }).outputFiles[0].text;
-        fs.writeFileSync(path.join(targetDir, 'sw.js'), worker, 'utf-8');
-        logItem(`Service Worker 缓存版本已更新并压缩: ${c.cyan}${version}${c.reset}`);
-    }
-
-    // 3.2 纯静态资产镜像同步 (public/ -> dist/，过滤系统与临时文件，采用 Copy-on-Write 克隆加速)
+/** @param {string} targetDir @param {boolean} extension */
+function copyPublicAssets(targetDir, extension) {
+    // 纯静态资产镜像同步 (public/ -> dist/，过滤系统与临时文件，采用 Copy-on-Write 克隆加速)
     if (fs.existsSync(PATHS.public)) {
         fs.cpSync(PATHS.public, targetDir, {
             recursive: true,
@@ -159,6 +138,51 @@ function buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader 
         const iconCount = fs.existsSync(path.join(PATHS.public, 'icons')) ? fs.readdirSync(path.join(PATHS.public, 'icons')).filter(f => f.endsWith('.png')).length : 0;
         const wpCount = fs.existsSync(path.join(PATHS.public, 'wallpapers')) ? fs.readdirSync(path.join(PATHS.public, 'wallpapers')).length : 0;
         logItem(`纯静态资源目录 public/ 已全量镜像同步至 dist/ (包含 ${iconCount} 个本地图标, ${wpCount} 个壁纸与 PWA/安全元数据)`);
+    }
+
+    /** @type {Record<string, string>} */
+    const hashes = {};
+    if (extension) return hashes;
+    // 直接从暂存目录生成，确保指纹和发布字节一致。旧页面和导出的书签仍可访问原路径。
+    for (const folder of ['icons', 'wallpapers']) {
+        const directory = path.join(targetDir, folder);
+        for (const name of fs.readdirSync(directory).sort()) {
+            if (!/^[\w.-]+$/.test(name) || !name.endsWith(folder === 'icons' ? '.png' : '.avif')) continue;
+            const source = path.join(directory, name);
+            const hash = createHash('sha256').update(fs.readFileSync(source)).digest('hex').slice(0, 24);
+            const dest = path.join(targetDir, 'image-builds', hash, folder);
+            fs.mkdirSync(dest, { recursive: true });
+            fs.copyFileSync(source, path.join(dest, name), fs.constants.COPYFILE_FICLONE);
+            hashes[`./${folder}/${name}`] = hash;
+        }
+    }
+    return hashes;
+}
+
+// 3. 处理并复制 Service Worker 底座脚本与静态资产
+/**
+ * @param {string} targetDir
+ * @param {{ extension: boolean, version: string, webHeader: string, hashes: Record<string, string> }} options
+ */
+function buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader, hashes }) {
+    logSection('2/4', '📑 构建 Service Worker 与静态资产 (sw.js & assets)');
+    const assetsStart = Date.now();
+    
+    // Service Worker
+    if (!extension) {
+        const source = fs.readFileSync(PATHS.sw, 'utf-8');
+        const declaration = source.match(/const\s+CORE_CACHE\s*=\s*['"][^'"]+['"];/)?.[0];
+        if (!declaration) throw new Error('Service Worker 缺少 CORE_CACHE 构建插槽');
+        const versioned = replaceOnce(source, declaration, `const CORE_CACHE = '${version}';`);
+        const wallpaper = source.match(/const DEFAULT_WALLPAPER = '([^']+)'/)?.[1];
+        if (!wallpaper || !hashes[wallpaper]) throw new Error('缺少默认壁纸或 Service Worker 壁纸插槽');
+        const swContent = replaceOnce(versioned, `'${wallpaper}'`, `'./image-builds/${hashes[wallpaper]}/${wallpaper.slice(2)}'`);
+        const worker = esbuild.buildSync({
+            stdin: { contents: swContent, resolveDir: ROOT_DIR, sourcefile: PATHS.sw },
+            bundle: true, write: false, format: 'iife', minify: true, target: 'es2020', legalComments: 'none'
+        }).outputFiles[0].text;
+        fs.writeFileSync(path.join(targetDir, 'sw.js'), worker, 'utf-8');
+        logItem(`Service Worker 缓存版本已更新并压缩: ${c.cyan}${version}${c.reset}`);
     }
 
     if (!extension) {
@@ -278,12 +302,13 @@ function collectInlineScriptHashes(html) {
 /**
  * @param {string} compiledCss
  * @param {string} targetDir
- * @param {{ version: string, appVersion: string, extension: boolean, uploads: ReturnType<typeof readImageSearchUploads> }} options
+ * @param {{ version: string, appVersion: string, extension: boolean, hashes: Record<string, string>, uploads: ReturnType<typeof readImageSearchUploads> }} options
  */
-function processProductionHtml(compiledCss, targetDir, { version: buildVersion, appVersion, extension, uploads }) {
+function processProductionHtml(compiledCss, targetDir, { version: buildVersion, appVersion, extension, uploads, hashes }) {
     logSection('4/4', '🔧 处理生产环境页面 (dist/index.html)');
     const htmlStart = Date.now();
     let prodHtmlContent = fs.readFileSync(PATHS.srcIndexHtml, 'utf-8');
+    prodHtmlContent = replaceOnce(prodHtmlContent, '/* INJECT_IMAGE_HASHES */ {}', JSON.stringify(hashes));
     prodHtmlContent = replaceOnce(prodHtmlContent, '<!-- INJECT_WEB_CSP -->',
         extension ? '' : '<meta http-equiv="Content-Security-Policy" content="__GLASS_WEB_CSP__">');
     const i18nBootstrap = esbuild.buildSync({
@@ -459,8 +484,9 @@ function executeBuild(targetDir, compiledCss, { extension = false } = {}) {
     const { version: appVersion } = JSON.parse(fs.readFileSync(PATHS.pkgJson, 'utf-8'));
     const uploads = readImageSearchUploads();
     processProductionAppJs(targetDir, { extension, version, uploads });
-    const { webHeader, extensionPolicy } = processProductionHtml(compiledCss, targetDir, { version, appVersion, extension, uploads });
-    buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader });
+    const hashes = copyPublicAssets(targetDir, extension);
+    const { webHeader, extensionPolicy } = processProductionHtml(compiledCss, targetDir, { version, appVersion, extension, uploads, hashes });
+    buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader, hashes });
     return { version, appVersion, extensionPolicy, uploads };
 }
 

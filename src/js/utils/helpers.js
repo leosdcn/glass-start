@@ -1,4 +1,9 @@
-/** HTML 安全输出与无障碍列表键盘导航；不读取业务配置或状态。 */
+/** HTML 安全输出与无障碍列表键盘导航。 */
+/** 首屏注入的图片路径转换器。独立运行模块时仍使用原路径。
+ * @type {(url: string) => string}
+ */
+export const imageAssetUrl = globalThis.window?.__imageAssetUrl ?? (url => url);
+
 /** @type {Record<string, string>} */
 const htmlEscapes = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 const htmlEscapeRegex = /[&<>"']/g;
@@ -23,7 +28,9 @@ export function safeUrl(url, html = true) {
     const isHttp = /^https?:\/\//i.test(u);
     const isIcon = /^(\.\/|\/)?icons\/(?!.*\.\.)[a-zA-Z0-9_\-\/.]+\.(png|svg|webp|ico)$/i.test(u);
     const isDataImg = /^data:image\/(png|jpeg|jpg|webp|gif|x-icon|avif);base64,/i.test(u);
-    return (isHttp || isIcon || isDataImg) ? (html ? escapeHtml(u) : u) : '#';
+    if (!isHttp && !isIcon && !isDataImg) return '#';
+    if (!html) return u;
+    return escapeHtml(isIcon ? imageAssetUrl(u) : u);
 }
 
 /**

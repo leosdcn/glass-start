@@ -240,6 +240,7 @@ declare global {
         readonly connection?: { readonly saveData?: boolean; readonly effectiveType?: string };
     }
     interface Window {
+        __imageAssetUrl?: (url: string) => string;
         __GLASS_I18N__?: {
             locale: string;
             messages: Record<string, Record<string, TranslationMessage>>;

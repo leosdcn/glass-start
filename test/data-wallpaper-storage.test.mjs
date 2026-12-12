@@ -129,20 +129,20 @@ await test("选择提交、事务失败与会话隔离", async () => {
             for (const callback of wallpaperStartup.idle.splice(0)) {
               callback({ didTimeout: false, timeRemaining: () => 50 });
             }
-            return wallpaperStartup.imageSources.includes(backgrounds[1]);
+            return wallpaperStartup.imageSources.includes(window.__imageAssetUrl(backgrounds[1]));
           })()`), false, '壁纸恢复前不预加载默认下一张');
           await evalJS('wallpaperStartup.releaseDB()');
           if (custom) {
             await waitFor(evalJS, '!!state.customWallpaper');
-            assert.deepEqual(await evalJS('wallpaperStartup.imageSources.filter(url => backgrounds.includes(url))'), [],
+            assert.deepEqual(await evalJS('wallpaperStartup.imageSources.filter(url => url.includes("/wallpapers/"))'), [],
               '自定义壁纸恢复后不预加载预设');
           } else {
             await waitFor(evalJS, 'state.bg === 3 && !!getPreparedWallpaperImage(backgrounds[3])');
-            assert.deepEqual(await evalJS('wallpaperStartup.imageSources.filter(url => backgrounds.includes(url))'),
-              ['./wallpapers/bg4.avif'], '启动只加载恢复出的预设');
+            assert.deepEqual(await evalJS('wallpaperStartup.imageSources.filter(url => url.includes("/wallpapers/"))'),
+              [await evalJS('window.__imageAssetUrl(backgrounds[3])')], '启动只加载恢复出的预设');
             await send('Input.dispatchKeyEvent', { type: 'keyDown', key: 'b', code: 'KeyB', modifiers: 2, windowsVirtualKeyCode: 66 });
             await send('Input.dispatchKeyEvent', { type: 'keyUp', key: 'b', code: 'KeyB', modifiers: 2, windowsVirtualKeyCode: 66 });
-            await waitFor(evalJS, 'state.bg === 4 && wallpaperStartup.imageSources.includes(backgrounds[5])');
+            await waitFor(evalJS, 'state.bg === 4 && wallpaperStartup.imageSources.includes(window.__imageAssetUrl(backgrounds[5]))');
             assert.equal(await evalJS('getWallpaperSelectionDB().then(selection => selection?.bg)'), 4);
           }
         }

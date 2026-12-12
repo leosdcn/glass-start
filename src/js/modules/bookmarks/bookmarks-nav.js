@@ -44,7 +44,7 @@ export function preloadVisibleNavIcons() {
         const img = /** @type {HTMLImageElement} */ (node);
         const source = img.dataset.navSrc || '';
         // 自定义远程图标和其余分类仍等进入导航后按需加载。
-        if (!source.startsWith('./icons/')) return;
+        if (!source.startsWith('./icons/') && !source.startsWith('./image-builds/')) return;
         activateNavImage(img, { fetchPriority: 'low', loading: 'eager', checkReady: true });
     });
 }

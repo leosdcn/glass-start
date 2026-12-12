@@ -242,7 +242,7 @@ assert.equal(faviconEntries.has('https://a.favicon.im/seed-0'), false);
 
 const scriptUrl = 'https://example.test' + coreScript;
 const coreCache = [...stores.values()].find(cache => cache.has(scriptUrl));
-const wallpaperUrl = 'https://example.test/wallpapers/bg1.avif';
+const wallpaperUrl = 'https://example.test/' + worker.match(/image-builds[/][0-9a-f]{24}[/]wallpapers[/]bg1[.]avif/)[0];
 coreCache.set(wallpaperUrl, new Response('preset', {headers:{'Content-Type':'image/avif'}}));
 const wallpaper = dispatch(wallpaperUrl);
 assert.equal(await (await wallpaper.response).text(), 'preset', '默认壁纸仍可命中核心缓存');

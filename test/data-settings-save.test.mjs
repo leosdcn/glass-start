@@ -625,6 +625,7 @@ try {
       'glass-scope-%2F-audit%2F-app-core-vkeep-test', 'glass-scope-%2F-audit%2F-app-images-app-core-vkeep-test',
       'unrelated-cache',${JSON.stringify(FAVICON_CACHE)}].map(key => caches.open(key)));
     await (await caches.open(${JSON.stringify(FAVICON_CACHE)})).put('/favicon-test-sentinel', new Response('keep'));
+    await (await caches.open('glass-scope-%2F-app-images-content-v1')).put('/image-test-sentinel', new Response('remove'));
     sessionStorage.setItem('clearCacheBookmarks',localStorage.getItem(CONFIG.KEYS.BOOKMARKS));
     await openEditModal();
     const name = dom.editList.querySelector('.edit-name');
@@ -672,7 +673,8 @@ try {
     await removeClearProbe();
   }
   assert.deepEqual(await evalJS(`(async () => ({
-    ownRemoved:!await caches.has('glass-scope-%2F-app-images-app-core-vclear-test'),
+    ownRemoved:!await caches.has('glass-scope-%2F-app-images-app-core-vclear-test') &&
+      !await caches.match('/image-test-sentinel', { cacheName:'glass-scope-%2F-app-images-content-v1' }),
     ownCoreKept:await caches.has('glass-scope-%2F-app-core-vfuture'),
     otherKept:await caches.has('glass-scope-%2Fother%2F-app-core-vkeep-test'),
     nestedKept:await caches.has('glass-scope-%2F-audit%2F-app-core-vkeep-test') &&

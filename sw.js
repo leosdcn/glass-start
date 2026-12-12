@@ -18,6 +18,7 @@ const CACHE_PREFIX = scopedCachePrefix(SCOPE.pathname);
 const CORE_STORAGE = CACHE_PREFIX + CORE_CACHE;
 const IMAGE_PREFIX = CACHE_PREFIX + IMAGE_CACHE_PREFIX;
 const IMG_CACHE = IMAGE_PREFIX + CORE_CACHE;
+const CONTENT_IMAGES = IMAGE_PREFIX + 'content-v1';
 const CORE_PREFIX = CACHE_PREFIX + 'app-core-';
 const DOCUMENT_ASSET = './';
 const APP_ASSET = `./${appScriptPath(CORE_CACHE)}`;
@@ -67,6 +68,7 @@ function shareImageResponse(event, loadResponse) {
 const CORE_ASSETS = [DOCUMENT_ASSET, APP_ASSET];
 const DEFAULT_WALLPAPER = './wallpapers/bg1.avif';
 const DEFAULT_WALLPAPER_URL = new URL(DEFAULT_WALLPAPER, SCOPE_URL).href;
+const IMAGE_BUILD = /^image-builds\/[0-9a-f]{24}\/(?:icons\/[\w.-]+\.png|wallpapers\/[\w.-]+\.avif)$/;
 
 /** @param {URL} url */
 function scopedPath(url) {
@@ -247,10 +249,20 @@ function recoveryResponse() {
             const failure = results.find(result => result.status === 'rejected');
             if (failure) throw failure.reason;
             await cache.put(CORE_PREDECESSORS, Response.json(predecessors));
-            // 条件重验证复用 HTTP 缓存正文；缺图仍允许安装并离线启动。
+            // 同指纹的默认壁纸可直接从前版复制。缺图仍允许安装并离线启动。
             try {
+                const versioned = IMAGE_BUILD.test(scopedPath(new URL(DEFAULT_WALLPAPER_URL)) ?? '');
+                if (versioned) {
+                    for (const cacheName of predecessors) {
+                        const previous = await caches.match(DEFAULT_WALLPAPER_URL, { cacheName });
+                        if (previous && isImageResponse(previous)) {
+                            await cache.put(DEFAULT_WALLPAPER, previous);
+                            return;
+                        }
+                    }
+                }
                 const wallpaper = await fetch(new Request(DEFAULT_WALLPAPER, {
-                    cache: 'no-cache', signal: AbortSignal.timeout(FAVICON_TIMEOUT_MS)
+                    cache: versioned ? 'default' : 'no-cache', signal: AbortSignal.timeout(FAVICON_TIMEOUT_MS)
                 }));
                 if (isImageResponse(wallpaper)) await cache.put(DEFAULT_WALLPAPER, wallpaper);
             } catch {}
@@ -268,7 +280,7 @@ function recoveryResponse() {
     await validateCoreCache(cache);
     await caches.open(IMG_CACHE);
     const keys = await caches.keys();
-    const otherImages = keys.filter(key => isScopedCache(key, IMAGE_PREFIX) && key !== IMG_CACHE);
+    const otherImages = keys.filter(key => isScopedCache(key, IMAGE_PREFIX) && key !== IMG_CACHE && key !== CONTENT_IMAGES);
     const previousImages = otherImages
         .sort((a, b) => cacheBuildTime(b) - cacheBuildTime(a))[0];
     const rawPredecessors = await (await cache.match(CORE_PREDECESSORS))?.json().catch(() => null);
@@ -307,7 +319,7 @@ function recoveryResponse() {
 /** @param {Request} request */
 async function previousImageResponse(request) {
     const keys = await caches.keys();
-    const previousImages = keys.filter(key => isScopedCache(key, IMAGE_PREFIX) && key !== IMG_CACHE)
+    const previousImages = keys.filter(key => isScopedCache(key, IMAGE_PREFIX) && key !== IMG_CACHE && key !== CONTENT_IMAGES)
         .sort((a, b) => cacheBuildTime(b) - cacheBuildTime(a));
     for (const key of previousImages) {
         const cached = await caches.match(request, { cacheName: key });
@@ -353,7 +365,8 @@ function fetchableRequest(req) {
 
     const urlObj = new URL(e.request.url);
     const path = scopedPath(urlObj);
-    const isImgAsset = path !== null && (path === 'favicon.ico' || path === 'apple-touch-icon.png' ||
+    const versionedImage = path !== null && !urlObj.search && IMAGE_BUILD.test(path);
+    const isImgAsset = versionedImage || path !== null && (path === 'favicon.ico' || path === 'apple-touch-icon.png' ||
         (/^(icons|wallpapers)\//.test(path) && /\.(ico|png|jpe?g|svg|webp|avif)$/i.test(path)));
     const isFaviconDomain = urlObj.origin === 'https://a.favicon.im'
         || (urlObj.origin === 'https://www.google.com' && urlObj.pathname === '/s2/favicons');
@@ -463,10 +476,11 @@ function fetchableRequest(req) {
         return;
     }
 
-    // 5. 本地图片按构建分池；每版首次请求绕过旧 HTTP 缓存，离线可回退上一版。
+    // 5. 指纹图片按完整 URL 跨版本复用。固定路径仍按构建分池并绕过旧 HTTP 缓存。
     if (isImgAsset) {
+        const imageCache = versionedImage ? CONTENT_IMAGES : IMG_CACHE;
         e.respondWith(
-            shareImageResponse(e, waitForCache => caches.open(IMG_CACHE).then(async cache => {
+            shareImageResponse(e, waitForCache => caches.open(imageCache).then(async cache => {
                 const cached = await cache.match(e.request);
                 if (cached && isImageResponse(cached)) return cached;
                 // 核心缓存只预存默认壁纸，其余图片无需再查一次。
@@ -476,9 +490,9 @@ function fetchableRequest(req) {
                 }
                 try {
                     // 单个消费者取消不能中止其他消费者共用的下载。
-                    const res = await fetch(new Request(fetchableRequest(e.request), { cache: 'reload', signal: new AbortController().signal }));
+                    const res = await fetch(new Request(fetchableRequest(e.request), { cache: versionedImage ? 'default' : 'reload', signal: new AbortController().signal }));
                     if (isImageResponse(res)) {
-                        waitForCache(putWithQuotaRetry(cache, e.request, res, MAX_IMG_ENTRIES, IMG_CACHE, waitForCache));
+                        waitForCache(putWithQuotaRetry(cache, e.request, res, MAX_IMG_ENTRIES, imageCache, waitForCache));
                         return res;
                     }
                     if (!res.ok && res.status < 500) return res;

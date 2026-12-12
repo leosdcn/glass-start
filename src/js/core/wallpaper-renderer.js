@@ -1,6 +1,7 @@
 import { CONFIG, backgrounds } from '../config/constants.js';
 import { normalizeMaskOpacity } from '../config/backgrounds.js';
 import { PRESET_THEMES, PRESET_TINTS, PRESET_THEME_COLORS } from '../config/themes.js';
+import { imageAssetUrl } from '../utils/helpers.js';
 import { dom } from '../state/dom.js';
 import { getWallpaperTheme, setWallpaperTheme, updateGlassTint, sampleCustomWallpaperTheme } from './theme-engine.js';
 import { afterScreenTransition, isScreenTransitioning } from './screen-state.js';
@@ -232,6 +233,7 @@ export function applyWallpaper(url, animate = true, preparedImage = null, onSamp
 
     const request = { url, animate, onSample };
     pendingWallpaper = request;
+    const source = imageAssetUrl(url);
     const image = preparedImage ?? new Image();
     const present = () => {
         if (pendingWallpaper !== request) return;
@@ -242,7 +244,7 @@ export function applyWallpaper(url, animate = true, preparedImage = null, onSamp
             tint: PRESET_TINTS[preset]
         };
         // 避免 URL 中的特殊字符破坏 CSS url() 语法。
-        const backgroundImage = `url("${url.replace(/["'\\\r\n)]/g, '\\$&')}")`;
+        const backgroundImage = `url("${source.replace(/["'\\\r\n)]/g, '\\$&')}")`;
         presentWallpaperFrame({ url, image, backgroundImage, appearance, onSample: request.onSample }, request.animate);
     };
     if (preparedImage) {
@@ -269,6 +271,6 @@ export function applyWallpaper(url, animate = true, preparedImage = null, onSamp
     };
     image.onload = decode;
     image.onerror = fail;
-    image.src = url;
+    image.src = source;
     if (image.complete && image.naturalWidth > 0) decode();
 }
