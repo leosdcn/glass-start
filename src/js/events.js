@@ -137,6 +137,7 @@ export function bindEvents() {
     document.addEventListener('click', handleLinkClickFeedback, { passive: true });
     document.addEventListener('auxclick', handleLinkClickFeedback, { passive: true });
 
+    dom.scrollDownHint?.addEventListener('click', switchToNav);
     dom.navHint?.addEventListener('click', switchToStart);
 
     document.addEventListener('keydown', e => {

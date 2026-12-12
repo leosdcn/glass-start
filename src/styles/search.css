@@ -11,7 +11,14 @@
 #dropdownMenu, #suggestionMenu {
     margin-top: 0.375rem;
 }
+.quick-links {
+    transition: opacity var(--duration-fast) ease;
+}
+form:has(#suggestionMenu.active) ~ .quick-links:not(:focus-within) {
+    opacity: 0.94;
+}
 #suggestionMenu {
+    --glass-strong-bg: rgba(76, 81, 93, 0.25);
     /* 入场时略微缩小，滚动留白为面板展开后的底边预留空间。 */
     scroll-margin-bottom: 0.75rem;
 }

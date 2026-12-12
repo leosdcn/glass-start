@@ -225,7 +225,7 @@ function getBookmarkSuggestionHTML(bm, idx) {
             ${iconHtml}
             <div class="truncate flex-1 min-w-0 flex items-center gap-2">
                 <span class="truncate font-medium text-white/95">${escapeHtml(bm.name)}</span>
-                ${bm.desc ? `<span class="truncate text-xs text-white/45 hidden sm:inline">${escapeHtml(bm.desc)}</span>` : ''}
+                ${bm.desc ? `<span class="truncate text-xs text-white/60 hidden sm:inline">${escapeHtml(bm.desc)}</span>` : ''}
             </div>
             <span class="text-2xs leading-none px-2 py-1 apple-radius bg-white/10 border border-white/15 text-white/60 shrink-0">${escapeHtml(bm.category || '')}</span>
         </div>
