@@ -250,7 +250,7 @@ html.wallpaper-bright .nav-bookmark .text-2xs {
     overflow: clip;
     pointer-events: none;
 }
-/* 过渡期间保持可见：桌面淡出、移动端随首屏滑出，结束后再隐藏。 */
+/* 过渡期间保持可见：桌面及移动端层叠模式淡出、移动端经典模式随首屏滑出，结束后再隐藏。 */
 html[data-screen="nav"] body:not(.is-screen-transitioning) .christmas-snow {
     visibility: hidden;
 }
@@ -261,13 +261,16 @@ html[data-screen="nav"] body:not(.is-screen-transitioning) .christmas-snow {
     body.is-screen-transitioning .christmas-snow {
         transition: transform var(--duration-slide) var(--ease-slide);
     }
+    html[data-transition-mode="sheet"] body.is-screen-transitioning .christmas-snow {
+        transition: transform var(--duration-slide) var(--ease-slide), opacity var(--duration-slide) var(--ease-slide);
+    }
     html[data-screen="nav"] .christmas-snow {
         transform: var(--start-away);
     }
 }
 .christmas-flake {
     position: absolute;
-    top: var(--flake-y);
+    top: -8px;
     left: var(--flake-x);
     width: var(--flake-size);
     height: var(--flake-size);
@@ -284,11 +287,15 @@ html[data-screen="nav"] body:not(.is-screen-transitioning) .christmas-snow {
     inset-inline-start: 50%;
     transform: translateX(-50%);
     white-space: nowrap;
+    pointer-events: none;
     color: #ffe5b2;
     font-size: 0.75rem;
     font-weight: 500;
     letter-spacing: 0.15em;
-    text-shadow: 0 1px 6px #261809, 0 1px 2px #261809;
+    text-shadow: 0 1px 10px rgba(24, 14, 4, 0.48), 0 1px 2px rgba(24, 14, 4, 0.36);
+}
+html.wallpaper-bright .christmas-greeting {
+    text-shadow: 0 1px 10px rgba(24, 14, 4, 0.58), 0 1px 3px rgba(24, 14, 4, 0.48);
 }
 .christmas-greeting::before,
 .christmas-greeting::after {
@@ -300,7 +307,15 @@ html[data-screen="nav"] body:not(.is-screen-transitioning) .christmas-snow {
     vertical-align: 0.2em;
     transform: rotate(45deg);
     background: currentColor;
-    opacity: 0.68;
+    opacity: 0.82;
+    box-shadow: 0 1px 4px rgba(24, 14, 4, 0.45);
+}
+html.wallpaper-bright .christmas-greeting::before,
+html.wallpaper-bright .christmas-greeting::after {
+    box-shadow: 0 1px 4px rgba(24, 14, 4, 0.6);
+}
+.christmas-greeting::before {
+    margin-inline-end: calc(0.6rem + 0.15em);
 }
 
 .bookmark-title {

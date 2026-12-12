@@ -87,7 +87,6 @@ html[data-screen="nav"] .clock-colon { animation-play-state: paused; will-change
 /* 只合成小尺寸雪粒。循环的首尾都在视口外，后台标签由浏览器节流。 */
 @media (prefers-reduced-motion: no-preference) {
     .christmas-flake {
-        top: -8px;
         animation: christmasSnowfall var(--flake-duration) var(--flake-delay) linear infinite;
     }
     html[data-screen="nav"] .christmas-flake {
@@ -97,11 +96,11 @@ html[data-screen="nav"] .clock-colon { animation-play-state: paused; will-change
     html[data-screen="nav"] body.is-screen-transitioning .christmas-flake {
         animation-play-state: running;
     }
+    html[data-transition-mode="sheet"][data-screen="nav"] .christmas-snow {
+        opacity: 0;
+    }
 
     @media (min-width: 768px) {
-        .christmas-flake {
-            animation-delay: var(--flake-desktop-delay, var(--flake-delay));
-        }
         html[data-screen="nav"] .christmas-snow {
             opacity: 0;
         }
@@ -119,7 +118,8 @@ html[data-screen="nav"] .clock-colon { animation-play-state: paused; will-change
     animation: christmasGreeting var(--christmas-greeting-duration) ease-out both;
 }
 @keyframes christmasGreeting {
-    0%, 85% { opacity: 1; }
+    0% { opacity: 0; }
+    10%, 82% { opacity: 1; }
     to { opacity: 0; }
 }
 /* 减弱动效时只保留问候信息，不显示静止雪点，也不做淡出。 */

@@ -10,6 +10,7 @@ import zhCatalog from './config/locales/catalog-zh-CN.json';
 import { localizeCategories } from './utils/category-catalog.js';
 import { cacheDOM } from './state/dom.js';
 import { updateClock } from './modules/clock.js';
+import { updateChristmas } from './modules/christmas.js';
 import { renderEngineDropdown, setEngine, closeDropdown } from './modules/search/search.js';
 import { hideSuggestions } from './modules/search/search-suggestions.js';
 import { preloadNextBg } from './modules/wallpaper/wallpaper.js';
@@ -18,7 +19,7 @@ import { initWeather } from './modules/weather/weather.js';
 import { loadBookmarks } from './modules/bookmarks/bookmarks.js';
 import { renderNavCategories, preloadVisibleNavIcons, updateSidebarActive, activateVisibleNavIcons, scheduleOffscreenNavIcons, cancelCategoryPulse } from './modules/bookmarks/bookmarks-nav.js';
 import { handleEditIconError } from './modules/bookmarks/bookmark-editor.js';
-import { reconcileScreenState, isScreenTransitioning, initTransitionSwitcher, setScreenNavHandlers } from './core/screen-state.js';
+import { reconcileScreenState, isScreenTransitioning, initTransitionSwitcher, setScreenNavHandlers, afterScreenTransition } from './core/screen-state.js';
 import { initScreenGestures } from './core/screen-input.js';
 import { syncWallpaperTheme } from './core/theme-engine.js';
 import { initGlassSpotlightAndTilt } from './core/gestures.js';
@@ -97,7 +98,12 @@ export function init() {
             updateSidebarActive();
             scheduleOffscreenNavIcons();
         },
-        onLeaveNav: cancelCategoryPulse,
+        onLeaveNav: () => {
+            cancelCategoryPulse();
+            afterScreenTransition(() => {
+                if (!document.hidden) updateChristmas(new Date());
+            });
+        },
         onBeforeNavTransition: () => {
             closeDropdown();
             hideSuggestions();
