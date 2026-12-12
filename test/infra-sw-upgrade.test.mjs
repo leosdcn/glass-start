@@ -12,8 +12,10 @@ const builtVersion = readFileSync(join(DIST_DIR, 'index.html'), 'utf8').match(/_
 const wallpaperPath = source.match(/image-builds[/][0-9a-f]{24}[/]wallpapers[/]bg1[.]avif/)[0];
 const iconPath = 'image-builds/' + 'a'.repeat(24) + '/icons/example.png';
 const changedPath = iconPath.replace('a'.repeat(24), 'b'.repeat(24));
+const migratedIcon = iconPath.replace('example.png', 'offline.png');
 const imageRequests = [];
 const fingerprinted = (req, res) => {
+  if (offline) { req.socket.destroy(); return; }
   imageRequests.push(req.url);
   res.writeHead(200, {'Content-Type':req.url.endsWith('.png') ? 'image/png' : 'image/avif', 'Cache-Control':'no-store'});
   res.end(req.url);
@@ -112,6 +114,7 @@ try {
   },
   '/app/icons/test.png': route('image'),
   '/app/icons/offline.png': route('image'),
+  ['/app/' + migratedIcon]: fingerprinted,
   '/app/icons/recover.png': (req, res) => {
     if (!invalidIcon) return route('image')(req, res);
     res.writeHead(200, {'Content-Type':'text/html'});
@@ -260,6 +263,7 @@ const update = async () => evalJS(`(async () => {
   assert.equal(await fetchImage(wallpaperPath), '/b/' + wallpaperPath);
   assert.equal(await fetchImage(iconPath), '/b/' + iconPath);
   assert.deepEqual(imageRequests, ['/b/' + wallpaperPath, '/b/' + iconPath], '跨两次升级后相同图片无需请求网络');
+  assert.equal(await fetchImage(changedPath), '/b/' + iconPath, '断网时可以临时使用同一路径的旧指纹图片');
   offline = false;
   assert.equal(await fetchImage(changedPath), '/b/' + changedPath);
   assert.deepEqual(imageRequests, ['/b/' + wallpaperPath, '/b/' + iconPath, '/b/' + changedPath]);
@@ -282,6 +286,7 @@ const update = async () => evalJS(`(async () => {
   }
   assert.match(await evalJS("fetch('./wallpapers/bg1.avif').then(r => r.text())"), /image-101/);
   assert.match(await evalJS("fetch('./icons/offline.png').then(r => r.text())"), /image-101/);
+  assert.match(await evalJS(`fetch('./${migratedIcon}').then(r => r.text())`), /image-101/, '首次使用指纹地址时可回退旧版固定路径');
   const aliasUrl = origin + '/app/index.html?offline=1';
   await send('Page.navigate', { url: aliasUrl });
   await waitFor(evalJS, `location.href === ${JSON.stringify(aliasUrl)} && window.appVersion === 104 && !!navigator.serviceWorker.controller`);
