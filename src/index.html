@@ -386,7 +386,7 @@
                     <span class="text-xs font-semibold text-white/80 select-none" data-i18n="ui.organize.bookmarks">排序与管理</span>
                     <span id="bookmarkCountBadge" class="glass-badge" data-i18n="ui.0.bookmarks.added">已添加 0 项</span>
                 </div>
-                <div id="editList" role="list" aria-label="书签列表" class="flex-1 overflow-y-auto space-y-1.5 mb-2.5 min-h-0 pr-1" data-i18n-aria-label="ui.bookmark.list"></div>
+                <div id="editList" role="list" aria-label="书签列表" class="flex-1 overflow-y-auto space-y-1.5 mb-2.5 min-h-0" data-i18n-aria-label="ui.bookmark.list"></div>
                 <div class="grid grid-cols-2 gap-2 sm:gap-2.5 shrink-0">
                     <button id="addBookmarkBtn" type="button" class="settings-action h-9 min-w-0 px-3 glass-interactive text-xs flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></svg> <span class="min-w-0 leading-tight" data-i18n="ui.add.bookmark">手动添加书签</span></button>
                     <button id="togglePickerBtn" type="button" aria-expanded="false" aria-controls="bookmarkPicker" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs glass-interactive flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true"><use href="#icon-plus-circle"/></svg> <span class="min-w-0 whitespace-normal" data-i18n="ui.choose.from.directory">从导航页批量选择</span></button>
@@ -394,7 +394,7 @@
             </div>
 
             <!-- Tab 内容 2: 外观与壁纸 (tabAppearance) -->
-            <div id="tabAppearance" role="tabpanel" aria-labelledby="tab-btn-appearance" class="settings-tab-panel flex-1 flex flex-col min-h-0 overflow-y-auto hidden gap-4 p-1 -m-1 pr-1.5">
+            <div id="tabAppearance" role="tabpanel" aria-labelledby="tab-btn-appearance" class="settings-tab-panel flex-1 flex flex-col min-h-0 overflow-y-auto hidden gap-4 p-1 -m-1">
                 <!-- 桌面横排三组设置；直链输入原位替换，窄屏自然换行。 -->
                 <div class="appearance-controls shrink-0">
                     <!-- 自定义壁纸 -->
@@ -461,7 +461,7 @@
             </div>
 
             <!-- Tab 内容 3: 数据管理 (tabData) -->
-            <div id="tabData" role="tabpanel" aria-labelledby="tab-btn-data" class="settings-tab-panel flex-1 flex flex-col min-h-0 overflow-y-auto hidden gap-4 p-1 -m-1 pr-1.5">
+            <div id="tabData" role="tabpanel" aria-labelledby="tab-btn-data" class="settings-tab-panel flex-1 flex flex-col min-h-0 overflow-y-auto hidden gap-4 p-1 -m-1">
                 <!-- 顶部系统品牌信息栏：对齐外观页无框分割线层级 -->
                 <div class="data-brand-bar flex flex-col items-stretch sm:flex-row sm:items-center justify-between gap-3 shrink-0 select-none">
                     <div class="flex items-center gap-3">
@@ -601,7 +601,7 @@
             </div>
 
             <!-- 快捷键列表内容 (双列对称流式布局) -->
-            <div id="shortcutModalList" class="flex-1 overflow-y-auto min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 pr-0.5 text-xs"></div>
+            <div id="shortcutModalList" class="flex-1 overflow-y-auto min-h-0 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8 text-xs"></div>
 
             <!-- 底部操作与提示 -->
             <div class="flex items-center justify-end mt-3 pt-3 border-t border-white/10 shrink-0">
@@ -620,7 +620,7 @@
             </div>
 
             <!-- 致谢条目列表 (由 JS 数据驱动渲染，无框细分割线列表) -->
-            <div id="creditsList" class="flex-1 overflow-y-auto min-h-0 divide-y divide-white/10 pr-0.5 text-xs"></div>
+            <div id="creditsList" class="flex-1 overflow-y-auto min-h-0 divide-y divide-white/10 text-xs"></div>
 
             <!-- 底部操作与提示 -->
             <div class="flex items-center justify-end mt-3 pt-3 border-t border-white/10 shrink-0">
@@ -639,7 +639,7 @@
             </div>
 
             <!-- 语言选项列表 (采用 Endonym 自称母语显示，具备无限纵向扩展性) -->
-            <div id="languageList" role="radiogroup" aria-label="界面语言" data-i18n-aria-label="language.label" class="flex-1 overflow-y-auto min-h-0 space-y-2 p-1 -m-1 pr-1 text-xs select-none">
+            <div id="languageList" role="radiogroup" aria-label="界面语言" data-i18n-aria-label="language.label" class="flex-1 overflow-y-auto min-h-0 space-y-2 p-1 -m-1 text-xs select-none">
                 <button type="button" data-lang="auto" role="radio" aria-checked="true" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
                     <span class="text-sm font-medium text-white/90" data-i18n="language.autoFollow">自动 (跟随浏览器)</span>
                     <svg class="lang-check size-4 text-white shrink-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>

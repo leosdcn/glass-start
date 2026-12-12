@@ -598,9 +598,17 @@ body.drag-settling .drag-handle {
     border-color: rgba(255, 255, 255, 0.45);
 }
 
-:is(#editList, #pickerContent, #creditsList, #shortcutModalList) {
+:is(#editList, #pickerContent) {
     --list-bottom-fade: 1.5rem;
     padding-bottom: var(--list-bottom-fade);
     -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--list-bottom-fade)), transparent 100%);
     mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--list-bottom-fade)), transparent 100%);
+}
+@media (max-height: 640px) {
+    :is(#creditsList, #shortcutModalList) {
+        --list-bottom-fade: 1.5rem;
+        padding-bottom: var(--list-bottom-fade);
+        -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--list-bottom-fade)), transparent 100%);
+        mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--list-bottom-fade)), transparent 100%);
+    }
 }
