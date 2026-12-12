@@ -686,7 +686,10 @@ html[data-nav-discovered] #scrollDownHint .scroll-hint {
     transition: transform 0.45s var(--ease-overshoot);
 }
 @media (hover: hover) and (pointer: fine) {
-    body:not(.tab-blurred) #editBookmarksBtn:hover:not(:disabled) { opacity: 1; }
+    body:not(.tab-blurred) #editBookmarksBtn:hover:not(:disabled) {
+        opacity: 1;
+        --glass-strong-bg: rgba(255, 255, 255, 0.20);
+    }
     body:not(.tab-blurred) #editBookmarksBtn:hover:not(:disabled) svg {
         transform: rotate(90deg);
     }
@@ -823,7 +826,11 @@ body.bookmark-dragging .drag-handle {
         outline: none;
     }
 }
-input:focus-visible {
+:is(#weatherBtn, #updateReloadBtn, #editBookmarksBtn, .language-modal-item):focus-visible:not(:where([data-pointer-modal-focus])) {
+    outline: 2px solid rgba(255, 255, 255, 0.60);
+    outline-offset: 0;
+}
+input:not([type="range"]):focus-visible {
     outline: none;
     border-color: rgba(255, 255, 255, 0.45);
     box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.12);
