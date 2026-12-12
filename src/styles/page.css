@@ -500,7 +500,7 @@ textarea::placeholder {
     outline: none;
 }
 
-#navHint { position: relative; white-space: nowrap; flex-shrink: 0; border-radius: var(--radius); }
+#navHint { position: relative; white-space: nowrap; flex-shrink: 0; }
 #navHint svg {
     width: 0.75rem;
     height: 0.75rem;
@@ -542,6 +542,7 @@ textarea::placeholder {
 @layer components {
     :where(
         #weatherBtn, #updateReloadBtn, #navHint, #editBookmarksBtn,
+        #weatherRefreshBtn, #weatherErrorRetryBtn,
         #engineBtn, #imageSearchBtn, #searchClearBtn,
         #languageBtn, #cancelEditBtn, #cancelLanguageBtn, #resetBgBtn, #urlBgConfirmBtn, #urlBgCancelBtn,
         .drag-handle, .del-btn,

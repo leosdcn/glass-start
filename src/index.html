@@ -208,7 +208,7 @@
 
         <!-- 左上角版本状态，与右侧天气胶囊对齐，随起始页一起切屏。 -->
         <div id="updateNotice" class="hidden select-none max-w-[calc(50%-1.5rem)] w-max">
-            <button id="updateReloadBtn" type="button" aria-expanded="false" aria-controls="confirmModal" aria-haspopup="dialog" class="glass apple-radius px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/80 enabled:hover:text-white border border-white/12 flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium cursor-pointer glass-interactive max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-wait">
+            <button id="updateReloadBtn" type="button" aria-expanded="false" aria-controls="confirmModal" aria-haspopup="dialog" class="glass rounded-full px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/80 enabled:hover:text-white flex items-center justify-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium cursor-pointer glass-interactive max-w-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-wait">
                 <svg class="size-4 sm:size-4.5 shrink-0" aria-hidden="true"><use href="#icon-arrow-up-circle"/></svg>
                 <span id="updateNoticeText" class="truncate tracking-tight leading-normal" data-i18n="ui.update.available">有新版本</span>
             </button>
@@ -217,14 +217,14 @@
 
         <!-- 右上角天气胶囊，随起始页一起切屏。 -->
         <div id="weatherWidget" class="select-none">
-            <button id="weatherBtn" type="button" aria-expanded="false" aria-controls="weatherPopover" aria-haspopup="dialog" aria-label="--°·天气，点击查看实时天气与详细预报" class="glass apple-radius px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/80 enabled:hover:text-white border border-white/12 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 fade-in" data-i18n-aria-label="ui.weather.open.current.conditions.and.forecast">
+            <button id="weatherBtn" type="button" aria-expanded="false" aria-controls="weatherPopover" aria-haspopup="dialog" aria-label="--°·天气，点击查看实时天气与详细预报" class="glass rounded-full px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/80 enabled:hover:text-white flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 fade-in" data-i18n-aria-label="ui.weather.open.current.conditions.and.forecast">
                 <span id="weatherIcon" aria-hidden="true" class="text-sm sm:text-base leading-none select-none flex items-center justify-center"></span>
                 <span id="weatherTemp" hidden class="tabular-nums font-semibold tracking-tight leading-none">--°</span>
                 <span aria-hidden="true" class="text-white/30 font-light select-none">·</span>
                 <span id="weatherCity" class="text-white/80 max-w-22 sm:max-w-30 truncate text-2xs-plus sm:text-xs tracking-[-0.012em]" data-i18n="ui.weather">天气</span>
             </button>
             <!-- 下拉天气预报卡片 -->
-            <div id="weatherPopover" role="dialog" aria-modal="false" aria-label="实时天气详细预报" inert aria-hidden="true" class="dropdown-menu absolute p-3.5 sm:p-4 glass-strong apple-radius border border-white/20 shadow-2xl z-[var(--z-dropdown)] select-none" data-i18n-aria-label="ui.current.weather.and.forecast"></div>
+            <div id="weatherPopover" role="dialog" aria-modal="false" aria-label="实时天气详细预报" inert aria-hidden="true" class="dropdown-menu absolute p-3.5 sm:p-4 glass-strong apple-radius z-[var(--z-dropdown)] select-none" data-i18n-aria-label="ui.current.weather.and.forecast"></div>
         </div>
         <script>
             (function(){
@@ -250,7 +250,7 @@
             <form role="search" action="#" aria-label="站内与网络搜索" class="shrink-0 w-full max-w-2xl lg:max-w-3xl mx-auto relative mb-8 md:mb-10" data-i18n-aria-label="ui.search.bookmarks.and.the.web">
                 <div class="glass-strong apple-radius p-2 flex items-center gap-3 border fade-in search-box-wrapper entrance-delay-1 select-none">
                     <div class="relative shrink-0 flex items-center justify-center size-9 ml-1 select-none">
-                        <button id="engineBtn" type="button" aria-label="选择搜索引擎（当前：Bing）" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdownMenu" class="p-2 apple-radius enabled:hover:bg-white/10 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 disabled:opacity-50 disabled:cursor-not-allowed absolute inset-0 flex items-center justify-center select-none touch-manipulation">
+                        <button id="engineBtn" type="button" aria-label="选择搜索引擎（当前：Bing）" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdownMenu" class="p-2 rounded-full enabled:hover:bg-white/10 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed absolute inset-0 flex items-center justify-center select-none touch-manipulation">
                             <span id="engineIcon" class="size-5 aspect-square shrink-0 rounded select-none pointer-events-none flex items-center justify-center"></span>
                             <span id="engineName" class="sr-only">Bing</span>
                         </button>
@@ -274,17 +274,17 @@
                     <label for="searchInput" class="sr-only"><span data-i18n="ui.search">搜索</span></label>
                     <input type="text" id="searchInput" name="q" role="combobox" enterkeyhint="search" aria-haspopup="listbox" aria-label="搜索输入框" aria-autocomplete="list" aria-controls="suggestionMenu" aria-expanded="false" class="flex-1 bg-transparent border-none outline-none text-lg search-input text-white h-12 pl-0 pr-2.5 min-w-0 focus-visible:ring-0" placeholder="搜索..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-aria-label="ui.search.input" data-i18n-placeholder="ui.search.2">
                     <div class="relative shrink-0 flex items-center justify-center size-9 mr-1 select-none">
-                        <button id="imageSearchBtn" type="button" aria-label="以图搜图" title="以图搜图" class="p-2 apple-radius enabled:hover:bg-white/10 text-white/40 enabled:hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.search.by.image" data-i18n-title="ui.search.by.image">
+                        <button id="imageSearchBtn" type="button" aria-label="以图搜图" title="以图搜图" class="p-2 rounded-full enabled:hover:bg-white/10 text-white/50 enabled:hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.search.by.image" data-i18n-title="ui.search.by.image">
                             <svg class="size-5 pointer-events-none select-none" aria-hidden="true"><use href="#icon-camera"/></svg>
                         </button>
-                        <button id="searchClearBtn" type="button" inert aria-hidden="true" aria-label="清空搜索框" class="hidden p-2 apple-radius enabled:hover:bg-white/10 text-white/40 enabled:hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.clear.search">
+                        <button id="searchClearBtn" type="button" inert aria-hidden="true" aria-label="清空搜索框" class="hidden p-2 rounded-full enabled:hover:bg-white/10 text-white/50 enabled:hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.clear.search">
                             <svg class="size-5 pointer-events-none select-none" aria-hidden="true"><use href="#icon-clear"/></svg>
                         </button>
                     </div>
                 </div>
-                <div id="dropdownMenu" role="menu" aria-label="搜索引擎选项" inert aria-hidden="true" class="dropdown-menu absolute top-full left-0 glass-strong apple-radius p-2 border border-white/20 shadow-2xl min-w-35 z-[var(--z-dropdown)] select-none" data-i18n-aria-label="ui.search.engines"></div>
+                <div id="dropdownMenu" role="menu" aria-label="搜索引擎选项" inert aria-hidden="true" class="dropdown-menu absolute top-full left-0 glass-strong apple-radius p-2 min-w-35 z-[var(--z-dropdown)] select-none" data-i18n-aria-label="ui.search.engines"></div>
                 <!-- 搜索实时建议联想下拉框 (Spotlight 风格全宽下拉面板) -->
-                <div id="suggestionMenu" role="listbox" aria-label="搜索建议" inert aria-hidden="true" class="dropdown-menu absolute top-full left-0 right-0 w-full glass-strong apple-radius p-2 border border-white/20 shadow-2xl z-[var(--z-dropdown)] max-h-suggestions-max overflow-y-auto overscroll-contain select-none" data-i18n-aria-label="ui.search.suggestions"></div>
+                <div id="suggestionMenu" role="listbox" aria-label="搜索建议" inert aria-hidden="true" class="dropdown-menu absolute top-full left-0 right-0 w-full glass-strong apple-radius p-2 z-[var(--z-dropdown)] max-h-suggestions-max overflow-y-auto overscroll-contain select-none" data-i18n-aria-label="ui.search.suggestions"></div>
                 <p id="imageSearchStatus" role="status" class="pointer-events-none absolute inset-x-0 top-full mt-2 px-2 text-sm text-rose-200"></p>
             </form>
             <form hidden method="post" enctype="multipart/form-data">
@@ -305,7 +305,7 @@
         </button>
 
         <!-- 右下角悬浮编辑设置按钮（置于起始页内，随起始页物理滑屏） -->
-        <button id="editBookmarksBtn" type="button" aria-expanded="false" aria-controls="editModal" aria-haspopup="dialog" aria-label="编辑与设置" title="编辑书签与设置" class="p-3 glass-strong apple-radius text-white/70 enabled:hover:text-white enabled:hover:bg-white/20 border border-white/20 shadow-2xl flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 fade-in entrance-delay-2" data-i18n-aria-label="ui.edit.and.settings" data-i18n-title="ui.edit.bookmarks.and.settings">
+        <button id="editBookmarksBtn" type="button" aria-expanded="false" aria-controls="editModal" aria-haspopup="dialog" aria-label="编辑与设置" title="编辑书签与设置" class="p-3 glass-strong rounded-full text-white/70 enabled:hover:text-white enabled:hover:bg-white/20 flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 fade-in entrance-delay-2" data-i18n-aria-label="ui.edit.and.settings" data-i18n-title="ui.edit.bookmarks.and.settings">
             <svg class="size-5" aria-hidden="true"><use href="#icon-cog"/></svg>
         </button>
 
@@ -323,7 +323,7 @@
                         <h2 class="text-xs sm:text-sm font-semibold tracking-wide text-white/95"><span data-i18n="ui.bookmark.directory">分类导航</span></h2>
                     </div>
                     <!-- 右侧返回操作药丸 -->
-                    <button id="navHint" type="button" aria-label="返回起始页" class="flex items-center gap-1.5 text-white/80 text-2xs tracking-wider bg-white/10 border border-white/15 px-2.5 py-1 apple-radius whitespace-nowrap shrink-0 cursor-pointer enabled:hover:bg-white/20 enabled:hover:text-white glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" title="点击或向上滚动返回起始页" data-i18n-aria-label="ui.back.to.start" data-i18n-title="ui.click.or.scroll.up.to.return">
+                    <button id="navHint" type="button" aria-label="返回起始页" class="flex items-center gap-1.5 text-white/80 text-2xs tracking-wider bg-white/10 border border-white/15 px-2.5 py-1 rounded-full whitespace-nowrap shrink-0 cursor-pointer enabled:hover:bg-white/20 enabled:hover:text-white glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="点击或向上滚动返回起始页" data-i18n-aria-label="ui.back.to.start" data-i18n-title="ui.click.or.scroll.up.to.return">
                         <span class="inline-flex shrink-0 text-white/60" aria-hidden="true"><svg class="size-3" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m4.5 15.75 7.5-7.5 7.5 7.5"/></svg></span>
                         <span class="whitespace-nowrap" data-i18n="ui.start.page">起始页</span>
                     </button>
@@ -348,7 +348,7 @@
 
     <!-- 编辑与设置弹窗 (Apple 风格 Tab 分栏设置面板) -->
     <dialog id="editModal" aria-modal="true" aria-label="设置与偏好" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.settings.and.preferences">
-        <div class="glass-strong apple-radius w-full max-w-xl sm:max-w-2xl md:max-w-3xl lg:max-w-4xl mx-4 min-h-panel-min max-h-panel-max sm:h-panel-desktop flex flex-col p-4 sm:p-6 shadow-2xl overflow-hidden">
+        <div class="glass-strong apple-radius w-full max-w-xl sm:max-w-2xl md:max-w-3xl lg:max-w-4xl mx-4 min-h-panel-min max-h-panel-max sm:h-panel-desktop flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
             <div class="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-white/10 shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
@@ -357,7 +357,7 @@
                 </div>
                 <div class="relative shrink-0 flex items-center">
                     <span id="languageSaveHint" class="sr-only" data-i18n="language.reload">点击完成后刷新生效</span>
-                    <button id="languageBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="languageModal" aria-describedby="languageSaveHint" aria-label="选择界面语言" class="group relative flex items-center justify-center h-6 w-24 gap-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/12 text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 cursor-pointer shadow-sm select-none" data-i18n-aria-label="language.label">
+                    <button id="languageBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="languageModal" aria-describedby="languageSaveHint" aria-label="选择界面语言" class="group relative flex items-center justify-center h-7 px-3 gap-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/12 text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer shadow-sm select-none" data-i18n-aria-label="language.label">
                         <svg class="size-3.5 text-white/70 group-hover:text-white/95 pointer-events-none shrink-0 transition-colors" aria-hidden="true"><use href="#icon-globe"/></svg>
                         <span class="text-xs font-medium text-white/90 select-none leading-none pointer-events-none" data-i18n="language.btn">界面语言</span>
                     </button>
@@ -366,15 +366,15 @@
 
             <!-- Tab 导航栏 -->
             <div role="tablist" aria-label="设置偏好选项卡" class="flex items-center gap-1.5 sm:gap-2 p-1 bg-black/20 border border-white/10 apple-radius mb-3 shrink-0" data-i18n-aria-label="ui.settings.tabs">
-                <button type="button" role="tab" id="tab-btn-bookmarks" autofocus tabindex="0" aria-selected="true" aria-controls="tabBookmarks" class="settings-tab-btn active flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" data-tab="tabBookmarks">
+                <button type="button" role="tab" id="tab-btn-bookmarks" autofocus tabindex="0" aria-selected="true" aria-controls="tabBookmarks" class="settings-tab-btn active flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-tab="tabBookmarks">
                     <svg class="size-4 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
                     <span class="whitespace-nowrap shrink-0" data-i18n="settings.bookmarks">快捷书签</span>
                 </button>
-                <button type="button" role="tab" id="tab-btn-appearance" tabindex="-1" aria-selected="false" aria-controls="tabAppearance" class="settings-tab-btn flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" data-tab="tabAppearance">
+                <button type="button" role="tab" id="tab-btn-appearance" tabindex="-1" aria-selected="false" aria-controls="tabAppearance" class="settings-tab-btn flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-tab="tabAppearance">
                     <svg class="size-4 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M9.53 16.122a3 3 0 0 0-5.78 1.128 2.25 2.25 0 0 1-2.4 2.245 4.5 4.5 0 0 0 8.4-2.245c0-.399-.078-.78-.22-1.128Zm0 0a15.998 15.998 0 0 0 3.388-1.62m-5.043-.025a15.994 15.994 0 0 1 1.622-3.395m3.42 3.42a15.995 15.995 0 0 0 4.764-4.648l3.876-5.814a1.151 1.151 0 0 0-1.597-1.597L14.146 6.32a15.996 15.996 0 0 0-4.649 4.763m3.42 3.42a6.776 6.776 0 0 0-3.42-3.42"/></svg>
                     <span class="whitespace-nowrap shrink-0" data-i18n="ui.appearance">外观壁纸</span>
                 </button>
-                <button type="button" role="tab" id="tab-btn-data" tabindex="-1" aria-selected="false" aria-controls="tabData" class="settings-tab-btn flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" data-tab="tabData">
+                <button type="button" role="tab" id="tab-btn-data" tabindex="-1" aria-selected="false" aria-controls="tabData" class="settings-tab-btn flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-tab="tabData">
                     <svg class="size-4 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M20.25 6.375c0 2.278-3.694 4.125-8.25 4.125S3.75 8.653 3.75 6.375m16.5 0c0-2.278-3.694-4.125-8.25-4.125S3.75 4.097 3.75 6.375m16.5 0v11.25c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125V6.375m16.5 0v3.75m-16.5-3.75v3.75m16.5 0v3.75C20.25 16.153 16.556 18 12 18s-8.25-1.847-8.25-4.125v-3.75m16.5 0c0 2.278-3.694 4.125-8.25 4.125s-8.25-1.847-8.25-4.125"/></svg>
                     <span class="whitespace-nowrap shrink-0" data-i18n="ui.data">数据管理</span>
                 </button>
@@ -388,8 +388,8 @@
                 </div>
                 <div id="editList" role="list" aria-label="书签列表" class="flex-1 overflow-y-auto space-y-1.5 mb-2.5 min-h-0 pr-1" data-i18n-aria-label="ui.bookmark.list"></div>
                 <div class="grid grid-cols-2 gap-2 sm:gap-2.5 shrink-0">
-                    <button id="addBookmarkBtn" type="button" class="settings-action h-9 min-w-0 px-3 glass-interactive text-xs flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></svg> <span class="min-w-0 leading-tight" data-i18n="ui.add.bookmark">手动添加书签</span></button>
-                    <button id="togglePickerBtn" type="button" aria-expanded="false" aria-controls="bookmarkPicker" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs glass-interactive flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true"><use href="#icon-plus-circle"/></svg> <span class="min-w-0 whitespace-normal" data-i18n="ui.choose.from.directory">从导航页批量选择</span></button>
+                    <button id="addBookmarkBtn" type="button" class="settings-action h-9 min-w-0 px-3 glass-interactive text-xs flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></svg> <span class="min-w-0 leading-tight" data-i18n="ui.add.bookmark">手动添加书签</span></button>
+                    <button id="togglePickerBtn" type="button" aria-expanded="false" aria-controls="bookmarkPicker" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs glass-interactive flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true"><use href="#icon-plus-circle"/></svg> <span class="min-w-0 whitespace-normal" data-i18n="ui.choose.from.directory">从导航页批量选择</span></button>
                 </div>
             </div>
 
@@ -404,20 +404,20 @@
                                 <svg class="size-4 text-white/60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
                                 <span data-i18n="ui.custom.wallpaper">自定义壁纸</span>
                             </span>
-                            <button id="resetBgBtn" type="button" class="hidden text-2xs text-white/65 enabled:hover:text-white glass-interactive rounded-control px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"><span data-i18n="ui.restore.default">恢复默认</span></button>
+                            <button id="resetBgBtn" type="button" class="hidden text-2xs text-white/65 enabled:hover:text-white glass-interactive rounded-control px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><span data-i18n="ui.restore.default">恢复默认</span></button>
                         </div>
                         <div>
                             <div id="urlBgBtnGroup" class="flex gap-2">
-                                <button id="uploadBgBtn" type="button" class="settings-action flex-1 min-w-0 h-9 px-2 text-xs glass-interactive flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg> <span data-i18n="ui.upload.image">本地图片</span></button>
-                                <button id="urlBgBtn" type="button" class="settings-action flex-1 min-w-0 h-9 px-2 text-xs glass-interactive flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/></svg> <span data-i18n="ui.image.url">网络直链</span></button>
+                                <button id="uploadBgBtn" type="button" class="settings-action flex-1 min-w-0 h-9 px-2 text-xs glass-interactive flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M2.25 12.75V12A2.25 2.25 0 0 1 4.5 9.75h15A2.25 2.25 0 0 1 21.75 12v.75m-8.69-6.44-2.12-2.12a1.5 1.5 0 0 0-1.061-.44H4.5A2.25 2.25 0 0 0 2.25 6v12a2.25 2.25 0 0 0 2.25 2.25h15A2.25 2.25 0 0 0 21.75 18V9a2.25 2.25 0 0 0-2.25-2.25h-5.379a1.5 1.5 0 0 1-1.06-.44Z"/></svg> <span data-i18n="ui.upload.image">本地图片</span></button>
+                                <button id="urlBgBtn" type="button" class="settings-action flex-1 min-w-0 h-9 px-2 text-xs glass-interactive flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M13.19 8.688a4.5 4.5 0 0 1 1.242 7.244l-4.5 4.5a4.5 4.5 0 0 1-6.364-6.364l1.757-1.757m13.35-.622 1.757-1.757a4.5 4.5 0 0 0-6.364-6.364l-4.5 4.5a4.5 4.5 0 0 0 1.242 7.244"/></svg> <span data-i18n="ui.image.url">网络直链</span></button>
                                 <input type="file" id="uploadBgInput" name="uploadBgInput" accept="image/*" class="hidden" aria-label="选择本地壁纸图片" data-i18n-aria-label="ui.upload.custom.wallpaper">
                             </div>
                             <div id="urlBgInputRow" class="appearance-url-row hidden flex items-center gap-1.5">
                                 <input type="text" id="urlBgInput" name="urlBgInput" inputmode="url" autocapitalize="off" autocomplete="off" spellcheck="false"
-                                    class="flex-1 h-9 min-w-0 bg-black/35 hover:bg-black/45 focus:bg-black/55 border border-white/15 focus:border-white/40 rounded-control px-3 text-base mouse-desktop:text-xs text-white/90 focus-visible:ring-2 focus-visible:ring-white/30 focus-visible:outline-none outline-none transition-colors font-mono placeholder:text-white/30"
+                                    class="flex-1 h-9 min-w-0 bg-black/25 hover:bg-black/35 focus:bg-black/45 border border-white/12 focus:border-white/40 rounded-control px-3 text-base mouse-desktop:text-xs text-white/90 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:outline-none outline-none transition-colors font-mono placeholder:text-white/30"
                                     placeholder="粘贴 https://..." aria-label="图片 URL 地址" data-i18n-placeholder="ui.paste.https" data-i18n-aria-label="ui.image.url.2">
-                                <button type="button" id="urlBgConfirmBtn" class="shrink-0 h-9 px-3.5 bg-white/15 enabled:hover:bg-white/25 border border-white/20 rounded-control text-xs font-medium text-white glass-interactive flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50 disabled:cursor-not-allowed" aria-label="应用图片 URL" data-i18n-aria-label="ui.apply.image.url"><span data-i18n="ui.apply">应用</span></button>
-                                <button type="button" id="urlBgCancelBtn" class="shrink-0 h-9 px-2.5 text-xs text-white/50 enabled:hover:text-white/90 enabled:hover:bg-white/10 rounded-control glass-interactive flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" aria-label="取消输入图片 URL" data-i18n-aria-label="ui.cancel.image.url"><span data-i18n="ui.cancel">取消</span></button>
+                                <button type="button" id="urlBgConfirmBtn" class="glass-btn-primary shrink-0 h-9 px-3.5 text-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed" aria-label="应用图片 URL" data-i18n-aria-label="ui.apply.image.url"><span data-i18n="ui.apply">应用</span></button>
+                                <button type="button" id="urlBgCancelBtn" class="shrink-0 h-9 px-2.5 text-xs text-white/65 enabled:hover:text-white/90 enabled:hover:bg-white/10 rounded-control glass-interactive flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" aria-label="取消输入图片 URL" data-i18n-aria-label="ui.cancel.image.url"><span data-i18n="ui.cancel">取消</span></button>
                             </div>
                             <p id="wallpaperError" role="status" class="mt-1 text-2xs text-rose-200 empty:sr-only"></p>
                         </div>
@@ -431,7 +431,7 @@
                             <span id="maskOpacityVal" class="text-xs font-medium tabular-nums text-white/90">15%</span>
                         </div>
                         <div class="appearance-dim-control">
-                            <input type="range" id="maskOpacityInput" name="maskOpacityInput" min="5" max="80" value="15" aria-label="背景暗色遮罩透明度" aria-valuenow="15" aria-valuetext="15%" class="w-full rounded-lg appearance-none cursor-pointer accent-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/80 disabled:opacity-40 disabled:cursor-not-allowed" data-i18n-aria-label="ui.background.dimming.level">
+                            <input type="range" id="maskOpacityInput" name="maskOpacityInput" min="5" max="80" value="15" aria-label="背景暗色遮罩透明度" aria-valuenow="15" aria-valuetext="15%" class="w-full rounded-lg appearance-none cursor-pointer accent-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-40 disabled:cursor-not-allowed" data-i18n-aria-label="ui.background.dimming.level">
                         </div>
                     </div>
                     <!-- 切屏动效：按钮直接表达当前选项 -->
@@ -470,17 +470,17 @@
                         </div>
                         <div class="flex items-center gap-2">
                             <span class="text-sm font-semibold text-white/95 tracking-tight leading-none whitespace-nowrap">Glass Start</span>
-                            <span class="text-2xs px-2 h-4.5 rounded-full bg-white/10 border border-white/15 text-white/75 font-medium tabular-nums inline-flex items-center justify-center"><!-- INJECT_APP_VERSION --></span>
+                            <span class="glass-badge"><!-- INJECT_APP_VERSION --></span>
                         </div>
                     </div>
                     <div class="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
-                        <button id="openShortcutFromSettingsBtn" type="button" aria-expanded="false" aria-controls="shortcutModal" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs font-medium glass-interactive inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" title="查看全站键盘快捷键速查" data-i18n-title="ui.view.keyboard.shortcuts">
+                        <button id="openShortcutFromSettingsBtn" type="button" aria-expanded="false" aria-controls="shortcutModal" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs font-medium glass-interactive inline-flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="查看全站键盘快捷键速查" data-i18n-title="ui.view.keyboard.shortcuts">
                             <svg class="size-3.5 opacity-80 shrink-0" aria-hidden="true"><use href="#icon-keyboard"/></svg> <span class="min-w-0 leading-tight" data-i18n="ui.keyboard.shortcuts">快捷键速查</span>
                         </button>
-                        <button id="openCreditsFromSettingsBtn" type="button" aria-expanded="false" aria-controls="creditsModal" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs font-medium glass-interactive inline-flex items-center justify-center whitespace-nowrap gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" title="查看开源致谢" data-i18n-title="ui.view.credits">
+                        <button id="openCreditsFromSettingsBtn" type="button" aria-expanded="false" aria-controls="creditsModal" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs font-medium glass-interactive inline-flex items-center justify-center whitespace-nowrap gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="查看开源致谢" data-i18n-title="ui.view.credits">
                             <svg class="size-3.5 opacity-80 shrink-0" aria-hidden="true"><use href="#icon-sparkles"/></svg> <span data-i18n="ui.credits">开源致谢</span>
                         </button>
-                        <a href="https://github.com/leosdcn/glass-start" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目仓库（在新标签页打开）" title="查看 GitHub 项目仓库" class="col-span-2 settings-action min-h-11 sm:min-h-9 px-3 text-xs font-medium glass-interactive inline-flex items-center justify-center whitespace-nowrap gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" data-i18n-aria-label="ui.github.repository.opens.in.a.new" data-i18n-title="ui.view.github.repository">
+                        <a href="https://github.com/leosdcn/glass-start" target="_blank" rel="noopener noreferrer" aria-label="GitHub 项目仓库（在新标签页打开）" title="查看 GitHub 项目仓库" class="col-span-2 settings-action min-h-11 sm:min-h-9 px-3 text-xs font-medium glass-interactive inline-flex items-center justify-center whitespace-nowrap gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-i18n-aria-label="ui.github.repository.opens.in.a.new" data-i18n-title="ui.view.github.repository">
                             <img src="./icons/app/github.svg" width="16" height="16" class="size-4 object-contain shrink-0" alt="" aria-hidden="true" loading="lazy" decoding="async">
                             GitHub
                         </a>
@@ -497,11 +497,11 @@
                                 <svg class="size-4 text-white/60 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z"/></svg> <span data-i18n="ui.backup.and.restore">书签备份与恢复</span>
                             </span>
                         </div>
-                        <button id="exportJsonBtn" type="button" class="settings-action w-full h-9 px-3.5 text-xs font-medium glass-interactive flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                        <button id="exportJsonBtn" type="button" class="settings-action w-full h-9 px-3.5 text-xs font-medium glass-interactive flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                             <svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5M16.5 12 12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg> <span data-i18n="ui.export.bookmarks">导出快捷书签备份</span>
                         </button>
                         <!-- Dropzone 导入框 (flex-1 自适应拉伸填充) -->
-                        <div id="jsonDropzone" role="button" aria-label="点击选择或拖入 JSON 备份文件" class="json-dropzone flex-1 border border-dashed border-white/18 hover:border-white/35 rounded-2xl p-4 text-center glass-interactive cursor-pointer bg-black/15 hover:bg-white/8 flex flex-col items-center justify-center gap-1.5 min-h-24 sm:min-h-28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" tabindex="0" data-i18n-aria-label="ui.click.or.drop.a.json.backup">
+                        <div id="jsonDropzone" role="button" aria-label="点击选择或拖入 JSON 备份文件" class="json-dropzone flex-1 border border-dashed border-white/18 hover:border-white/35 rounded-2xl p-4 text-center glass-interactive cursor-pointer bg-black/15 hover:bg-white/8 flex flex-col items-center justify-center gap-1.5 min-h-24 sm:min-h-28 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" tabindex="0" data-i18n-aria-label="ui.click.or.drop.a.json.backup">
                             <span class="size-9 rounded-full bg-white/6 border border-white/10 flex items-center justify-center text-white/75 mb-0.5 shrink-0">
                                 <svg class="size-4.5 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M3 16.5v2.25A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75V16.5m-13.5-9L12 3m0 0 4.5 4.5M12 3v13.5"/></svg>
                             </span>
@@ -525,7 +525,7 @@
                                      <span data-i18n="cache.description">清理当前部署的离线图片缓存并重新加载页面。</span>
                                 </p>
                             </div>
-                            <button id="clearCacheBtn" type="button" aria-expanded="false" aria-controls="confirmModal" aria-haspopup="dialog" class="settings-action w-full h-9 px-3.5 text-xs font-medium settings-action-muted glass-interactive flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                            <button id="clearCacheBtn" type="button" aria-expanded="false" aria-controls="confirmModal" aria-haspopup="dialog" class="settings-action w-full h-9 px-3.5 text-xs font-medium settings-action-muted glass-interactive flex items-center justify-center gap-1.5 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                                 <svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true"><use href="#icon-refresh"/></svg> <span data-i18n="cache.action">清理并刷新</span>
                             </button>
                         </div>
@@ -552,7 +552,7 @@
 
             <!-- 提交操作：取消与完成 -->
             <div class="flex items-center justify-end gap-2 sm:gap-3 mt-3 pt-3 border-t border-white/10 shrink-0">
-                <button id="cancelEditBtn" type="button" class="flex-1 sm:flex-initial py-2.5 px-3 sm:px-5 rounded-control text-xs sm:text-sm font-normal text-white/50 enabled:hover:text-white/80 enabled:hover:bg-white/5 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.cancel">取消</span></button>
+                <button id="cancelEditBtn" type="button" class="flex-1 sm:flex-initial py-2.5 px-3 sm:px-5 rounded-control text-xs sm:text-sm font-normal text-white/65 enabled:hover:text-white/90 enabled:hover:bg-white/5 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.cancel">取消</span></button>
                 <button id="saveEditBtn" type="button" title="保存快捷书签、壁纸、背景暗度、切屏动效与语言设置" class="glass-btn-primary flex-1 sm:flex-initial py-2.5 px-4 sm:px-6 text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed" data-i18n-title="ui.save.bookmarks.background.dimming.and.language"><span data-i18n="ui.done">完成</span></button>
             </div>
         </div>
@@ -560,7 +560,7 @@
 
     <!-- 从导航页选择弹窗 -->
     <dialog id="bookmarkPicker" aria-modal="true" aria-label="从导航页选择书签" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.choose.bookmarks.from.directory">
-        <div class="glass-strong apple-radius pt-4 pb-3 px-4 w-full max-w-2xl xl:max-w-3xl 2xl:max-w-4xl mx-4 max-h-picker-max flex flex-col shadow-2xl">
+        <div class="glass-strong apple-radius p-4 sm:p-6 w-full max-w-2xl xl:max-w-3xl 2xl:max-w-4xl mx-4 max-h-picker-max flex flex-col">
             <div class="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-white/10 shrink-0">
                 <div class="flex items-center gap-2 min-w-0">
                     <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-plus-circle"/></svg>
@@ -569,8 +569,8 @@
                 <span id="pickerCount" class="glass-badge shrink-0" data-i18n="ui.0.bookmarks.added">已添加 0 项</span>
             </div>
             <div id="pickerContent" class="flex-1 overflow-y-auto min-h-0 space-y-3"></div>
-            <div class="flex items-center justify-end mt-3 pt-2 border-t border-white/10 shrink-0">
-                <button id="donePickerBtn" type="button" class="glass-btn-primary py-2 px-6 text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.done">完成</span></button>
+            <div class="flex items-center justify-end mt-3 pt-3 border-t border-white/10 shrink-0">
+                <button id="donePickerBtn" type="button" class="glass-btn-primary py-2.5 px-6 text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.done">完成</span></button>
             </div>
         </div>
     </dialog><!-- /#bookmarkPicker -->
@@ -578,7 +578,7 @@
     <!-- 自定义确认弹窗（替代原生 confirm()，保持玻璃风格一致） -->
     <dialog id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMsg"
          class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain">
-        <div class="glass-strong apple-radius confirm-dialog-card shadow-2xl">
+        <div class="glass-strong apple-radius confirm-dialog-card">
             <div class="confirm-dialog-warning size-11 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center mb-3 text-red-400 shrink-0">
                 <svg class="size-5.5" aria-hidden="true"><use href="#icon-warning"/></svg>
             </div>
@@ -593,9 +593,9 @@
 
     <!-- 快捷键速查面板弹窗 (Cmd/Ctrl + /) -->
     <dialog id="shortcutModal" aria-modal="true" aria-label="快捷键速查" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.keyboard.shortcuts">
-        <div class="glass-strong apple-radius w-full max-w-xl md:max-w-2xl mx-4 max-h-panel-max flex flex-col p-5 sm:p-6 shadow-2xl overflow-hidden">
+        <div class="glass-strong apple-radius w-full max-w-xl md:max-w-2xl mx-4 max-h-panel-max flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
-            <div class="flex items-center gap-2 mb-3 pb-2.5 border-b border-white/10 shrink-0 select-none">
+            <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0 select-none">
                 <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-keyboard"/></svg>
                 <h3 class="text-base font-semibold tracking-wide text-white/90"><span data-i18n="ui.keyboard.shortcuts">快捷键速查</span></h3>
             </div>
@@ -612,7 +612,7 @@
 
     <!-- 开源致谢弹窗 (Credits & Attribution Modal) -->
     <dialog id="creditsModal" aria-modal="true" aria-label="开源致谢" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.credits">
-        <div class="glass-strong apple-radius w-full max-w-md mx-4 max-h-panel-max flex flex-col p-5 sm:p-6 shadow-2xl overflow-hidden">
+        <div class="glass-strong apple-radius w-full max-w-md mx-4 max-h-panel-max flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
             <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0">
                 <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-sparkles"/></svg>
@@ -631,7 +631,7 @@
 
     <!-- 界面语言选择弹窗 (Language Picker Modal) -->
     <dialog id="languageModal" aria-modal="true" aria-label="界面语言" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="language.label">
-        <div class="glass-strong apple-radius w-full max-w-[21.5rem] mx-4 max-h-panel-max flex flex-col p-5 shadow-2xl overflow-hidden">
+        <div class="glass-strong apple-radius w-full max-w-[21.5rem] mx-4 max-h-panel-max flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
             <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0">
                 <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-globe"/></svg>
@@ -640,15 +640,15 @@
 
             <!-- 语言选项列表 (采用 Endonym 自称母语显示，具备无限纵向扩展性) -->
             <div id="languageList" role="radiogroup" aria-label="界面语言" data-i18n-aria-label="language.label" class="flex-1 overflow-y-auto min-h-0 space-y-2 p-1 -m-1 pr-1 text-xs select-none">
-                <button type="button" data-lang="auto" role="radio" aria-checked="true" class="language-modal-item w-full flex items-center justify-between p-3 rounded-xl glass-subcard text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                <button type="button" data-lang="auto" role="radio" aria-checked="true" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                     <span class="text-sm font-medium text-white/90" data-i18n="language.autoFollow">自动 (跟随浏览器)</span>
                     <svg class="lang-check size-4 text-white shrink-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>
                 </button>
-                <button type="button" data-lang="zh-CN" role="radio" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 rounded-xl glass-subcard text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                <button type="button" data-lang="zh-CN" role="radio" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                     <span class="text-sm font-medium text-white/90" lang="zh-CN">简体中文</span>
                     <svg class="lang-check size-4 text-white shrink-0 opacity-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>
                 </button>
-                <button type="button" data-lang="en" role="radio" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 rounded-xl glass-subcard text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+                <button type="button" data-lang="en" role="radio" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                     <span class="text-sm font-medium text-white/90" lang="en">English</span>
                     <svg class="lang-check size-4 text-white shrink-0 opacity-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>
                 </button>
@@ -656,7 +656,7 @@
 
             <!-- 底部操作：返回与完成 -->
             <div class="flex items-center justify-end gap-2 sm:gap-3 mt-3 pt-3 border-t border-white/10 shrink-0">
-                <button id="cancelLanguageBtn" type="button" class="flex-1 sm:flex-initial py-2.5 px-3 sm:px-5 rounded-control text-xs sm:text-sm font-normal text-white/50 enabled:hover:text-white/80 enabled:hover:bg-white/5 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50"><span data-i18n="ui.back">返回</span></button>
+                <button id="cancelLanguageBtn" type="button" class="flex-1 sm:flex-initial py-2.5 px-3 sm:px-5 rounded-control text-xs sm:text-sm font-normal text-white/65 enabled:hover:text-white/90 enabled:hover:bg-white/5 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><span data-i18n="ui.back">返回</span></button>
                 <button id="doneLanguageBtn" type="button" class="glass-btn-primary flex-1 sm:flex-initial py-2.5 px-4 sm:px-6 text-xs sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.done">完成</span></button>
             </div>
         </div>

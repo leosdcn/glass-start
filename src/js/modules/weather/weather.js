@@ -66,7 +66,7 @@ function mountWeatherView(popover) {
                     <span class="text-xs text-white/50 shrink-0 flex items-center justify-center">${getWeatherIconHTML('📍', 'size-3.5')}</span>
                     <span data-weather-location class="text-xs font-semibold text-white/90 truncate"></span>
                 </div>
-                <button id="weatherRefreshBtn" type="button" class="group size-7 apple-radius bg-white/5 hover:bg-white/15 text-white flex items-center justify-center glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50 shrink-0 aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none" title="${escapeHtml(t('ui.refresh.weather'))}" aria-label="${escapeHtml(t('ui.refresh.weather'))}">
+                <button id="weatherRefreshBtn" type="button" class="group size-7 rounded-full bg-white/5 hover:bg-white/15 text-white flex items-center justify-center glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 shrink-0 aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none" title="${escapeHtml(t('ui.refresh.weather'))}" aria-label="${escapeHtml(t('ui.refresh.weather'))}">
                     <svg class="size-3.5 pointer-events-none opacity-70 group-hover:opacity-100" aria-hidden="true"><use href="#icon-refresh"/></svg>
                 </button>
             </div>
@@ -74,7 +74,7 @@ function mountWeatherView(popover) {
                 <div class="flex items-center gap-3 min-w-0">
                     <span data-weather-icon class="text-3xl sm:text-4xl leading-none select-none shrink-0 flex items-center justify-center"></span>
                     <div class="min-w-0">
-                        <button type="button" id="tempUnitToggleBtn" class="text-2xl font-normal tracking-tight text-white leading-none cursor-pointer select-none rounded hover:opacity-85 transition-opacity inline-block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" title="${escapeHtml(t('weather.toggle.unit'))}" aria-label="${escapeHtml(t('weather.toggle.unit'))}"><span class="font-bold">--</span><span class="text-base font-normal text-white/70">°C</span></button>
+                        <button type="button" id="tempUnitToggleBtn" class="text-2xl font-normal tracking-tight text-white leading-none cursor-pointer select-none rounded hover:opacity-85 transition-opacity inline-block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="${escapeHtml(t('weather.toggle.unit'))}" aria-label="${escapeHtml(t('weather.toggle.unit'))}"><span class="font-bold">--</span><span class="text-base font-normal text-white/70">°C</span></button>
                         <div data-weather-current class="text-xs text-white/75 mt-1${getLocale() === 'zh-CN' ? ' flex flex-wrap items-baseline gap-x-1' : ''}"></div>
                     </div>
                 </div>
@@ -84,7 +84,7 @@ function mountWeatherView(popover) {
             <div class="space-y-1.5 pt-2 border-t border-white/10">
                 <div class="flex items-center justify-between gap-2 px-1 mb-1">
                     <span class="text-2xs text-white/50 font-medium">${escapeHtml(t('ui.upcoming.forecast'))}</span>
-                    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="shrink-0 text-2xs text-white/50 hover:text-white/80 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50" aria-label="${escapeHtml(t('ui.weather.data.open.meteo.opens.in'))}">Open-Meteo</a>
+                    <a href="https://open-meteo.com/" target="_blank" rel="noopener noreferrer" class="shrink-0 text-2xs text-white/50 hover:text-white/80 transition-colors rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" aria-label="${escapeHtml(t('ui.weather.data.open.meteo.opens.in'))}">Open-Meteo</a>
                 </div>
                 <div data-weather-forecast class="space-y-1.5"></div>
             </div>
@@ -127,7 +127,7 @@ function renderWeatherError(empty = false) {
             <div class="flex items-center justify-center">${getWeatherIconHTML('📡', 'size-7')}</div>
             <div class="text-xs text-white/80 font-medium">${escapeHtml(t(empty ? 'ui.no.data' : 'ui.weather.unavailable'))}</div>
             ${empty ? '' : `<div class="text-2xs text-white/50 leading-relaxed">${escapeHtml(t('ui.check.your.connection.or.location.access'))}</div>`}
-            <button id="weatherErrorRetryBtn" type="button" class="mt-1 px-3.5 py-1.5 bg-white/10 hover:bg-white/20 border border-white/15 text-xs rounded-xl text-white transition flex items-center justify-center gap-1.5 mx-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/50">
+            <button id="weatherErrorRetryBtn" type="button" class="settings-action mt-1 px-3.5 py-1.5 text-xs font-medium glass-interactive flex items-center justify-center gap-1.5 mx-auto focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60">
                 ${getWeatherIconHTML('🔄', 'size-3.5')} ${escapeHtml(t('ui.reload'))}
             </button>
         </div>
