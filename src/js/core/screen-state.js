@@ -15,6 +15,7 @@ import { resetActiveCard } from './gestures.js';
  * @property {() => void} [onRefreshNav] 导航区进入后刷新（侧边栏、观察器及懒加载）
  * @property {() => void} [onBeforeNavTransition] 开始切向导航屏时（关闭下拉与联想）
  * @property {() => void} [onLeaveNav] 离开导航屏时清理导航交互
+ * @property {() => void} [onResetNav] 离屏归零后静默重置导航侧栏状态
  */
 
 /** @type {ScreenNavHandlers} */
@@ -271,7 +272,10 @@ export function reconcileScreenState(targetSection, force = false) {
     const settled = isSectionSettled(section);
     // 先读取滚动布局，再清理过渡样式，避免唤醒时提前提交一轮整屏样式重算。
     resetPageScroll();
-    if (section === 'start') resetNavScroll();
+    if (section === 'start') {
+        resetNavScroll();
+        screenNavHandlers.onResetNav?.();
+    }
     clearTransitionTasks();
     isTransitioning = false;
     if (!settled) applySection(section, true);
@@ -314,17 +318,16 @@ function switchSection(section) {
     waitForScreenTransition(dom.navSection, () => {
         if (section === 'nav') {
             screenNavHandlers.onRefreshNav?.();
+            focusNavContent();
         } else {
             // 返回按钮允许从内容中间离开；先归零再隐藏整屏，
             // 避免读取 scrollTop 时刚被 nav-hidden 弄脏样式而强制重算，也避免入场前重绘列表。
             resetNavScroll();
+            screenNavHandlers.onResetNav?.();
             finishNavExit();
         }
         resetPageScroll();
     });
-    if (section === 'nav') {
-        afterScreenTransition(focusNavContent);
-    }
 }
 
 export function switchToNav() {

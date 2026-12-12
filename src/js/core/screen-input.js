@@ -23,7 +23,7 @@ const wheelSession = {
         this.direction = 0;
         this.distance = 0;
         this.consumed = false;
-        this.navWasAtTop = isNavAtTop();
+        this.navWasAtTop = state.currentSection === 'nav' ? isNavAtTop() : true;
         this.navCoastingToTop = false;
     },
 
@@ -169,7 +169,13 @@ function handleTouch(e, ending, cancelScroll = false) {
         return;
     }
     const points = ending ? e.changedTouches : e.touches;
-    const point = Array.from(points).find(item => item.identifier === gesture.id);
+    let point = null;
+    for (let i = 0; i < points.length; i++) {
+        if (points[i].identifier === gesture.id) {
+            point = points[i];
+            break;
+        }
+    }
     if (!point) return;
     const dy = gesture.y - point.clientY;
     const dx = gesture.x - point.clientX;

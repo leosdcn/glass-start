@@ -31,14 +31,18 @@ function activateNavImage(img, options = {}) {
     if (options.checkReady) checkImageReady(img);
 }
 
+function getVisibleNavCategoryLimit() {
+    const { TABLET_BREAKPOINT, INITIAL_VISIBLE_CATEGORIES, NARROW_PRELOAD_CATEGORIES } = CONFIG.NAV;
+    return window.matchMedia(`(min-width: ${TABLET_BREAKPOINT}px)`).matches
+        ? INITIAL_VISIBLE_CATEGORIES : NARROW_PRELOAD_CATEGORIES;
+}
+
 /** 首屏空闲时仅准备前序分类的本地图标，让加载和淡入尽量在首次切屏前完成。 */
 export function preloadVisibleNavIcons() {
     if (navIconsActivated || state.currentSection !== 'start' || document.hidden) return;
     const nav = dom.navSection;
     if (!nav) return;
-    const { TABLET_BREAKPOINT, INITIAL_VISIBLE_CATEGORIES, NARROW_PRELOAD_CATEGORIES } = CONFIG.NAV;
-    const limit = window.matchMedia(`(min-width: ${TABLET_BREAKPOINT}px)`).matches
-        ? INITIAL_VISIBLE_CATEGORIES : NARROW_PRELOAD_CATEGORIES;
+    const limit = getVisibleNavCategoryLimit();
     const selector = `.category-block:nth-child(-n+${limit}) img[data-nav-src]`;
     nav.querySelectorAll(selector).forEach(node => {
         const img = /** @type {HTMLImageElement} */ (node);
@@ -58,7 +62,8 @@ export function activateVisibleNavIcons() {
     navIconsActivated = true;
     const nav = dom.navSection;
     if (!nav) return;
-    const selector = `.category-block:nth-child(-n+${CONFIG.NAV.INITIAL_VISIBLE_CATEGORIES}) img[data-nav-src]`;
+    const limit = getVisibleNavCategoryLimit();
+    const selector = `.category-block:nth-child(-n+${limit}) img[data-nav-src]`;
     nav.querySelectorAll(selector).forEach(node => {
         activateNavImage(/** @type {HTMLImageElement} */ (node));
     });
@@ -262,7 +267,7 @@ export function renderNavCategories() {
             <div class="nav-bookmark-grid">
                 ${sortedBookmarks.map(bm => `
                     <a href="${safeUrl(localizeBookmarkUrl(bm.url))}" target="_blank" rel="noopener noreferrer"
-                       class="nav-bookmark flex items-center gap-2.5 px-3 py-2.5 md:px-3.5 md:py-2.5 text-white/80">
+                       class="nav-bookmark${bm.desc ? ' nav-bookmark-with-desc' : ''} flex items-center gap-2.5 px-3 py-2.5 md:px-3.5 md:py-2.5 text-white/80">
                         ${getFaviconHTML(bm, 'sm', !navIconsActivated)}
                         ${bm.desc ? `
                             <div class="flex-1 min-w-0 flex flex-col justify-center">
@@ -292,6 +297,25 @@ export function renderNavCategories() {
         navContent.scrollTop = savedScrollTop;
     }
     if (shouldMeasure) updateSidebarActive();
+}
+
+/** 离屏归零后静默恢复侧栏位置与首项高亮，避免触发平滑滚动或强制布局读取。 */
+export function resetNavSidebar() {
+    const sidebar = dom.sidebar;
+    if (sidebar) {
+        if (sidebar.scrollLeft !== 0) sidebar.scrollLeft = 0;
+        if (sidebar.scrollTop !== 0) sidebar.scrollTop = 0;
+    }
+    const sidebarList = dom.sidebarList;
+    if (!sidebarList) return;
+    const first = cachedSidebarItems[0] ?? /** @type {HTMLElement | null} */ (sidebarList.querySelector('[data-target]'));
+    const active = sidebarList.querySelector('.sidebar-item.active');
+    if (first && active !== first) {
+        active?.classList.remove('active');
+        active?.removeAttribute('aria-current');
+        first.classList.add('active');
+        first.setAttribute('aria-current', 'location');
+    }
 }
 
 function initSidebarNav() {
@@ -327,6 +351,7 @@ function initSidebarNav() {
             const target = targetId ? document.getElementById(targetId) : null;
             if (!target) return;
 
+            dom.navCategories?.classList.remove('nav-initial-entry');
             const firstCategory = /** @type {HTMLElement | null} */ (dom.navCategories?.firstElementChild);
             const baseOffset = firstCategory?.offsetTop ?? 0;
             const top = Math.min(content.scrollHeight - content.clientHeight, Math.max(0, target.offsetTop - baseOffset));
@@ -346,11 +371,13 @@ function initSidebarNav() {
 
         let ticking = false;
         content.addEventListener('scroll', () => {
+            if (state.currentSection !== 'nav' || isScreenTransitioning()) return;
             if (!navAllIconsActivated) activateAllNavIcons();
             if (!ticking) {
                 requestAnimationFrame(() => {
-                    updateSidebarActive();
                     ticking = false;
+                    if (state.currentSection !== 'nav' || isScreenTransitioning()) return;
+                    updateSidebarActive();
                 });
                 ticking = true;
             }
