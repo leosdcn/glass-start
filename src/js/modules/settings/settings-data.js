@@ -107,7 +107,10 @@ export function importBookmarksJSON(file) {
             const fallbackName = t('ui.untitled');
             const validBookmarks = normalizeBookmarks(importedList, item => {
                 const bookmark = normalizeBookmark(item, fallbackName);
-                if (bookmark && !bookmark.overrides) bookmark.overrides = normalizeBookmarkOverrides(item);
+                if (bookmark && !bookmark.overrides) {
+                    bookmark.overrides = normalizeBookmarkOverrides(item);
+                    if (typeof item.name === 'number') bookmark.overrides.name = bookmark.name;
+                }
                 return bookmark;
             });
 

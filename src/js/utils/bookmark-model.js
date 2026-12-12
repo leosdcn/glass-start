@@ -154,8 +154,8 @@ export function normalizeBookmarkOverrides(value) {
  */
 export function normalizeBookmark(item, fallbackName = '', origUrl = '') {
     if (!item || typeof item !== 'object' || Array.isArray(item)) return null;
-    const value = typeof item.name === 'string' || typeof item.name === 'number' ? item.name : '';
-    const name = String(value || fallbackName).trim().slice(0, CONFIG.SECURITY.MAX_NAME_CHARS);
+    const value = typeof item.name === 'string' || typeof item.name === 'number' ? String(item.name) : '';
+    const name = (value || fallbackName).trim().slice(0, CONFIG.SECURITY.MAX_NAME_CHARS);
     const url = normalizeBookmarkUrl(item.url);
     if (!name || !url) return null;
     /** @type {import('../types').BookmarkItem} */
