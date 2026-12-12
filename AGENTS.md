@@ -11,6 +11,7 @@
 - 应用源码位于 `src/`、`bookmarks.json`、`sw.js`，图标同步更新 `public/icons/`；可按需修改文档、工具与测试。
 - 不手工修改 `dist/` 或 `extension/`（由 `npm run build`、`npm run build:extension` 生成）；扩展清单与图标源码位于 `src/extension/`，版本号以 `package.json` 为准。Tailwind v4 主题配置放在 `src/styles/main.css` 的 `@theme` 中，不创建 `tailwind.config.js`。
 - 未经明确授权不执行 `git push`，日常验证不滥用 `--force`。同类问题跨入口复发时，优先回查调用链与状态写入点。
+- 文档按职责单一来源维护——`AGENTS.md`：修改边界、实现约束与验证；`docs/ARCHITECTURE.md`：目录、模块归属、依赖方向与关键机制；`README.md` / `README.en.md`：使用、部署、命令与环境变量；`CONTRIBUTING.md` / `CONTRIBUTING.en.md`：面向人类贡献者的摘要并链接前述文档。行为或命令变化时只更新拥有该内容的文档，其他文档链接过去不复制；修改 README / CONTRIBUTING 时同步中英文版本。`.agents/`、`scratch/`、`test/artifacts/` 为已忽略的本地产物，不作为规范或事实来源。
 
 ## 实现约束
 
@@ -22,7 +23,7 @@
 - HTML/CSS/数据静态规范由 `npm run lint` 兜底（包括按钮 `type`、SVG ARIA 属性、禁止 `-webkit-font-smoothing`、`!important` 限缩、输入框 >= 16px、`:hover` 加 `body:not(.tab-blurred)`、预设图标与简介字数上限）；在 JS 模板字符串或未覆盖路径新增 DOM/样式时同样须遵守。
 - 首屏共享配置只修改 `src/js/config/` 下的对应模块，由构建注入 `src/index.html` 插槽；不要在 HTML 内联壁纸、引擎图标或天气图标副本。
 - Chrome 扩展复用网页源码，通过构建标记 `window.__GLASS_EXTENSION__` 区分行为；扩展脚本必须本地打包，不使用内联脚本或远程 JSONP，不注册网页 Service Worker。新增网络接口时，在 `scripts/content-security-policy.cjs` 核对网页与扩展的 CSP 及扩展主机权限。构建会将扩展策略写入产物清单。
-- 文件按职责归位：`core/` 放页面共用机制，`modules/` 放具体功能及其控件事件，应用初始化和跨业务事件装配放在 `src/js/` 顶层。Node 工具按模块格式使用 `.cjs` / `.mjs`；测试辅助文件放在 `test/support/`，业务测试与回归用例按业务域归入 `test/` 顶层对应套件（不新建按修复/审计批次命名的杂烩测试文件）；历史报告使用 `docs/reports/YYYY-MM-DD-topic.md`。
+- 文件按职责归位：`core/` 放页面共用机制，`modules/` 放具体功能及其控件事件，应用初始化和跨业务事件装配放在 `src/js/` 顶层。Node 工具按模块格式使用 `.cjs` / `.mjs`；测试辅助文件放在 `test/support/`，业务测试与回归用例按业务域归入 `test/` 顶层对应套件（不新建按修复/审计批次命名的杂烩测试文件）；历史报告仅用于版本验收、性能基线或重大验证依据，命名 `docs/reports/YYYY-MM-DD-topic.md`，并在架构文档「目录速查」的历史验证段落登记链接；不为常规审计、单轮修复或开发过程新增报告。
 - 依赖方向以架构文档为准：`core/`、`utils/`、`state/` 不导入业务模块，业务模块不导入顶层装配或测试适配。移动函数后直接更新消费方导入，不保留转发入口；书签规则、图标处理和存储分别在 `utils/bookmark-model.js`、`utils/favicon.js`、`utils/storage.js`，不再堆入 `helpers.js`。
 
 ## 验证
@@ -42,8 +43,8 @@
 | 核心状态机、持久化迁移、Service Worker 升级或构建入口改动 | `npm run lint`。影响范围可以可靠界定时，运行直接相关测试。影响范围广或无法可靠界定时，运行全量 `npm test`。 | — |
 | 版本发布前 | 依次运行 `npm run lint`、`npm test`、`npm run build`、`npm run test:w3c`。浏览器验收使用 Chrome | W3C 错误阻断发布；警告分类评估；服务不可用视为校验未完成，恢复后重试 |
 
-- 局部浏览器回归用 `npm test -- <文件名片段>` 精确筛选；`test:ui` / `test:data` / `test:infra` / `test:lifecycle` 为更大范围的备选入口。纯单元测试直接跑 `node --test test/<对应文件>.test.mjs`。
-- `npm test` 会执行 `tsconfig.json` 和 `tsconfig.sw.json`。改动 `scripts/`、`test/support/` 或类型配置时，运行 `npm run typecheck`，一并覆盖 `tsconfig.scripts.json` 和 `tsconfig.tests.json`。
+- 局部浏览器回归用 `npm test -- <文件名片段>` 精确筛选；`test:ui` / `test:data` / `test:infra` / `test:lifecycle` 为更大范围的备选入口。纯单元测试直接跑 `node --test test/<对应文件>.test.mjs`；`npm run test:unit` 一次运行全部纯单元测试（无需构建或 Chrome），清单在 `test/support/test-selection.mjs` 的 `standaloneTests`，新增无需构建的测试须登记到该清单，否则默认按需构建。
+- `npm test` 会执行 `tsconfig.json` 和 `tsconfig.sw.json`。改动 `scripts/`、`test/support/`、`test/run.mjs`、顶层 `test/*.mjs` 或类型配置时，运行 `npm run typecheck`，一并覆盖 `tsconfig.scripts.json` 和 `tsconfig.tests.json`。
 - 仅在高风险改造、版本发布或用户明确要求时运行全量 `npm test`；同一版本已通过的检查不重复运行，验证失败先定位原因。
 - 不为文档、文案或简单样式调整新增测试。行为修复需要回归保护时，按业务域补充到对应测试文件（以独立 `test()` 隔离、用 `after`/`finally` 清理全局状态并用确定性等待替代固定 `sleep()`），不新建按修复批次命名的杂烩测试文件。
 
