@@ -42,7 +42,7 @@ test('双屏手势与键盘切屏交互套件', async t => {
       && tyOf(init.navTransform) > 599 && init.navAria === 'true' && init.startAria !== 'true' && init.gearInteractive;
     assert.ok(initValid, '初始状态合规');
 
-    await evalJS('window.switchToNav()'); await waitForScreen('nav');
+    await evalJS('dom.scrollDownHint.click()'); await waitForScreen('nav');
     const navState = await evalJS(`(() => {
       const s = document.getElementById('startSection'), n = document.getElementById('navSection');
       return {

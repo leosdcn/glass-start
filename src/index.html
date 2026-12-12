@@ -213,7 +213,7 @@
         <div id="weatherWidget" class="select-none">
             <button id="weatherBtn" type="button" aria-expanded="false" aria-controls="weatherPopover" aria-haspopup="dialog" aria-label="--°·天气，点击查看实时天气与详细预报" class="glass apple-radius px-3 py-1.5 sm:px-3.5 sm:py-2 text-white/80 enabled:hover:text-white border border-white/12 flex items-center gap-1.5 sm:gap-2 text-xs sm:text-sm font-medium glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 fade-in" data-i18n-aria-label="ui.weather.open.current.conditions.and.forecast">
                 <span id="weatherIcon" aria-hidden="true" class="text-sm sm:text-base leading-none select-none flex items-center justify-center"></span>
-                <span id="weatherTemp" class="tabular-nums font-semibold tracking-tight leading-none">--°</span>
+                <span id="weatherTemp" hidden class="tabular-nums font-semibold tracking-tight leading-none">--°</span>
                 <span aria-hidden="true" class="text-white/30 font-light select-none">·</span>
                 <span id="weatherCity" class="text-white/80 max-w-22 sm:max-w-30 truncate text-2xs-plus sm:text-xs tracking-[-0.012em]" data-i18n="ui.weather">天气</span>
             </button>
@@ -287,16 +287,16 @@
             <iframe id="lensUploadFrame" title="Google Lens" hidden srcdoc="&lt;!doctype html&gt;&lt;meta name='referrer' content='no-referrer'&gt;&lt;form method='post' enctype='multipart/form-data' target='_top'&gt;&lt;/form&gt;"></iframe>
 
             <!-- 快捷书签 -->
-            <nav aria-label="快捷书签" class="shrink-0 w-full max-w-2xl lg:max-w-3xl mx-auto glass apple-radius p-3 sm:p-4 fade-in mb-6 md:mb-8 relative entrance-delay-2" data-i18n-aria-label="ui.quick.bookmarks">
+            <nav aria-label="快捷书签" class="quick-links shrink-0 w-full max-w-2xl lg:max-w-3xl mx-auto glass apple-radius p-3 sm:p-4 fade-in mb-6 md:mb-8 relative entrance-delay-2" data-i18n-aria-label="ui.quick.bookmarks">
                 <div id="bookmarks" class="grid grid-cols-4 md:grid-cols-8 gap-2 min-h-43 md:min-h-22"></div>
             </nav>
         </div>
 
         <!-- 向下滚动提示，首次进入导航页后隐藏。 -->
-        <div id="scrollDownHint" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-white/50 text-xs font-medium tracking-[0.25em] pointer-events-none hint-down select-none fade-in entrance-delay-2">
+        <button type="button" id="scrollDownHint" aria-controls="navSection" class="absolute left-1/2 -translate-x-1/2 flex flex-col items-center gap-1.5 text-white/50 text-xs font-medium tracking-[0.25em] min-h-11 px-3 cursor-pointer hint-down select-none fade-in entrance-delay-2">
             <span data-i18n="ui.explore.below">向下探索</span>
             <span class="scroll-hint inline-flex" aria-hidden="true"><svg class="size-5" aria-hidden="true"><use href="#icon-chevron-down"/></svg></span>
-        </div>
+        </button>
 
         <!-- 右下角悬浮编辑设置按钮（置于起始页内，随起始页物理滑屏） -->
         <button id="editBookmarksBtn" type="button" aria-expanded="false" aria-controls="editModal" aria-haspopup="dialog" aria-label="编辑与设置" title="编辑书签与设置" class="p-3 glass-strong apple-radius text-white/70 enabled:hover:text-white enabled:hover:bg-white/20 border border-white/20 shadow-2xl flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-slate-900 fade-in entrance-delay-2" data-i18n-aria-label="ui.edit.and.settings" data-i18n-title="ui.edit.bookmarks.and.settings">

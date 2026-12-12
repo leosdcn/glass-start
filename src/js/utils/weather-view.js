@@ -59,6 +59,7 @@ export function renderWeatherCapsuleView({ weatherIcon, weatherTemp, weatherCity
         if (path) weatherIcon.innerHTML = weatherImageHTML(icon, path, 'size-4 sm:size-4.5');
         else weatherIcon.textContent = icon;
     }
+    if (weatherTemp) weatherTemp.hidden = temperature === '--';
     if (weatherTemp && weatherTemp.textContent !== temperature + '°') weatherTemp.textContent = temperature + '°';
     if (weatherCity) {
         if (weatherCity.textContent !== city) weatherCity.textContent = city;

@@ -193,6 +193,7 @@ export interface DOMCache {
     startSection: HTMLElement | null;
     startContent: HTMLElement | null;
     navSection: HTMLElement | null;
+    scrollDownHint: HTMLButtonElement | null;
     navHint: HTMLButtonElement | null;
     presetWallpaperGrid: HTMLElement | null;
     settingsTransitionGrid: HTMLElement | null;

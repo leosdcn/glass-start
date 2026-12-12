@@ -728,6 +728,7 @@ html[data-screen="nav"] #editBookmarksBtn {
         right: calc(2rem + env(safe-area-inset-right, 0px));
     }
 }
+#weatherTemp[hidden] + span { display: none; }
 #updateReloadBtn,
 #weatherBtn {
     position: relative;
