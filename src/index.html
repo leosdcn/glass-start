@@ -2,6 +2,7 @@
 <html lang="zh-CN" dir="ltr" data-screen="start" data-transition-mode="sheet">
 <head>
     <meta charset="UTF-8">
+    <!-- INJECT_WEB_CSP -->
     <!-- INJECT_APP_HEAD -->
     <!-- INJECT_I18N_HEAD -->
     <script>
@@ -16,7 +17,6 @@
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-title" content="Glass Start">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <!-- INJECT_WEB_CSP -->
     <meta name="referrer" content="strict-origin-when-cross-origin">
     <meta name="description" content="极简纯净的毛玻璃浏览器起始页。" data-i18n-content="ui.a.clean.minimal.glass.browser.start">
     <meta name="keywords" content="起始页, 浏览器导航, 玻璃拟态, 个人主页, Glassmorphism, Startpage" data-i18n-content="ui.start.page.bookmarks.glassmorphism.personal.homepage">
@@ -200,7 +200,7 @@
       })();
     </script>
 
-    <div id="christmasSnow" class="christmas-snow" aria-hidden="true" hidden></div>
+    <div id="christmasSnow" class="christmas-snow" inert hidden></div>
 
     <!-- ========== 第一屏：起始页 ========== -->
     <main id="startSection" aria-label="起始页" data-i18n-aria-label="ui.start.page">

@@ -8,7 +8,7 @@ import { dom } from '../../state/dom.js';
 import { OverlayStack } from '../../core/overlay-stack.js';
 import { forecastLabel, getWeatherIconHTML, renderWeatherCapsuleView, weatherDescription } from '../../utils/weather-view.js';
 import {
-    anySignal, hasWeatherCoordinates, readWeatherLocation, readWeatherCache,
+    anySignal, hasWeatherCoordinates, isWeatherCacheFresh, readWeatherLocation, readWeatherCache,
     matchesForecastLocation, resolveWeatherLocation, fetchWeatherForecast
 } from './weather-service.js';
 
@@ -282,7 +282,7 @@ export function updateWeather(force = false, initial = false) {
     if (paused) return Promise.resolve();
     const locCache = readWeatherLocation();
 
-    if (!force && cache?.timestamp && Date.now() - cache.timestamp < CONFIG.WEATHER.CACHE_TTL
+    if (!force && cache && isWeatherCacheFresh(cache.timestamp, CONFIG.WEATHER.CACHE_TTL)
         && (cache.location?.language || 'zh-CN') === getLocale()
         && (!locCache || matchesForecastLocation(cache.location, locCache))) {
         if (!initial) displayWeather(cache);

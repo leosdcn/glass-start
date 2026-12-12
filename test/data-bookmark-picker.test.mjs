@@ -330,6 +330,23 @@ test("导入、导出与保存保留首条有效书签及其简介语义", async
     }
 });
 
+test('导入数字名称后保存并重载，目录书签也保留原名', async () => {
+    const { server, chrome, evalJS } = await launchSession();
+    try {
+        await evalJS(`(async () => {
+            await openEditModal();
+            const records = [0, 123].map((name, i) => ({ name, url: pageData.bookmarks[i].url }));
+            importBookmarksJSON(new File([JSON.stringify(records)], 'numbers.json'));
+        })()`);
+        await waitFor(evalJS, 'OverlayStack.top()?.id === "confirmModal"');
+        await evalJS('dom.confirmOkBtn.click(); saveEditModal()');
+        assert.deepEqual(await evalJS('loadBookmarks(); pageData.bookmarks.map(bm => bm.name)'), ['0', '123']);
+    } finally {
+        await chrome.close();
+        await server.close();
+    }
+});
+
 test('导出前拦截无效的已有书签并返回编辑页', async () => {
     const { server, chrome, evalJS } = await launchSession();
     try {

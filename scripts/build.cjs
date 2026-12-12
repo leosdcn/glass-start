@@ -292,7 +292,7 @@ function collectInlineScriptHashes(html) {
     /** @type {Set<string>} */
     const hashes = new Set();
     for (const [, attrs, content] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)) {
-        if (/\bsrc\s*=/i.test(attrs) || /\btype\s*=\s*["']?application\/ld\+json["']?/i.test(attrs)) continue;
+        if (/\bsrc\s*=/i.test(attrs)) continue;
         hashes.add(`'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`);
     }
     return [...hashes];
@@ -309,8 +309,7 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
     const htmlStart = Date.now();
     let prodHtmlContent = fs.readFileSync(PATHS.srcIndexHtml, 'utf-8');
     prodHtmlContent = replaceOnce(prodHtmlContent, '/* INJECT_IMAGE_HASHES */ {}', JSON.stringify(hashes));
-    prodHtmlContent = replaceOnce(prodHtmlContent, '<!-- INJECT_WEB_CSP -->',
-        extension ? '' : '<meta http-equiv="Content-Security-Policy" content="__GLASS_WEB_CSP__">');
+    prodHtmlContent = replaceOnce(prodHtmlContent, '<!-- INJECT_WEB_CSP -->', extension ? '' : '__GLASS_WEB_CSP__');
     const i18nBootstrap = esbuild.buildSync({
         stdin: { contents: `import { messages } from './src/js/config/locales/index.js'; import { initializeI18n } from './src/js/core/i18n.js'; initializeI18n(messages);`, resolveDir: ROOT_DIR },
         bundle: true, write: false, format: 'iife', target: 'es2020', minify: true, charset: 'utf8',
@@ -370,7 +369,7 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
                     return match;
                 }
             }
-            const minified = minifyJsCode(content);
+            const minified = minifyJsCode(content).trimEnd();
             return `<script${attrs}>${minified}</script>`;
         });
 
@@ -394,7 +393,9 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
     const scriptHashes = extension ? [] : collectInlineScriptHashes(prodHtmlContent);
     const { webMeta, webHeader, extensionPolicy } = getContentSecurityPolicy(uploads, scriptHashes);
     if (!extension) {
-        prodHtmlContent = replaceOnce(prodHtmlContent, '__GLASS_WEB_CSP__', webMeta);
+        // CSP 必须先于所有脚本。旧版 Worker 只读前 256 字节，压缩后在策略前保留非执行指纹。
+        prodHtmlContent = replaceOnce(prodHtmlContent, '__GLASS_WEB_CSP__',
+            `<!--__GLASS_BUILD_HTML__="${buildVersion}"--><meta http-equiv="Content-Security-Policy" content="${webMeta}">`);
     }
     const htmlDuration = Date.now() - htmlStart;
     const htmlKb = (Buffer.byteLength(prodHtmlContent, 'utf-8') / 1024).toFixed(2);

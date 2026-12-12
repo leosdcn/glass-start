@@ -121,6 +121,25 @@ test('首次定位失败不请求默认城市天气，旧版兜底缓存也不�
     }
 });
 
+test('系统时间回拨后重新定位并刷新预报，离线时仍保留原缓存', async () => {
+    const { app, context } = fixture();
+    const { WEATHER_LOC, WEATHER_CACHE } = app.CONFIG.KEYS;
+    const timestamp = Date.now() + 86400000;
+    const location = { name: '测试地点', lat: 1, lon: 2, timestamp };
+    const previous = JSON.stringify({ location, timestamp, current: { temp: 21 }, daily: [] });
+    context.localStorage.setItem(WEATHER_LOC, JSON.stringify(location));
+    context.localStorage.setItem(WEATHER_CACHE, previous);
+    const requests = [];
+    context.fetch = async url => {
+        requests.push(url);
+        return { ok: false, status: 503 };
+    };
+    await app.updateWeather(false);
+    assert.ok(requests.some(url => url.includes('/forecast?')));
+    assert.ok(requests.some(url => url.includes('ipwho.is')));
+    assert.equal(context.localStorage.getItem(WEATHER_CACHE), previous);
+});
+
 test('强制重新定位失败后沿用成功位置，仍可获取新天气，包括真实定位到上海', async () => {
     for (const source of ['location', 'weather']) {
         const f = fixture(), { app } = f;

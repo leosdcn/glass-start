@@ -82,9 +82,15 @@ test('双屏手势与键盘切屏交互套件', async t => {
       await evalJS('dom.searchInput.focus()');
       await nativeKey(key, keyCode); await waitForScreen('nav');
       const contentFocused = (await focus()) === 'navContent';
-      await nativeKey('ArrowDown', 40);
-      await waitFor(evalJS, 'dom.navContent.scrollTop > 0');
-      await waitFor(evalJS, 'dom.navContent.getAnimations().length === 0');
+      // 浏览器原生滚动不在 getAnimations() 中，等向下滚动结束再反向按键。
+      await evalJS(`window.__navScrollEnded = false;
+        dom.navContent.addEventListener('scrollend', () => { window.__navScrollEnded = true; }, { once: true })`);
+      try {
+        await nativeKey('ArrowDown', 40);
+        await waitFor(evalJS, 'window.__navScrollEnded && dom.navContent.scrollTop > 0');
+      } finally {
+        await evalJS('delete window.__navScrollEnded');
+      }
       const scrollTop = await evalJS('dom.navContent.scrollTop');
       await nativeKey('ArrowUp', 38);
       await waitFor(evalJS, `dom.navContent.scrollTop < ${scrollTop}`);

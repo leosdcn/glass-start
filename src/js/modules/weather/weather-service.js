@@ -89,6 +89,11 @@ export function matchesForecastLocation(a, b) {
         && Math.abs(a.lon - b.lon) <= CONFIG.WEATHER.LOCATION_DRIFT_THRESHOLD;
 }
 
+/** @param {number | undefined} timestamp @param {number} ttl @param {number} [now] */
+export function isWeatherCacheFresh(timestamp, ttl, now = Date.now()) {
+    return typeof timestamp === 'number' && timestamp <= now && now - timestamp < ttl;
+}
+
 /**
  * @param {import('../../types').WeatherLocation | null} locCache
  * @param {boolean} force
@@ -97,7 +102,7 @@ export function matchesForecastLocation(a, b) {
 export async function resolveWeatherLocation(locCache, force, signal) {
     const now = Date.now();
     const LOC_TTL = CONFIG.WEATHER.LOC_TTL;
-    if (!force && locCache && locCache.timestamp && (now - locCache.timestamp < LOC_TTL) && hasWeatherCoordinates(locCache) && (locCache.language || 'zh-CN') === getLocale()) {
+    if (!force && locCache && isWeatherCacheFresh(locCache.timestamp, LOC_TTL, now) && hasWeatherCoordinates(locCache) && (locCache.language || 'zh-CN') === getLocale()) {
         return locCache;
     }
     return executeResolveWeatherLocation(now, signal);

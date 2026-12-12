@@ -169,7 +169,8 @@ test('壁纸解码、迟到结果隔离与原图上传校验', async () => {
     }
   });
   try {
-    await waitFor(evalJS, 'typeof applyWallpaper === "function"');
+    // 等启动恢复完成后再接管 decode，避免恢复任务覆盖测试中的新壁纸。
+    await waitFor(evalJS, '!!getPreparedWallpaperImage(getCommittedWallpaperUrl())');
     const result = await evalJS(`(async () => {
       const descriptor = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, 'decode');
       const pending = new Map();

@@ -34,6 +34,19 @@ test('网页壁纸和书签图标的指纹与实际字节一致，兼容路径�
   }
 });
 
+test('网页 CSP 先于所有脚本，逐段匹配内联脚本的实际内容', () => {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
+  assert.ok(policy && policy.index < html.indexOf('<script'));
+  const sources = policy[1].split(';').map(part => part.trim()).find(part => part.startsWith('script-src '));
+  assert.ok(sources);
+  for (const [, attrs, content] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
+    if (/\bsrc\s*=/i.test(attrs)) continue;
+    const hash = createHash('sha256').update(content).digest('base64');
+    assert.ok(sources.includes(`'sha256-${hash}'`), `缺少内联脚本哈希 ${hash}`);
+  }
+});
+
 test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
   if (!existsSync(DIST)) {
     throw new Error('dist/ 目录不存在 —— 请先执行 npm run build');
