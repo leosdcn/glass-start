@@ -457,6 +457,30 @@ test('新图片提交作废旧网址探测，打开设置作废尚未完成的�
       await new Promise(resolve => requestAnimationFrame(resolve));
     })()`);
     assert.equal(await evalJS('imageFormSubmissions'), 1);
+
+    // 编码完成时搜索已被编辑，等待上传流程释放对象 URL 后再确认没有提交。
+    await evalJS(`(() => {
+      const encode = HTMLCanvasElement.prototype.toBlob;
+      HTMLCanvasElement.prototype.toBlob = function(callback, ...args) {
+        encode.call(this, blob => { window.finishSearchEncode = () => callback(blob); }, ...args);
+      };
+      const revoke = URL.revokeObjectURL;
+      URL.revokeObjectURL = url => {
+        revoke.call(URL, url);
+        if (url === window.searchObjectUrl) window.searchReleased = true;
+      };
+      const create = URL.createObjectURL;
+      URL.createObjectURL = file => (window.searchObjectUrl = create.call(URL, file));
+      pasteSearchImage();
+    })()`);
+    await waitFor(evalJS, '!!window.finishSearchDecode');
+    await evalJS('window.finishSearchDecode()');
+    await waitFor(evalJS, '!!window.finishSearchEncode');
+    await evalJS(`dom.searchInput.value = 'next';
+      dom.searchInput.dispatchEvent(new Event('input', { bubbles: true }));
+      window.finishSearchEncode()`);
+    await waitFor(evalJS, '!!window.searchReleased');
+    assert.equal(await evalJS('imageFormSubmissions'), 1);
   } finally {
     await chrome.close();
     await server.close();
