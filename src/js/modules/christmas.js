@@ -56,7 +56,11 @@ function updateGreeting(greeting, isGreetingDay, dateKey) {
     }
 
     const now = performance.now();
+    if (greetingEndsAt !== null && now >= greetingEndsAt) {
+        hideGreeting(greeting);
+    }
     if (greetingDateKey !== dateKey) {
+        if (typeof document !== 'undefined' && document.documentElement.dataset.screen !== 'start') return;
         greetingDateKey = dateKey;
         const duration = GREETING_DURATION_MS;
         greetingEndsAt = now + duration;
@@ -67,11 +71,6 @@ function updateGreeting(greeting, isGreetingDay, dateKey) {
             greeting.hidden = true;
             greetingTimer = null;
         }, duration);
-        return;
-    }
-
-    if (greetingEndsAt !== null && now >= greetingEndsAt) {
-        hideGreeting(greeting);
     }
 }
 
@@ -86,19 +85,15 @@ export function updateChristmas(date) {
     if (christmasSnow) {
         if (showSnow && !christmasSnow.childElementCount) {
             const flakes = document.createDocumentFragment();
-            for (const [x, y, size, drift, duration, desktopPhase] of CHRISTMAS_FLAKES) {
+            for (const [x, y, size, drift, duration] of CHRISTMAS_FLAKES) {
                 const flake = document.createElement('span');
                 flake.className = 'christmas-flake';
                 flake.dataset.size = String(size);
                 flake.style.setProperty('--flake-x', `${x}%`);
-                flake.style.setProperty('--flake-y', `${y}%`);
                 flake.style.setProperty('--flake-size', `${size}px`);
                 flake.style.setProperty('--flake-drift', `${drift}px`);
                 flake.style.setProperty('--flake-duration', `${duration}s`);
                 flake.style.setProperty('--flake-delay', `${-duration * y / 100}s`);
-                if (desktopPhase !== undefined) {
-                    flake.style.setProperty('--flake-desktop-delay', `${-duration * desktopPhase / 100}s`);
-                }
                 flakes.append(flake);
             }
             christmasSnow.append(flakes);
