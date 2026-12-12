@@ -68,7 +68,7 @@ function shareImageResponse(event, loadResponse) {
 const CORE_ASSETS = [DOCUMENT_ASSET, APP_ASSET];
 const DEFAULT_WALLPAPER = './wallpapers/bg1.avif';
 const DEFAULT_WALLPAPER_URL = new URL(DEFAULT_WALLPAPER, SCOPE_URL).href;
-const IMAGE_BUILD = /^image-builds\/[0-9a-f]{24}\/(?:icons\/[\w.-]+\.png|wallpapers\/[\w.-]+\.avif)$/;
+const IMAGE_BUILD = /^image-builds\/[0-9a-f]{24}\/(icons\/[\w.-]+\.png|wallpapers\/[\w.-]+\.avif)$/;
 
 /** @param {URL} url */
 function scopedPath(url) {
@@ -319,18 +319,29 @@ function recoveryResponse() {
 /** @param {Request} request */
 async function previousImageResponse(request) {
     const keys = await caches.keys();
-    const previousImages = keys.filter(key => isScopedCache(key, IMAGE_PREFIX) && key !== IMG_CACHE && key !== CONTENT_IMAGES)
+    const original = IMAGE_BUILD.exec(scopedPath(new URL(request.url)) ?? '')?.[1];
+    const pools = keys.filter(key => isScopedCache(key, IMAGE_PREFIX) && key !== IMG_CACHE && key !== CONTENT_IMAGES)
         .sort((a, b) => cacheBuildTime(b) - cacheBuildTime(a));
-    for (const key of previousImages) {
-        const cached = await caches.match(request, { cacheName: key });
-        if (cached && isImageResponse(cached)) return cached;
-    }
+    if (original) pools.unshift(CONTENT_IMAGES);
     if (request.url === DEFAULT_WALLPAPER_URL) {
-        const previousCore = keys.filter(key => isScopedCache(key, CORE_PREFIX) && key !== CORE_STORAGE)
-            .sort((a, b) => cacheBuildTime(b) - cacheBuildTime(a));
-        for (const key of previousCore) {
-            const cached = await caches.match(request, { cacheName: key });
+        pools.push(...keys.filter(key => isScopedCache(key, CORE_PREFIX) && key !== CORE_STORAGE)
+            .sort((a, b) => cacheBuildTime(b) - cacheBuildTime(a)));
+    }
+    for (const key of pools) {
+        const cache = await caches.open(key);
+        if (key !== CONTENT_IMAGES) {
+            const cached = await cache.match(original ? new URL(original, SCOPE_URL).href : request);
             if (cached && isImageResponse(cached)) return cached;
+        }
+        // 旧指纹只用于本次响应，不能写到新指纹下，否则联网后仍会命中旧图。
+        if (original && (key === CONTENT_IMAGES || key.startsWith(CORE_PREFIX))) {
+            const entries = await cache.keys();
+            for (let i = entries.length - 1; i >= 0; i--) {
+                const entry = entries[i];
+                if (IMAGE_BUILD.exec(scopedPath(new URL(entry.url)) ?? '')?.[1] !== original) continue;
+                const cached = await cache.match(entry);
+                if (cached && isImageResponse(cached)) return cached;
+            }
         }
     }
     return null;
