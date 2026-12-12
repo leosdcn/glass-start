@@ -138,7 +138,8 @@ await t.test('冷启动暗色画布、三引擎联想与设置离线持久化', 
     assert.equal(await evalJS('window.__GLASS_TEST__'), undefined);
     assert.equal(await evalJS('navigator.serviceWorker.controller'), null);
     await waitFor(evalJS, 'document.querySelector("#bgLayer").style.backgroundImage.includes("wallpapers/")');
-    await waitFor(async () => nextWallpaperRequested, '扩展启动时预取下一张本地预设');
+    await waitFor(evalJS, `!!document.querySelector('#navCategories img[fetchpriority="low"]')`);
+    assert.equal(nextWallpaperRequested, false, '壁纸恢复并开始空闲预取导航图标后仍只加载当前壁纸');
     stopWatchingWallpaper();
     await waitFor(evalJS, `(() => {
         const icons = [...document.querySelectorAll('#bookmarks img')];

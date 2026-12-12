@@ -288,7 +288,7 @@ export async function switchBg() {
  * 预加载下一张预设壁纸，减少切换时等待。
  * @returns {void}
  */
-export function preloadNextBg() {
+function preloadNextBg() {
     if (state.customWallpaper) return;
     if (typeof navigator !== 'undefined' && (navigator.connection?.saveData || navigator.connection?.effectiveType === '2g')) {
         return;
