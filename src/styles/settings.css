@@ -308,6 +308,11 @@
     outline: 2px solid rgba(255, 255, 255, 0.85);
     outline-offset: -2px;
 }
+.preset-bg-card.active .preset-bg-title {
+    inset-inline: 2px;
+    bottom: 2px;
+    border-radius: 0 0 calc(var(--radius-control) - 2px) calc(var(--radius-control) - 2px);
+}
 .preset-bg-card.active .preset-bg-check { opacity: 1; }
 .preset-bg-card:enabled:active .preset-bg-image {
     border-color: rgba(255, 255, 255, 0.85);
@@ -430,7 +435,7 @@ body.drag-settling .drag-handle {
 /* 拖拽期间及放置冻结期内：强制把手颜色回到静止态，防止 hover 残留 */
 body.bookmark-dragging .drag-handle,
 body.drag-settling .drag-handle {
-    color: rgba(255, 255, 255, 0.3);
+    color: rgba(255, 255, 255, 0.45);
 }
 /* 拖拽目标行通过上下边缘高亮指示插入位置。 */
 /* 插入目标上方：顶部边缘亮起（白色玻璃风格） */
@@ -495,7 +500,7 @@ body.drag-settling .drag-handle {
 .confirm-neutral .confirm-dialog-btn-ok {
     background: rgba(255, 255, 255, 0.16);
     border: 1px solid rgba(255, 255, 255, 0.24);
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.20);
     color: #ffffff;
     font-weight: 500;
 }
@@ -504,9 +509,9 @@ body.drag-settling .drag-handle {
 }
 @media (hover: hover) and (pointer: fine) {
     body:not(.tab-blurred) .confirm-neutral .confirm-dialog-btn-ok:hover:not(:disabled) {
-        background: rgba(255, 255, 255, 0.25);
-        border-color: rgba(255, 255, 255, 0.36);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        background: rgba(255, 255, 255, 0.24);
+        border-color: rgba(255, 255, 255, 0.34);
+        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.26);
     }
 }
 .confirm-dialog-btn-ok {
@@ -591,4 +596,11 @@ body.drag-settling .drag-handle {
 .json-dropzone.drag-over {
     background: var(--tint-12);
     border-color: rgba(255, 255, 255, 0.45);
+}
+
+:is(#editList, #pickerContent, #creditsList, #shortcutModalList) {
+    --list-bottom-fade: 1.5rem;
+    padding-bottom: var(--list-bottom-fade);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--list-bottom-fade)), transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, #000 calc(100% - var(--list-bottom-fade)), transparent 100%);
 }

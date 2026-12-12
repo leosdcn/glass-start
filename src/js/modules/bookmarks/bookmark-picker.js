@@ -56,7 +56,7 @@ function renderPickerCategories() {
             <div class="flex items-center gap-1.5 mb-1.5 pb-1 border-b border-white/5">
                 <span class="size-4 shrink-0 flex items-center justify-center">${getCategoryIconHTML(cat.icon, 'size-3.5')}</span>
                 <h4 class="text-xs font-medium text-white/70">${escapeHtml(cat.name)}</h4>
-                <span class="ml-auto text-2xs text-white/20">${cat.bookmarks.length}</span>
+                <span class="ml-auto text-2xs text-white/45 tabular-nums">${cat.bookmarks.length}</span>
             </div>
             <div class="grid grid-cols-2 sm:grid-cols-3 gap-1">
                 ${sortedBookmarks.map(bm => {
@@ -65,12 +65,12 @@ function renderPickerCategories() {
                     const exists = urls.has(key);
                     const faviconHtml = getFaviconHTML(bm, 'sm');
                     return `
-                        <button type="button" class="w-full flex items-center gap-2 px-2 py-1.5 apple-radius picker-item text-left select-none ${exists ? 'opacity-40 cursor-not-allowed' : 'cursor-pointer'}" ${exists ? 'disabled aria-disabled="true"' : ''} aria-label="${exists ? escapeHtml(t('bookmark.existsLabel', { name: bm.name })) : escapeHtml(t('bookmark.addLabel', { name: bm.name }))}" data-url="${escapeHtml(bm.url)}">
+                        <button type="button" class="w-full flex items-center gap-2 px-2 py-1.5 rounded-control picker-item text-left select-none ${exists ? 'opacity-55 cursor-not-allowed' : 'cursor-pointer'}" ${exists ? 'disabled aria-disabled="true"' : ''} aria-label="${exists ? escapeHtml(t('bookmark.existsLabel', { name: bm.name })) : escapeHtml(t('bookmark.addLabel', { name: bm.name }))}" data-url="${escapeHtml(bm.url)}">
                             ${faviconHtml}
-                            <span class="text-xs text-white/70 truncate flex-1 min-w-0">${escapeHtml(bm.name)}</span>
+                            <span class="text-xs text-white/85 truncate flex-1 min-w-0">${escapeHtml(bm.name)}</span>
                             ${exists
-                                ? `<span class="text-2xs text-white/20 shrink-0">${escapeHtml(t('ui.already.added'))}</span>`
-                                : '<span class="text-white/40 shrink-0 text-sm">+</span>'
+                                ? `<span class="text-2xs text-white/70 shrink-0">${escapeHtml(t('ui.already.added'))}</span>`
+                                : '<span class="text-white/50 shrink-0 text-sm">+</span>'
                             }
                         </button>
                     `;
@@ -97,7 +97,7 @@ function updatePickerAvailability(urls = getExistingUrls()) {
         const exists = urls.has(key);
         if (button.disabled === exists) continue;
         button.disabled = exists;
-        button.classList.toggle('opacity-40', exists);
+        button.classList.toggle('opacity-55', exists);
         button.classList.toggle('cursor-not-allowed', exists);
         button.classList.toggle('cursor-pointer', !exists);
         if (exists) button.setAttribute('aria-disabled', 'true');
@@ -106,7 +106,7 @@ function updatePickerAvailability(urls = getExistingUrls()) {
         const status = button.lastElementChild;
         if (status) {
             status.textContent = exists ? t('ui.already.added') : '+';
-            status.className = exists ? 'text-2xs text-white/20 shrink-0' : 'text-white/40 shrink-0 text-sm';
+            status.className = exists ? 'text-2xs text-white/70 shrink-0' : 'text-white/50 shrink-0 text-sm';
         }
     }
 }
