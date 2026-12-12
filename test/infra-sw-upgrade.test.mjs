@@ -9,6 +9,15 @@ import { addNewDocumentScript, createEvaluator, waitFor } from './support/helper
 test('Service Worker 升级、缓存校验与断网重载集成套件', async t => {
 const source = readFileSync(join(DIST_DIR, 'sw.js'), 'utf8');
 const builtVersion = readFileSync(join(DIST_DIR, 'index.html'), 'utf8').match(/__GLASS_BUILD_HTML__="([^"]+)"/)[1];
+const wallpaperPath = source.match(/image-builds[/][0-9a-f]{24}[/]wallpapers[/]bg1[.]avif/)[0];
+const iconPath = 'image-builds/' + 'a'.repeat(24) + '/icons/example.png';
+const changedPath = iconPath.replace('a'.repeat(24), 'b'.repeat(24));
+const imageRequests = [];
+const fingerprinted = (req, res) => {
+  imageRequests.push(req.url);
+  res.writeHead(200, {'Content-Type':req.url.endsWith('.png') ? 'image/png' : 'image/avif', 'Cache-Control':'no-store'});
+  res.end(req.url);
+};
 let version = 101, failApp = false, failWallpaper = false, mismatch = false, offline = false;
 let invalidIcon = true, manifestType = 'text/html', manifestBody = '<html>fallback</html>';
 let wallpaperBodies = 0, wallpaperValidations = 0;
@@ -32,6 +41,8 @@ const route = (kind) => (req, res) => {
   let body;
   if (kind === 'worker') body = source.replaceAll(builtVersion, stamp)
     + "\nself.addEventListener('message', e => e.waitUntil(clients.matchAll({type:'window'}).then(list => e.ports[0].postMessage(list.length))));";
+  // A 模拟固定路径部署，B 运行当前指纹构建，验证两种策略在不同 scope 下共存。
+  if (kind === 'worker' && req.url.startsWith('/app/')) body = body.replace(wallpaperPath, 'wallpapers/bg1.avif');
   if (kind === 'worker' && routeVersion === 106) body = `
     self.addEventListener('activate', () => {
       const readCacheNames = CacheStorage.prototype.keys;
@@ -92,6 +103,9 @@ try {
   '/b/': route('html'), '/b/index.html': route('html'),
   ...Object.fromEntries([105, 106, 108].map(id => ['/b/app-builds/app-core-v' + id + '.js', route('app')])),
   '/b/sw.js': route('worker'), '/b/wallpapers/bg1.avif': route('image'),
+  ['/b/' + wallpaperPath]: fingerprinted,
+  ['/b/' + iconPath]: fingerprinted,
+  ['/b/' + changedPath]: fingerprinted,
   '/b/activation-gate': (_req, res) => {
     releaseActivation = () => { releaseActivation = undefined; res.end(); };
     activationPaused.resolve(undefined);
@@ -220,6 +234,9 @@ const update = async () => evalJS(`(async () => {
   await waitFor(evalJS, 'window.reg?.active?.state === "activated" && window.appVersion === 105');
   await send('Page.reload');
   await waitFor(evalJS, '!!navigator.serviceWorker.controller && !!window.reg');
+  const fetchImage = path => evalJS(`fetch('./${path}').then(r => r.text())`);
+  assert.equal(await fetchImage(iconPath), '/b/' + iconPath);
+  assert.deepEqual(imageRequests, ['/b/' + wallpaperPath, '/b/' + iconPath]);
   secondVersion = 106;
   await update();
   await waitFor(evalJS,'!!reg.waiting');
@@ -240,7 +257,12 @@ const update = async () => evalJS(`(async () => {
   await evalJS(`window.nextWorker = reg.waiting; nextWorker.postMessage({type:'ACTIVATE_UPDATE'})`);
   await waitFor(evalJS, 'nextWorker.state === "activated" && navigator.serviceWorker.controller === nextWorker');
   assert.equal(await evalJS(`caches.has('glass-scope-%2Fb%2F-app-core-v105')`), false, '已退役的构建仍可回收');
+  assert.equal(await fetchImage(wallpaperPath), '/b/' + wallpaperPath);
+  assert.equal(await fetchImage(iconPath), '/b/' + iconPath);
+  assert.deepEqual(imageRequests, ['/b/' + wallpaperPath, '/b/' + iconPath], '跨两次升级后相同图片无需请求网络');
   offline = false;
+  assert.equal(await fetchImage(changedPath), '/b/' + changedPath);
+  assert.deepEqual(imageRequests, ['/b/' + wallpaperPath, '/b/' + iconPath, '/b/' + changedPath]);
   await send('Page.navigate',{url:origin+'/app/'});
   await waitFor(evalJS,'window.appVersion === 104 && !!navigator.serviceWorker.controller');
   console.log('✅ 激活期间安装下一版，等待构建仍能在断网后接管，退役池按 scope 回收');

@@ -259,7 +259,7 @@ try {
             fetchSuggestions('wikipedia','rename-check');
             const node = dom.suggestionMenu.querySelector('.suggestion-item');
             return {updated:node.textContent.includes('新名称') && node.textContent.includes('新简介')
-                && node.querySelector('img').getAttribute('src') === './icons/youtube.com.png',
+                && node.querySelector('img').getAttribute('src') === window.__imageAssetUrl('./icons/youtube.com.png'),
                 replaced:node !== originalNode};
         } finally {
             hideSuggestions();

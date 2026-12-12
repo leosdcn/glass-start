@@ -106,6 +106,8 @@ npm run build:extension
 
 `public/_headers` 的响应头规则需要托管平台支持；GitHub Pages 不应用该文件，页面仍使用 HTML meta CSP。meta CSP 与 HTTP CSP 响应头共同生效，响应头不能放宽 meta 中的限制；仅支持响应头的 `frame-ancestors`、缓存及其他安全头也不会由 meta 替代。部署后应核对实际 HTTP 响应，不能仅凭产物中存在 `_headers` 判断规则生效。
 
+网页构建会在 `image-builds/` 中生成带内容指纹的预设壁纸、缩略图和书签 PNG。部署时请上传完整的 `dist/`。支持自定义响应头的平台可对 `/image-builds/*` 设置 `Cache-Control: public, max-age=31536000, immutable`。部署到子目录时，相应调整规则前缀。原始 `icons/` 和 `wallpapers/` 路径供旧页面使用，仍应重新验证。Service Worker 可以在同一部署目录内跨版本复用指纹相同的图片。
+
 ### 本地预览与离线使用
 安装锁定的开发依赖后启动本地预览：
 ```bash

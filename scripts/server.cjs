@@ -221,6 +221,7 @@ async function handleStaticRequest(req, res) {
             const isIcon = rel.startsWith('icons' + path.sep) || rel.startsWith('icons/')
                 || rel === 'apple-touch-icon.png' || rel === 'favicon.ico';
             const isBuildScript = rel.startsWith('app-builds' + path.sep) && path.extname(rel) === '.js';
+            const isBuildImage = !isFallback && rel.startsWith('image-builds' + path.sep);
             const isRevalidatedAsset = !isFallback && (isWallpaper || isIcon);
 
             const ext = path.extname(targetPath).toLowerCase();
@@ -236,7 +237,7 @@ async function handleStaticRequest(req, res) {
             // 🛡️ 本地开发服务防滞后与 Service Worker 强管辖响应头
             res.setHeader('Service-Worker-Allowed', '/');
 
-            if (isBuildScript) {
+            if (isBuildScript || isBuildImage) {
                 res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
             } else if (isRevalidatedAsset) {
                 res.setHeader('Cache-Control', 'public, max-age=0, must-revalidate');
@@ -252,10 +253,10 @@ async function handleStaticRequest(req, res) {
                 res.setHeader('Access-Control-Allow-Origin', '*');
             }
 
-            let body;
-            if (isRevalidatedAsset) {
-                // 校验的是同一文件描述符读取的字节，时间戳精度和重新复制不会改变判断。
-                body = await file.readFile().finally(() => file.close());
+            // 图片沿用同一描述符读完即关闭，快速导航中止响应也不会遗留文件句柄。
+            const body = isRevalidatedAsset || isBuildImage
+                ? await file.readFile().finally(() => file.close()) : null;
+            if (isRevalidatedAsset && body) {
                 const tag = '"' + createHash('sha256').update(body).digest('base64url') + '"';
                 res.setHeader('ETag', 'W/' + tag);
                 const tags = req.headers['if-none-match']?.split(',') ?? [];

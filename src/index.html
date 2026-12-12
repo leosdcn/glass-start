@@ -72,6 +72,12 @@
       (function() {
         // 壁纸清单、原图来源与 AVIF 重建说明见 config/backgrounds.js。
         /* INJECT_BACKGROUNDS */
+        const hashes = /* INJECT_IMAGE_HASHES */ {};
+        window.__imageAssetUrl = url => {
+          if (!url.startsWith('./')) return url;
+          const hash = hashes[url];
+          return hash ? './image-builds/' + hash + '/' + url.slice(2) : url;
+        };
         let savedMask = null;
         try { savedMask = JSON.parse(localStorage.getItem(WALLPAPER_KEYS.MASK_OPACITY)); } catch(e) {}
         window.__PRE_BG_EFFECTS__ = { op: normalizeMaskOpacity(savedMask) };
@@ -131,7 +137,7 @@
             newLink.id = 'preloadWallpaper';
             newLink.rel = 'preload';
             newLink.as = 'image';
-            newLink.href = preloadUrl;
+            newLink.href = window.__imageAssetUrl(preloadUrl);
             newLink.setAttribute('fetchpriority', 'high');
             if (preloadUrl.includes('.avif')) {
               newLink.setAttribute('type', 'image/avif');
@@ -177,7 +183,7 @@
     <script>
       (function() {
         const bg = document.getElementById('bgLayer');
-        const url = window.__PRELOADED_BG__ ?? './wallpapers/bg1.avif';
+        const url = window.__imageAssetUrl(window.__PRELOADED_BG__ ?? './wallpapers/bg1.avif');
         if (bg) {
           window.__applyCachedWallpaperTheme__?.(bg);
           if (url) {

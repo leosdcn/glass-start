@@ -126,6 +126,7 @@ await test("主题配置、图标回退与缓存驱逐", async () => {
           assert.equal(actual.head.bright, expected.themes[index].isLight);
           assert.equal(actual.head.color, expected.themes[index].isLight ? 'rgb(255, 255, 255)' : 'rgb(11, 15, 25)');
           assert.equal(actual.head.legacyBgReads, warm ? 0 : 1);
+          assert.equal(await evalJS(`document.getElementById('preloadWallpaper').href === new URL(window.__imageAssetUrl(backgrounds[${index}]), location.href).href`), true);
           assert.equal(actual.head.engine, 'Wikipedia');
           assert.deepEqual(await evalJS(`({
             engine:state.engine, savedReads:startupReads.engine, iconWrites:startupReads.iconWrites,

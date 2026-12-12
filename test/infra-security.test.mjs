@@ -1,7 +1,8 @@
 /** 验证构建产物、响应头、离线缓存及防嵌套逻辑。 */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
-import { readFileSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
+import { readFileSync, readdirSync, existsSync, mkdtempSync, mkdirSync, writeFileSync, symlinkSync, rmSync } from 'node:fs';
 import { join, dirname } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
@@ -15,6 +16,23 @@ import { DIST_DIR as DIST, startPreviewServer, startServer } from './support/ser
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
+
+function imagePath(file) {
+  const hash = createHash('sha256').update(readFileSync(join(DIST, file))).digest('hex').slice(0, 24);
+  return `image-builds/${hash}/${file}`;
+}
+
+test('网页壁纸和书签图标的指纹与实际字节一致，兼容路径保留', () => {
+  const html = readFileSync(join(DIST, 'index.html'), 'utf8');
+  for (const folder of ['wallpapers', 'icons']) {
+    for (const name of readdirSync(join(DIST, folder)).filter(name => /[.](png|avif)$/.test(name))) {
+      const file = folder + '/' + name;
+      const versioned = imagePath(file);
+      assert.deepEqual(readFileSync(join(DIST, versioned)), readFileSync(join(ROOT, 'public', file)));
+      assert.ok(html.includes(versioned.split('/')[1]), file);
+    }
+  }
+});
 
 test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
   if (!existsSync(DIST)) {
@@ -61,6 +79,7 @@ test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
   assert.ok(existsSync(headersPath), '缺少 dist/_headers');
   const headersContent = readFileSync(headersPath, 'utf-8');
   const rules = parseHeadersFile(headersContent);
+  assert.equal(rules['/image-builds/*']['cache-control'], 'public, max-age=31536000, immutable');
   const indexCc = rules['/index.html']?.['cache-control'] || '';
   const rootCc = rules['/']?.['cache-control'] || '';
   const swCc = rules['/sw.js']?.['cache-control'] || '';
@@ -108,6 +127,17 @@ test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
   assert.ok(buildPathsHasSrcIndexHtml);
   assert.ok(subscriptions.every(({ recursive }) => recursive === false));
   assert.deepEqual(subscriptions.map(({ path }) => path).sort(), expectedDirectories.sort());
+});
+
+test('本地预览对指纹图片返回长期缓存策略和原始字节', { timeout: 20000 }, async t => {
+  const server = await startPreviewServer();
+  t.after(() => server.close());
+  const origin = 'http://127.0.0.1:' + server.port;
+  for (const file of ['wallpapers/bg1.avif', 'icons/github.com.png']) {
+    const image = await fetch(origin + '/' + imagePath(file), { signal: t.signal });
+    assert.equal(image.headers.get('cache-control'), 'public, max-age=31536000, immutable');
+    assert.deepEqual(Buffer.from(await image.arrayBuffer()), readFileSync(join(DIST, file)));
+  }
 });
 
 test('跨来源导航到旧预览清理路径时保留本地数据', { timeout: 20000 }, async t => {
@@ -309,7 +339,7 @@ test('Service Worker 安装过程只请求同源核心资源', async () => {
     [`${origin}/`, 'no-cache'],
     [appUrl, 'default'],
     [appUrl, 'reload'],
-    [`${origin}/wallpapers/bg1.avif`, 'no-cache']
+    [`${origin}/${imagePath('wallpapers/bg1.avif')}`, 'default']
   ]);
 });
 
