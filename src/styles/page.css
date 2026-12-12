@@ -190,11 +190,15 @@ html.is-chrome :is(#startSection, #navSection) {
 }
 /* 移动中的卡片在切屏期间暂停过渡，避免经过光标时启动背景与高光动画。
    切屏完成后恢复原有指针反馈。 */
-body.is-screen-transitioning :is(.bookmark-surface, .nav-bookmark, .icon-box),
-body.is-screen-transitioning :is(.bookmark-surface, .nav-bookmark)::before,
-body.is-screen-transitioning .nav-bookmark::after,
-body:not(.tab-blurred).is-screen-transitioning .nav-bookmark:hover::after {
+body.is-screen-transitioning :is(.bookmark-surface, .nav-bookmark, .icon-box) {
     transition: none;
+}
+@media (hover: hover) and (pointer: fine) {
+    body.is-screen-transitioning :is(.bookmark-surface, .nav-bookmark)::before,
+    body.is-screen-transitioning .nav-bookmark::after,
+    body:not(.tab-blurred).is-screen-transitioning .nav-bookmark:hover::after {
+        transition: none;
+    }
 }
 
 /* ==========================================================================
@@ -845,11 +849,11 @@ html.is-chrome .nav-initial-entry .nav-bookmark {
     content-visibility: auto;
     contain-intrinsic-block-size: 1.5rem;
 }
-html.is-chrome .nav-initial-entry .nav-bookmark:has(.bookmark-description) {
+html.is-chrome .nav-initial-entry .nav-bookmark.nav-bookmark-with-desc {
     contain-intrinsic-block-size: 2rem;
 }
 @media (min-width: 768px) {
-    html.is-chrome .nav-initial-entry .nav-bookmark:has(.bookmark-description) {
+    html.is-chrome .nav-initial-entry .nav-bookmark.nav-bookmark-with-desc {
         contain-intrinsic-block-size: 2.15625rem;
     }
 }

@@ -16,7 +16,7 @@ import { hideSuggestions } from './modules/search/search-suggestions.js';
 import { restoreWallpaper } from './modules/wallpaper/wallpaper-store.js';
 import { initWeather } from './modules/weather/weather.js';
 import { loadBookmarks } from './modules/bookmarks/bookmarks.js';
-import { renderNavCategories, preloadVisibleNavIcons, updateSidebarActive, activateVisibleNavIcons, scheduleOffscreenNavIcons, cancelCategoryPulse } from './modules/bookmarks/bookmarks-nav.js';
+import { renderNavCategories, preloadVisibleNavIcons, updateSidebarActive, activateVisibleNavIcons, scheduleOffscreenNavIcons, cancelCategoryPulse, resetNavSidebar } from './modules/bookmarks/bookmarks-nav.js';
 import { handleEditIconError } from './modules/bookmarks/bookmark-editor.js';
 import { reconcileScreenState, isScreenTransitioning, initTransitionSwitcher, setScreenNavHandlers, afterScreenTransition } from './core/screen-state.js';
 import { initScreenGestures } from './core/screen-input.js';
@@ -103,6 +103,7 @@ export function init() {
                 if (!document.hidden) updateChristmas(new Date());
             });
         },
+        onResetNav: resetNavSidebar,
         onBeforeNavTransition: () => {
             closeDropdown();
             hideSuggestions();

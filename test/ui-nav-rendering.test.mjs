@@ -46,7 +46,7 @@ test("图标空闲准备与延迟加载", async () => {
                 assert.deepEqual(await evalJS(`(() => {
                     switchToNav();
                     const pending = index => dom.navCategories.querySelector('.category-block:nth-child(' + index + ') img[data-nav-src]');
-                    return [isScreenTransitioning(), [3, 4, 5].every(index => !pending(index)), !!pending(6)];
+                    return [isScreenTransitioning(), [1, 2].every(index => !pending(index)), [3, 4, 5, 6].every(index => !!pending(index))];
                 })()`), [true, true, true]);
                 await waitFor(evalJS, '!isScreenTransitioning()');
                 await evalJS('switchToStart()');
@@ -60,7 +60,7 @@ test("图标空闲准备与延迟加载", async () => {
             ...dom.navCategories.querySelectorAll('.category-header img')];
         return icons.length > 0 && icons.every(img => !img.hasAttribute('loading'));
     })()`), true);
-        console.log('✅ 窄屏与宽屏分别预取前 2 和 5 类，切入时补加载前 5 类');
+        console.log('✅ 窄屏与宽屏分别预取前 2 和 5 类，切入时按视口激活可见分类');
 
         assert.deepEqual(await evalJS(`(() => {
         const parent = dom.navCategories.querySelector('.category-block');
@@ -214,17 +214,31 @@ test("图标空闲准备与延迟加载", async () => {
         const pending = await evalJS(deferredIcons);
         assert.ok(pending > 0);
         assert.deepEqual(await evalJS(`(() => {
+            dom.navContent.style.scrollBehavior = 'auto';
+            dom.navContent.scrollTop = 400;
+            dom.sidebarList.firstElementChild.classList.remove('active');
+            dom.sidebarList.firstElementChild.removeAttribute('aria-current');
+            dom.sidebarList.children[3].classList.add('active');
+            dom.sidebarList.children[3].setAttribute('aria-current', 'location');
             switchToStart();
             __queuedIdle.shift()({didTimeout:false,timeRemaining:()=>50});
             return [isScreenTransitioning(), ${deferredIcons}];
         })()`), [true, pending]);
         await waitFor(evalJS, '!isScreenTransitioning()');
+        assert.deepEqual(await evalJS(`[
+            dom.navContent.scrollTop,
+            dom.sidebar.scrollLeft,
+            dom.sidebar.scrollTop,
+            dom.sidebarList.querySelector('.active')?.id,
+            dom.sidebarList.querySelector('[aria-current="location"]')?.id,
+            ${deferredIcons}
+        ]`), [0, 0, 0, 'cat-tab-0', 'cat-tab-0', pending]);
         await evalJS('switchToNav()');
         await waitFor(evalJS, '!isScreenTransitioning() && __queuedIdle.length === 1');
         await evalJS('__queuedIdle.shift()({didTimeout:false,timeRemaining:()=>50})');
         assert.equal(await evalJS(deferredIcons), 0);
         assert.equal(await evalJS(`getComputedStyle(dom.navCategories.querySelector('.nav-bookmark')).contentVisibility`), 'visible');
-        console.log('✅ 退场期间保留离屏图标的延迟状态，下次切入后正常加载');
+        console.log('✅ 退场期间保留离屏图标的延迟状态，归零不触发离屏加载并重置侧栏，下次切入正常加载');
     } finally {
         await chrome.close();
         await server.close();
