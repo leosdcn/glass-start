@@ -12,7 +12,7 @@ import { getCachedNetworkSuggestions, startNetworkSuggestionRequest } from './se
 
 /** @type {import('../../types').SuggestionItem[]} */
 let suggestionItems = [];
-let lastSuggestionsSignature = '';
+let lastNetSignature = '';
 /** @type {NodeListOf<HTMLElement> | HTMLElement[]} */
 let suggestionNodes = [];
 /** @type {HTMLElement | null} */
@@ -143,7 +143,7 @@ let lastCandidatesBookmarksRef = null;
 /** @type {import('../../types').CategoryCatalog | null} */
 let lastCandidatesCatalogRef = null;
 
-function getSearchCandidates() {
+export function getSearchCandidates() {
     const catalog = getCategoryCatalog(pageData.categories);
     if (cachedSearchCandidates && lastCandidatesBookmarksRef === pageData.bookmarks && lastCandidatesCatalogRef === catalog) {
         return cachedSearchCandidates;
@@ -195,15 +195,6 @@ function getSearchCandidates() {
     lastCandidatesCatalogRef = catalog;
 
     return cachedSearchCandidates;
-}
-
-/**
- * @param {string} query
- * @param {number} [limit]
- * @returns {import('../../types').BookmarkSuggestion[]}
- */
-function getLocalBookmarkSuggestions(query, limit = CONFIG.SUGGEST.MAX_LOCAL_ITEMS) {
-    return rankBookmarkSuggestions(query, getSearchCandidates(), CONFIG.SUGGEST, limit);
 }
 
 /**
@@ -287,23 +278,22 @@ function renderNetSuggestionGroup(group, safeNetList, localCount, isNetLoading) 
 
 /**
  * 渲染搜索联想下拉面板
- * @param {import('../../types').BookmarkSuggestion[]} [localList]
+ * @param {{ list: import('../../types').BookmarkSuggestion[], key: string }} local
  * @param {string[]} [netList]
  * @param {boolean} [preserveSelection=false]
  * @param {boolean} [isNetLoading=false]
  * @returns {void}
  */
-function renderSuggestions(localList = [], netList = [], preserveSelection = false, isNetLoading = false) {
+function renderSuggestions({ list: localList, key: localKey }, netList = [], preserveSelection = false, isNetLoading = false) {
     const suggestionMenu = dom.suggestionMenu;
     const searchInput = dom.searchInput;
     if (!suggestionMenu || !searchInput) return;
     const prevIdx = preserveSelection ? selectedSuggestionIdx : -1;
     const maxNetCount = Math.max(0, CONFIG.SUGGEST.MAX_TOTAL_ITEMS - localList.length);
     const safeNetList = netList.slice(0, maxNetCount);
-    const localKey = getLocalListSignature(localList);
-    const signature = JSON.stringify([isNetLoading, localKey, safeNetList]);
+    const signature = JSON.stringify([isNetLoading, safeNetList]);
     const isOpen = OverlayStack.has('suggestions');
-    if (signature === lastSuggestionsSignature && isOpen) {
+    if (isOpen && localKey === lastRenderedLocalKey && signature === lastNetSignature) {
         if (!preserveSelection && selectedSuggestionIdx >= 0) selectSuggestion(-1);
         return;
     }
@@ -343,7 +333,7 @@ function renderSuggestions(localList = [], netList = [], preserveSelection = fal
     renderNetSuggestionGroup(netGroup, safeNetList, localList.length, isNetLoading);
 
     suggestionNodes = suggestionMenu.querySelectorAll('.suggestion-item');
-    lastSuggestionsSignature = signature;
+    lastNetSignature = signature;
     selectSuggestion(Math.min(prevIdx, suggestionItems.length - 1));
     if (!waitingForOptions) suggestionMenu.removeAttribute('aria-busy');
     if (!isOpen) revealSuggestionMenu();
@@ -365,7 +355,7 @@ export function hideSuggestions() {
     suggestionItems = [];
     suggestionNodes = [];
     selectedSuggestionNode = null;
-    lastSuggestionsSignature = '';
+    lastNetSignature = '';
     lastRenderedLocalKey = '';
     cancelSuggestionRequest();
     const wasOpen = !!OverlayStack.pop('suggestions');
@@ -422,11 +412,12 @@ function fetchSuggestionsForQuery(engineKey, query, deferNetwork, queryKey) {
     cancelSuggestionRequest();
     const reqId = activeSuggestReqId;
     suggestionQueryKey = cacheKey;
-    const localList = getLocalBookmarkSuggestions(query, CONFIG.SUGGEST.MAX_LOCAL_ITEMS);
+    const list = rankBookmarkSuggestions(query, getSearchCandidates(), CONFIG.SUGGEST);
+    const local = { list, key: getLocalListSignature(list) };
 
     const cachedList = getCachedNetworkSuggestions(cacheKey);
     if (cachedList) {
-        renderSuggestions(localList, cachedList, preserveSelection);
+        renderSuggestions(local, cachedList, preserveSelection);
         return;
     }
 
@@ -436,7 +427,7 @@ function fetchSuggestionsForQuery(engineKey, query, deferNetwork, queryKey) {
             suggestionQueryKey = null;
             return;
         }
-        renderSuggestions(localList, [], deferNetwork || preserveSelection, true);
+        renderSuggestions(local, [], deferNetwork || preserveSelection, true);
         let cancelRequest = () => {};
         const release = () => {
             if (activeSuggestCleanup === cancel) activeSuggestCleanup = null;
@@ -454,18 +445,18 @@ function fetchSuggestionsForQuery(engineKey, query, deferNetwork, queryKey) {
             isCurrent: () => reqId === activeSuggestReqId,
             onSuccess: list => {
                 release();
-                renderSuggestions(localList, list, true);
+                renderSuggestions(local, list, true);
             },
             onFallback: () => {
                 release();
-                renderSuggestions(localList, [], true);
+                renderSuggestions(local, [], true);
             }
         });
     };
     if (deferNetwork) {
-        if (localList.length || OverlayStack.has('suggestions')) {
+        if (local.list.length || OverlayStack.has('suggestions')) {
             // 防抖期间用骨架替换旧建议，已展开的面板无需重新退场和入场。
-            renderSuggestions(localList, [], preserveSelection, true);
+            renderSuggestions(local, [], preserveSelection, true);
         }
         suggestDebounceTimer = setTimeout(start, CONFIG.SUGGEST.DEBOUNCE_MS);
     } else {

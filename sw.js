@@ -66,6 +66,7 @@ function shareImageResponse(event, loadResponse) {
 // 核心预缓存静态资源列表
 const CORE_ASSETS = [DOCUMENT_ASSET, APP_ASSET];
 const DEFAULT_WALLPAPER = './wallpapers/bg1.avif';
+const DEFAULT_WALLPAPER_URL = new URL(DEFAULT_WALLPAPER, SCOPE_URL).href;
 
 /** @param {URL} url */
 function scopedPath(url) {
@@ -312,7 +313,7 @@ async function previousImageResponse(request) {
         const cached = await caches.match(request, { cacheName: key });
         if (cached && isImageResponse(cached)) return cached;
     }
-    if (request.url === new URL(DEFAULT_WALLPAPER, SCOPE_URL).href) {
+    if (request.url === DEFAULT_WALLPAPER_URL) {
         const previousCore = keys.filter(key => isScopedCache(key, CORE_PREFIX) && key !== CORE_STORAGE)
             .sort((a, b) => cacheBuildTime(b) - cacheBuildTime(a));
         for (const key of previousCore) {
@@ -468,8 +469,11 @@ function fetchableRequest(req) {
             shareImageResponse(e, waitForCache => caches.open(IMG_CACHE).then(async cache => {
                 const cached = await cache.match(e.request);
                 if (cached && isImageResponse(cached)) return cached;
-                const precached = await caches.match(e.request, { cacheName: CORE_STORAGE });
-                if (precached && isImageResponse(precached)) return precached;
+                // 核心缓存只预存默认壁纸，其余图片无需再查一次。
+                if (e.request.url === DEFAULT_WALLPAPER_URL) {
+                    const precached = await caches.match(e.request, { cacheName: CORE_STORAGE });
+                    if (precached && isImageResponse(precached)) return precached;
+                }
                 try {
                     // 单个消费者取消不能中止其他消费者共用的下载。
                     const res = await fetch(new Request(fetchableRequest(e.request), { cache: 'reload', signal: new AbortController().signal }));

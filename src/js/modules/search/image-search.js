@@ -31,6 +31,22 @@ export function getImageSearchEngine() {
 }
 
 /**
+ * @param {Blob} blob
+ * @returns {Promise<string>}
+ */
+function readImageBase64(blob) {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onloadend = () => {
+            const data = typeof reader.result === 'string' && reader.result.split(',', 2)[1];
+            if (data) resolve(data);
+            else reject(reader.error ?? new Error('JPEG read failed'));
+        };
+        reader.readAsDataURL(blob);
+    });
+}
+
+/**
  * 校验并上传本地图片至指定以图搜图引擎
  * @param {'bing' | 'google'} engine
  * @param {HTMLInputElement} input
@@ -107,7 +123,14 @@ export async function uploadImageSearch(engine, input, file, isCurrent) {
         context.fillStyle = '#fff';
         context.fillRect(0, 0, canvas.width, canvas.height);
         context.drawImage(image, 0, 0, canvas.width, canvas.height);
-        const imageBin = canvas.toDataURL('image/jpeg', jpegQuality).split(',', 2)[1];
+        /** @type {Blob | null} */
+        const jpeg = await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', jpegQuality));
+        if (!isCurrent()) return;
+        if (!jpeg || jpeg.type !== 'image/jpeg') {
+            reportError();
+            return;
+        }
+        const imageBin = await readImageBase64(jpeg);
         submit({ cbir: 'sbi', imageBin });
     } catch {
         reportError();

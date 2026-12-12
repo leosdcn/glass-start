@@ -104,6 +104,7 @@ let downloads = 0, releaseCacheWrite, failExternal = false;
 const cacheWriteGate = new Promise(resolve=>{releaseCacheWrite=resolve;});
 let holdPrune, rejectFaviconWrite;
 const coreDownloads = new Map();
+const cacheLookups = [];
 let failCoreRepair = false;
 const decodedPrefixBytes = [];
 const coreScript = `/app-builds/${stamp}.js`;
@@ -130,7 +131,10 @@ vm.runInNewContext(worker, {
         if(failExternal)throw new Error('offline');
         return new Response('shared-body',{headers:{'Content-Type':'image/png'}});
     },
-    caches:{ keys:async()=>[...stores.keys()], match:async (request,{cacheName})=>stores.get(cacheName)?.get(cacheUrl(request))?.clone(),open:async name=>{
+    caches:{ keys:async()=>[...stores.keys()], match:async (request,{cacheName})=>{
+        cacheLookups.push(cacheUrl(request));
+        return stores.get(cacheName)?.get(cacheUrl(request))?.clone();
+    },open:async name=>{
         if(!stores.has(name))stores.set(name,new Map());
         const entries=stores.get(name);
         return {
@@ -160,6 +164,7 @@ function dispatch(requestUrl, clientId = '/') {
 }
 const first = dispatch('https://example.test/icons/gap.png');
 assert.equal(await (await first.response).text(),'shared-body');
+assert.deepEqual(cacheLookups, [], '本地图标未命中时跳过核心缓存');
 assert.equal(first.lifetime.length, 1, '同一共享请求只注册一个覆盖缓存写入的生命周期任务');
 const duringWrite = dispatch('https://example.test/icons/gap.png');
 assert.equal(await (await duringWrite.response).text(),'shared-body');
@@ -237,6 +242,11 @@ assert.equal(faviconEntries.has('https://a.favicon.im/seed-0'), false);
 
 const scriptUrl = 'https://example.test' + coreScript;
 const coreCache = [...stores.values()].find(cache => cache.has(scriptUrl));
+const wallpaperUrl = 'https://example.test/wallpapers/bg1.avif';
+coreCache.set(wallpaperUrl, new Response('preset', {headers:{'Content-Type':'image/avif'}}));
+const wallpaper = dispatch(wallpaperUrl);
+assert.equal(await (await wallpaper.response).text(), 'preset', '默认壁纸仍可命中核心缓存');
+await wallpaper.settled();
 const prefix = 'window.__GLASS_BUILD_APP__="';
 const suffix = stamp + '";';
 const tail = '\n//' + 'x'.repeat(150 * 1024);

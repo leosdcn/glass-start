@@ -5,7 +5,7 @@ import { settleAnimation } from '../../core/motion.js';
 import { OverlayStack } from '../../core/overlay-stack.js';
 import { handleRovingKeyNav } from '../../utils/helpers.js';
 import { activateSuggestion, cancelSearchSubmission, closeDropdown, setEngine, submitImageSearch } from './search.js';
-import { selectSuggestion, fetchSuggestions, cancelSuggestionRequest, hideSuggestions, getSelectedSuggestionIdx, scheduleSuggestions, handleSuggestionKeyNav, revealSuggestionMenu } from './search-suggestions.js';
+import { selectSuggestion, getSearchCandidates, fetchSuggestions, cancelSuggestionRequest, hideSuggestions, getSelectedSuggestionIdx, scheduleSuggestions, handleSuggestionKeyNav, revealSuggestionMenu } from './search-suggestions.js';
 import { getImageSearchEngine } from './image-search.js';
 
 let isComposing = false;
@@ -38,6 +38,11 @@ function bindSearchInputEvents() {
     updateSearchActionButtons(!!searchInput?.value);
 
     if (searchInput) {
+        searchInput.addEventListener('focus', () => {
+            window.requestIdleCallback?.(() => {
+                if (!document.hidden && document.activeElement === searchInput) getSearchCandidates();
+            });
+        }, { once: true });
         searchInput.addEventListener('compositionstart', () => {
             isComposing = true;
             cancelSearchSubmission();
