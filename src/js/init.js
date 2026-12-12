@@ -13,7 +13,6 @@ import { updateClock } from './modules/clock.js';
 import { updateChristmas } from './modules/christmas.js';
 import { renderEngineDropdown, setEngine, closeDropdown } from './modules/search/search.js';
 import { hideSuggestions } from './modules/search/search-suggestions.js';
-import { preloadNextBg } from './modules/wallpaper/wallpaper.js';
 import { restoreWallpaper } from './modules/wallpaper/wallpaper-store.js';
 import { initWeather } from './modules/weather/weather.js';
 import { loadBookmarks } from './modules/bookmarks/bookmarks.js';
@@ -86,7 +85,7 @@ export function init() {
 
     // ④ 异步从 IndexedDB/LocalStorage 恢复壁纸（Promise 不阻塞后续同步启动时序）
     syncWallpaperTheme();
-    const wallpaperRestored = restoreWallpaper().then(() => true, () => false);
+    const wallpaperRestored = restoreWallpaper().catch(() => {});
 
     // ⑤ 注册双屏切换钩子：按需渲染分类、重算侧边栏并调度导航图标。
     setScreenNavHandlers({
@@ -142,13 +141,6 @@ export function init() {
             renderNavCategories();
         }
     });
-
-    // 扩展的壁纸随包提供，恢复保存的选择后再预加载下一张。
-    if (window.__GLASS_EXTENSION__) {
-        scheduleIdleTask(() => {
-            wallpaperRestored.then(restored => { if (restored) preloadNextBg(); });
-        });
-    }
 
     // 壁纸恢复后再申请独立空闲任务；快速切屏照常进入，不等待图标准备。
     wallpaperRestored.then(() => scheduleIdleTask(() => {

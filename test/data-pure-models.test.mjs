@@ -77,6 +77,16 @@ test('书签按浏览器解析后的地址去重，保留首条与不同的路�
   assert.equal(list[0].name, '0');
 });
 
+test('模糊匹配合并长短前缀后保留插入、删除、替换及相邻交换的同分顺序', () => {
+  const names = ['acdz', 'abxcd', 'abxd', 'acbd', 'axyd', 'abcd'];
+  const candidates = names.map((name, i) => ({
+    bm: { name, url: 'https://example.test/' + i, icon: '' },
+    normUrl: 'example.test/' + i, defaultCat: '工具'
+  }));
+  const matches = rankBookmarkSuggestions('abcd', { candidates, urlToCategoryMap: new Map() }, CONFIG.SUGGEST, names.length);
+  assert.deepEqual(matches.map(item => item.name), ['abcd', 'acdz', 'abxcd', 'abxd', 'acbd']);
+});
+
 test('多词模糊查询不能跳过不匹配的单字符词', () => {
   for (const query of ['x y', 'x github', 'github x', 'z githbu']) {
     assert.deepEqual(rankBookmarkSuggestions(query, input, CONFIG.SUGGEST), [], query);

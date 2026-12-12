@@ -20,13 +20,26 @@ export function tokenizeSearchText(target) {
  * @returns {number} 最小编辑距离步数；超出上限时返回 Infinity
  */
 export function damerauLevenshteinDistance(a, b, maxDist = Infinity) {
-    const al = a.length, bl = b.length;
-    if (al === 0) return bl <= maxDist ? bl : Infinity;
-    if (bl === 0) return al <= maxDist ? al : Infinity;
-    if (Math.abs(al - bl) > maxDist) return Infinity;
+    return minPrefixDistance(a, b, b.length, b.length, maxDist);
+}
 
-    const cols = bl + 1;
-    const requiredSize = (al + 1) * cols;
+/**
+ * 同一行的不同列对应不同前缀长度，一次计算取允许范围内的最小距离。
+ * @param {string} a
+ * @param {string} b
+ * @param {number} minLen
+ * @param {number} maxLen
+ * @param {number} maxDist
+ */
+function minPrefixDistance(a, b, minLen, maxLen, maxDist) {
+    const al = a.length;
+    if (al === 0) return minLen <= maxDist ? minLen : Infinity;
+    if (maxLen === 0) return al <= maxDist ? al : Infinity;
+    if (al - maxLen > maxDist || minLen - al > maxDist) return Infinity;
+
+    const cols = maxLen + 1;
+    // 相邻交换最多回看两行。
+    const requiredSize = 3 * cols;
     let dp;
     if (requiredSize <= MAX_POOLED_DLEV_LEN) {
         if (dLevBuffer.length < requiredSize) {
@@ -37,41 +50,47 @@ export function damerauLevenshteinDistance(a, b, maxDist = Infinity) {
         dp = new Int32Array(requiredSize);
     }
     const radius = Math.floor(maxDist);
-    const outside = Math.max(al, bl) + 1;
+    const outside = Math.max(al, maxLen) + 1;
 
-    for (let j = 0; j <= Math.min(bl, radius); j++) dp[j] = j;
-    if (radius < bl) dp[radius + 1] = outside;
+    for (let j = 0; j <= Math.min(maxLen, radius); j++) dp[j] = j;
+    if (radius < maxLen) dp[radius + 1] = outside;
 
+    let prevOffset = 0, olderOffset = cols, rowOffset = 2 * cols;
     for (let i = 1; i <= al; i++) {
-        const iOffset = i * cols;
-        const prevIOffset = (i - 1) * cols;
         // 超过阈值的对角带外不可能命中，只初始化本行递推会读到的边界。
         const first = Math.max(1, i - radius);
-        const last = Math.min(bl, i + radius);
-        dp[iOffset + first - 1] = first === 1 && i <= radius ? i : outside;
-        if (last < bl) dp[iOffset + last + 1] = outside;
+        const last = Math.min(maxLen, i + radius);
+        dp[rowOffset + first - 1] = first === 1 && i <= radius ? i : outside;
+        if (last < maxLen) dp[rowOffset + last + 1] = outside;
         const charA = a[i - 1];
         const prevCharA = i > 1 ? a[i - 2] : '';
         let minRowVal = Infinity;
 
         for (let j = first; j <= last; j++) {
             const cost = charA === b[j - 1] ? 0 : 1;
-            let minVal = dp[prevIOffset + j] + 1; // deletion
-            const insertCost = dp[iOffset + j - 1] + 1; // insertion
+            let minVal = dp[prevOffset + j] + 1; // deletion
+            const insertCost = dp[rowOffset + j - 1] + 1; // insertion
             if (insertCost < minVal) minVal = insertCost;
-            const subCost = dp[prevIOffset + j - 1] + cost; // substitution
+            const subCost = dp[prevOffset + j - 1] + cost; // substitution
             if (subCost < minVal) minVal = subCost;
 
             if (i > 1 && j > 1 && charA === b[j - 2] && prevCharA === b[j - 1]) {
-                const transCost = dp[(i - 2) * cols + j - 2] + cost; // transposition
+                const transCost = dp[olderOffset + j - 2] + cost; // transposition
                 if (transCost < minVal) minVal = transCost;
             }
-            dp[iOffset + j] = minVal;
+            dp[rowOffset + j] = minVal;
             if (minVal < minRowVal) minRowVal = minVal;
         }
         if (minRowVal > maxDist) return Infinity;
+        const reusable = olderOffset;
+        olderOffset = prevOffset;
+        prevOffset = rowOffset;
+        rowOffset = reusable;
     }
-    const res = dp[al * cols + bl];
+    let res = Infinity;
+    for (let j = Math.max(minLen, al - radius); j <= Math.min(maxLen, al + radius); j++) {
+        res = Math.min(res, dp[prevOffset + j]);
+    }
     return res <= maxDist ? res : Infinity;
 }
 
@@ -103,15 +122,9 @@ function getFuzzyScore(query, target, options, subQueries, preTokens) {
         for (const token of tokens) {
             if (token.length < minLen) continue;
             const maxLen = Math.min(token.length, sq.length + 1);
-            for (let len = minLen; len <= maxLen; len++) {
-                const prefix = token.substring(0, len);
-                const limit = Math.min(maxDist, minSubDist - 1);
-                const dist = damerauLevenshteinDistance(sq, prefix, limit);
-                if (dist < minSubDist) {
-                    minSubDist = dist;
-                    if (minSubDist === 0) break;
-                }
-            }
+            const limit = Math.min(maxDist, minSubDist - 1);
+            const dist = minPrefixDistance(sq, token, minLen, maxLen, limit);
+            if (dist < minSubDist) minSubDist = dist;
             if (minSubDist === 0) break;
         }
 
