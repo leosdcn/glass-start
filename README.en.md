@@ -104,6 +104,8 @@ For production builds, set `GLASS_PREVIOUS_DEPLOY_URL` to the live site URL and 
 
 The response header rules in `public/_headers` require hosting support. GitHub Pages does not apply this file; the page still uses its HTML meta CSP. Meta and HTTP CSP policies apply together: a response header cannot relax a meta policy. Meta CSP also cannot replace header-only directives such as `frame-ancestors`, cache rules or other security headers. Check the actual HTTP response after deployment rather than assuming the presence of `_headers` makes its rules effective.
 
+Web builds generate content-fingerprinted copies of preset wallpapers, thumbnails and bookmark PNGs under `image-builds/`. Upload the entire `dist/` directory when deploying. Platforms that support custom response headers can set `Cache-Control: public, max-age=31536000, immutable` for `/image-builds/*`, adjusting the path prefix for subdirectory deployments. The original `icons/` and `wallpapers/` paths remain for older pages and should still be revalidated. The Service Worker reuses images with matching fingerprints across versions within the same deployment path.
+
 ### Local preview and offline use
 
 Install the locked development dependencies and start the preview:
