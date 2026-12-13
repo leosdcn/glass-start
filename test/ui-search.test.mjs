@@ -775,3 +775,257 @@ test('联想激活读取模型数据而非 DOM 文本，输入按钮与局部联
     await server.close();
   }
 });
+
+test('联想请求共享与过期响应作废', async t => {
+  const { server, chrome, send, evalJS } = await launchSession();
+  t.after(async () => {
+    await chrome.close();
+    await server.close();
+  });
+
+  await t.test('JSONP 联想共享请求、缓存与输入选中状态保持', async () => {
+    const jsonp = await evalJS(withJsonpStub(`
+        fetchSuggestions('bing', 'performance-pending');
+        const node = dom.suggestionMenu.firstChild;
+        const oldCallback = window['__glassSuggestCb_' + activeSuggestReqId];
+        const id = activeSuggestReqId;
+        fetchSuggestions('bing', ' performance-pending ');
+        const shared = requests.length === 1 && id === activeSuggestReqId && node === dom.suggestionMenu.firstChild;
+        state.engine = 'bing';
+        dom.searchInput.value = ' performance-pending ';
+        dom.searchInput.dispatchEvent(new Event('input', {bubbles:true}));
+        const inputShared = requests.length === 1 && id === activeSuggestReqId && node === dom.suggestionMenu.firstChild && !!document.body.querySelector('script[src*="__glassSuggestCb_"]');
+        dom.searchInput.value = 'performance-new';
+        dom.searchInput.dispatchEvent(new Event('input', {bubbles:true}));
+        oldCallback(['old', ['stale-response']]);
+        const staleDiscarded = !dom.suggestionMenu.textContent.includes('stale-response');
+        hideSuggestions();
+
+        fetchSuggestions('bing', 'performance-empty');
+        window['__glassSuggestCb_' + activeSuggestReqId](['query', []]);
+        const before = requests.length;
+        fetchSuggestions('bing', 'performance-empty');
+        const cachedEmpty = requests.length === before && !dom.suggestionMenu.classList.contains('active');
+        fetchSuggestions('bing', 'performance-other');
+        const stale = window['__glassSuggestCb_' + activeSuggestReqId];
+        fetchSuggestions('bing', 'performance-empty');
+        stale(['old', ['late-after-cache']]);
+        const cacheRaceDiscarded = !dom.suggestionMenu.classList.contains('active');
+        fetchSuggestions('bing', 'performance-malformed');
+        window['__glassSuggestCb_' + activeSuggestReqId]({error:'temporary'});
+        const beforeRetry = requests.length;
+        fetchSuggestions('bing', 'performance-malformed');
+        const malformedRetried = requests.length === beforeRetry + 1;
+        window['__glassSuggestCb_' + activeSuggestReqId](['query', ['restored suggestion']]);
+        const retryRendered = dom.suggestionMenu.textContent.includes('restored suggestion');
+        return {shared, inputShared, staleDiscarded, cachedEmpty, cacheRaceDiscarded, malformedRetried, retryRendered};
+    `));
+    assert.deepEqual(jsonp, {shared:true, inputShared:true, staleDiscarded:true, cachedEmpty:true,
+        cacheRaceDiscarded:true, malformedRetried:true, retryRendered:true});
+    console.log('✅ JSONP 同查询只请求／渲染一次，输入防抖期间丢弃旧响应，空结果复用缓存');
+
+    const categoryLabel = await evalJS(withJsonpStub(`
+        const categories = pageData.categories;
+        try {
+            fetchSuggestions('bing', 'github.com');
+            window['__glassSuggestCb_' + activeSuggestReqId](['github.com', []]);
+            pageData.categories = categories.map(category => category.bookmarks.some(bookmark =>
+                bookmark.name === 'GitHub') ? { ...category, name: 'Updated category' } : category);
+            fetchSuggestions('bing', 'github.com');
+            return dom.suggestionMenu.querySelector('[data-idx="0"] > :last-child')?.textContent;
+        } finally {
+            pageData.categories = categories;
+        }
+    `));
+    assert.equal(categoryLabel, 'Updated category', '查询缓存命中后仍更新改名的分类标签');
+
+    const selection = await evalJS(withJsonpStub(`
+        const begin = query => {
+            dom.searchInput.value = query;
+            dom.searchInput.dispatchEvent(new Event('input', {bubbles:true}));
+            fetchSuggestions('bing', query);
+        };
+        const movePointer = item => item.dispatchEvent(new PointerEvent('pointermove', {bubbles:true, pointerType:'mouse'}));
+        begin('chat');
+        movePointer(dom.suggestionMenu.querySelector('.suggestion-item'));
+        const before = dom.searchInput.value;
+        window['__glassSuggestCb_' + activeSuggestReqId](['chat',['chat result','chat other']]);
+        const hoverPreserved = before === 'chat' && dom.searchInput.value === 'chat' &&
+            dom.suggestionMenu.querySelector('[data-idx="0"]').classList.contains('active');
+        const observer = new MutationObserver(()=>{});
+        observer.observe(dom.suggestionMenu, {attributes:true, subtree:true});
+        const item = dom.suggestionMenu.querySelector('[data-idx="0"]');
+        for (let i=0; i<30; i++) movePointer(item);
+        const repeatedWrites = observer.takeRecords().length;
+        movePointer(dom.suggestionMenu.querySelector('[data-idx="1"]'));
+        const changedWrites = observer.takeRecords().length;
+        observer.disconnect();
+        const uniqueSelection = dom.suggestionMenu.querySelectorAll('[aria-selected="true"]').length === 1;
+        hideSuggestions();
+
+        begin('chatg');
+        dom.searchInput.focus();
+        dom.searchInput.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+        const keyboardValue = dom.searchInput.value;
+        window['__glassSuggestCb_' + activeSuggestReqId](['chatg',['chatg result']]);
+        const keyboardPreserved = keyboardValue === 'chatg' && dom.searchInput.value === keyboardValue &&
+            dom.suggestionMenu.querySelector('[data-idx="0"]').classList.contains('active');
+        dom.searchInput.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));
+        const escaped = dom.searchInput.value === 'chatg';
+
+        begin('git');
+        dom.searchInput.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowDown',bubbles:true,cancelable:true}));
+        const highlighted = dom.suggestionMenu.querySelector('.suggestion-item.active')?.textContent.includes('GitHub');
+        dom.engineBtn.click();
+        document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}));
+        dom.engineBtn.click();
+        dom.dropdownMenu.querySelector('[data-engine="google"]').click();
+        const engineQuery = new URL(document.body.querySelector('script[src*="__glassSuggestCb_"]').src).searchParams.get('q');
+        return {hoverPreserved,repeatedWrites,changedWrites,uniqueSelection,keyboardPreserved,escaped,
+            highlighted, engineQuery, text: dom.searchInput.value};
+    `));
+    assert.deepEqual(selection, {hoverPreserved:true,repeatedWrites:0,changedWrites:4,uniqueSelection:true,keyboardPreserved:true,escaped:true,
+        highlighted:true, engineQuery:'git', text:'git'});
+    console.log('✅ 网络返回保留原查询与键盘选中项，重复悬停零写入，换项只更新两个节点');
+  });
+
+  await t.test('Wikipedia 请求共享、骨架过渡与书签改名区分大小写路径', async () => {
+    const cors = await evalJS(`(async () => {
+        const original = window.fetch;
+        const requests = [];
+        window.fetch = (url, options) => new Promise(resolve => requests.push({url, options, resolve}));
+        try {
+            fetchSuggestions('wikipedia', 'performance-cors');
+            const node = dom.suggestionMenu.firstChild;
+            const busy = dom.suggestionMenu.getAttribute('aria-busy') === 'true' &&
+                !dom.suggestionMenu.querySelector('[role="option"]');
+            fetchSuggestions('wikipedia', 'performance-cors');
+            const shared = requests.length === 1 && !requests[0].options.signal.aborted && node === dom.suggestionMenu.firstChild;
+            requests[0].resolve({ok:true,json:async()=>['query',['shared-result']]});
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const shown = dom.suggestionMenu.textContent.includes('shared-result') &&
+                !dom.suggestionMenu.hasAttribute('aria-busy') &&
+                dom.suggestionMenu.lastElementChild.getAttribute('aria-hidden') === 'false';
+            const completedNode = dom.suggestionMenu.firstChild;
+            fetchSuggestions('wikipedia', 'performance-cors');
+            const cachedNodes = requests.length === 1 && completedNode === dom.suggestionMenu.firstChild;
+            fetchSuggestions('wikipedia', 'performance-cancel');
+            hideSuggestions();
+            return {busy, shared, shown, cachedNodes, aborted:requests[1].options.signal.aborted,
+                closed:!dom.suggestionMenu.hasAttribute('aria-busy')};
+        } finally { window.fetch = original; hideSuggestions(); }
+    })()`);
+    assert.deepEqual(cors, {busy:true, shared:true, shown:true, cachedNodes:true, aborted:true, closed:true});
+    console.log('✅ Wikipedia 同查询共享请求，命中相同缓存复用节点，关闭仍中止未决请求');
+
+    await send('Emulation.setEmulatedMedia', { features:[{name:'prefers-reduced-motion', value:'no-preference'}] });
+    const loading = await evalJS(`(async () => {
+        const originalFetch = window.fetch;
+        const originalEngine = dom.dropdownMenu.querySelector('[aria-checked="true"]')?.dataset.engine || 'bing';
+        const { searchInput, suggestionMenu } = dom;
+        const originalValue = searchInput.value;
+        searchInput.value = '';
+        dom.engineBtn.click();
+        dom.dropdownMenu.querySelector('[data-engine="wikipedia"]').click();
+        const requestStarted = new Promise(started => {
+            window.fetch = () => new Promise(resolve => started(resolve));
+        });
+        try {
+            searchInput.value = 'github';
+            searchInput.dispatchEvent(new Event('input', { bubbles:true }));
+            const local = suggestionMenu.querySelector('.suggestion-item[data-url]');
+            const networkGroup = suggestionMenu.lastElementChild;
+            const skeleton = networkGroup?.querySelector(':scope > [aria-hidden="true"]');
+            const localAccessibleWhileLoading = !suggestionMenu.hasAttribute('aria-busy') &&
+                networkGroup?.getAttribute('aria-hidden') === 'true';
+            const initialHeight = suggestionMenu.offsetHeight;
+            const respond = await requestStarted;
+            const pendingHeight = suggestionMenu.offsetHeight;
+            const sameSkeleton = !!skeleton?.isConnected;
+            respond({ok:true,json:async()=>['github',['github docs','github topics','github status']]});
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const resultHeight = suggestionMenu.offsetHeight;
+            const localKept = !!local?.isConnected;
+            const networkShown = networkGroup?.textContent.includes('github docs');
+            const waitForTransitions = () => Promise.allSettled(suggestionMenu.getAnimations().map(animation => animation.finished));
+            const input = value => {
+                searchInput.value = value;
+                searchInput.dispatchEvent(new Event('input', { bubbles:true }));
+            };
+            await waitForTransitions();
+            input('');
+            const closingHeight = suggestionMenu.offsetHeight;
+            const collapsed = searchInput.getAttribute('aria-expanded') === 'false' &&
+                suggestionMenu.getAttribute('aria-hidden') === 'true' && getComputedStyle(suggestionMenu).pointerEvents === 'none';
+            await waitForTransitions();
+            const cleared = !suggestionMenu.querySelector('.suggestion-item');
+
+            input('github');
+            await waitForTransitions();
+            input('');
+            const exiting = waitForTransitions();
+            input('github');
+            await exiting;
+            const reopened = suggestionMenu.classList.contains('active') && !!suggestionMenu.querySelector('.suggestion-item[data-url]');
+            return { initialHeight, pendingHeight, resultHeight, sameSkeleton, localKept, networkShown, localAccessibleWhileLoading,
+                closingHeight, collapsed, cleared, reopened };
+        } finally {
+            hideSuggestions();
+            window.fetch = originalFetch;
+            dom.engineBtn.click();
+            dom.dropdownMenu.querySelector('[data-engine="' + originalEngine + '"]').click();
+            searchInput.value = originalValue;
+        }
+    })()`);
+    assert.ok(loading.sameSkeleton && loading.localKept && loading.networkShown, JSON.stringify(loading));
+    assert.ok(loading.localAccessibleWhileLoading, JSON.stringify(loading));
+    assert.equal(loading.initialHeight, loading.pendingHeight);
+    assert.equal(loading.pendingHeight, loading.resultHeight);
+    assert.equal(loading.closingHeight, loading.resultHeight);
+    assert.ok(loading.collapsed && loading.cleared && loading.reopened, JSON.stringify(loading));
+
+    const editedSuggestion = await evalJS(`(async () => {
+        const originalFetch = window.fetch;
+        const originalStored = storageGet(CONFIG.KEYS.BOOKMARKS);
+        window.fetch = async () => ({ok:true,json:async()=>['rename-check',[]]});
+        try {
+            saveUserBookmarks([{name:'原名称',url:'https://rename-check.test',desc:'原简介',icon:'./icons/github.com.png'}]);
+            loadBookmarks();
+            fetchSuggestions('wikipedia','rename-check');
+            await new Promise(resolve => setTimeout(resolve, 0));
+            const originalNode = dom.suggestionMenu.querySelector('.suggestion-item');
+            hideSuggestions();
+            saveUserBookmarks([{name:'新名称',url:'https://rename-check.test',desc:'新简介',icon:'./icons/youtube.com.png'}]);
+            loadBookmarks();
+            fetchSuggestions('wikipedia','rename-check');
+            const node = dom.suggestionMenu.querySelector('.suggestion-item');
+            return {updated:node.textContent.includes('新名称') && node.textContent.includes('新简介')
+                && node.querySelector('img').getAttribute('src') === window.__imageAssetUrl('./icons/youtube.com.png'),
+                replaced:node !== originalNode};
+        } finally {
+            hideSuggestions();
+            window.fetch = originalFetch;
+            if (originalStored) storageSet(CONFIG.KEYS.BOOKMARKS, originalStored);
+            else storageRemove(CONFIG.KEYS.BOOKMARKS);
+            loadBookmarks();
+        }
+    })()`);
+    assert.deepEqual(editedSuggestion, {updated:true,replaced:true});
+
+    const paths = await evalJS(`(async () => {
+        const original = window.fetch;
+        window.fetch = async () => ({ok:true,json:async()=>['verifyPath',[]]});
+        try {
+            const records = [
+                { name:'VerifyPath A', url:'https://docs.example.test/Docs/A', icon:'./icons/github.com.png' },
+                { name:'VerifyPath B', url:'https://docs.example.test/docs/a', icon:'./icons/github.com.png' }
+            ];
+            saveUserBookmarks(records);
+            loadBookmarks();
+            fetchSuggestions('wikipedia','verifypath');
+            return [...dom.suggestionMenu.querySelectorAll('.suggestion-item[data-url]')].map(node => node.dataset.url);
+        } finally { hideSuggestions(); window.fetch = original; }
+    })()`);
+    assert.deepEqual(paths, ['https://docs.example.test/Docs/A','https://docs.example.test/docs/a']);
+  });
+});

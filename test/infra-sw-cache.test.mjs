@@ -1,16 +1,140 @@
-/** 实际 worker 处理并发图片请求时，未命中的同一资源只下载一次。 */
+/** Service Worker 预缓存契约、缓存池淘汰、安装请求与并发图片请求去重。 */
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
-import { join } from 'node:path';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import vm from 'node:vm';
+import { buildSync } from 'esbuild';
 import { DIST_DIR, startServer } from './support/server.mjs';
 import { launchChrome } from './support/cdp.mjs';
 import { createEvaluator, waitFor, navigateAndWait } from './support/helpers.mjs';
 
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const worker = readFileSync(join(DIST_DIR, 'sw.js'), 'utf8');
 const stamp = readFileSync(join(DIST_DIR, 'index.html'), 'utf8').match(/__GLASS_BUILD_HTML__="([^"]+)"/)[1];
 const html = `<!doctype html><html><head><script>window.__GLASS_BUILD_HTML__="${stamp}";</script></head><body><script>navigator.serviceWorker.register('./sw.js').then(reg=>window.reg=reg)</script></body></html>`;
+
+function imagePath(file) {
+    const hash = createHash('sha256').update(readFileSync(join(DIST_DIR, file))).digest('hex').slice(0, 24);
+    return `image-builds/${hash}/${file}`;
+}
+
+test('Service Worker 核心预缓存资源与产物版本契约', () => {
+    const distSw = readFileSync(join(DIST_DIR, 'sw.js'), 'utf-8');
+    const distIndexContent = readFileSync(join(DIST_DIR, 'index.html'), 'utf-8');
+    const version = distIndexContent.match(/window\.__GLASS_BUILD_HTML__="(app-core-v\d+-[0-9a-f]{16})"/)?.[1];
+    assert.ok(version, 'HTML 必须包含构建指纹');
+    const script = `app-builds/${version}.js`;
+    assert.ok(distIndexContent.includes(`<script src="./${script}" defer></script>`));
+    assert.ok(!distIndexContent.includes('id="main-script"'));
+
+    const distAppContent = readFileSync(join(DIST_DIR, script), 'utf-8');
+    assert.equal(distAppContent.match(/window\.__GLASS_BUILD_APP__="([^"]+)"/)?.[1], version);
+    assert.ok(distSw.includes(JSON.stringify(version)));
+});
+
+test('Service Worker 缓存池 FIFO 限额淘汰与网络失败隔离', async () => {
+    const srcSw = readFileSync(join(ROOT, 'sw.js'), 'utf-8');
+    const inspect = buildSync({
+        stdin: { contents: srcSw + '\nglobalThis.inspect = { MAX_FAVICON_ENTRIES, MAX_IMG_ENTRIES, pruneCache };', resolveDir: ROOT },
+        bundle: true, write: false, format: 'iife'
+    }).outputFiles[0].text;
+    const scope = { self: { registration: { scope: 'https://example.test/' }, addEventListener() {} }, URL };
+    vm.runInNewContext(inspect, scope);
+    const workerApi = scope.inspect;
+
+    // FIFO pruneCache 算法验证
+    const fn = workerApi.pruneCache;
+    const mockEntriesA = Array.from({ length: 10 }, (_, i) => `https://a.favicon.im/site-${i}.png`);
+    const deletedKeysA = [];
+    const mockCacheA = {
+        keys: async () => [...mockEntriesA],
+        delete: async (k) => {
+            deletedKeysA.push(k);
+            const idx = mockEntriesA.indexOf(k);
+            if (idx !== -1) mockEntriesA.splice(idx, 1);
+            return true;
+        }
+    };
+    await fn(mockCacheA, 5, 'favicon-test');
+    assert.equal(deletedKeysA.length, 5);
+    assert.ok(deletedKeysA.every((k, i) => k === `https://a.favicon.im/site-${i}.png`));
+    assert.equal(mockEntriesA.length, 5);
+    assert.equal(mockEntriesA[0], 'https://a.favicon.im/site-5.png');
+
+    // 未达上限不删除
+    const mockEntriesB = ['https://a.favicon.im/a.png', 'https://a.favicon.im/b.png', 'https://a.favicon.im/c.png'];
+    const deletedKeysB = [];
+    const mockCacheB = {
+        keys: async () => [...mockEntriesB],
+        delete: async (k) => { deletedKeysB.push(k); return true; }
+    };
+    await fn(mockCacheB, 5, 'image-test');
+    assert.equal(deletedKeysB.length, 0);
+    assert.equal(mockEntriesB.length, 3);
+
+    // 缓存配额
+    assert.ok([workerApi.MAX_FAVICON_ENTRIES, workerApi.MAX_IMG_ENTRIES].every(value => Number.isInteger(value) && value > 0));
+
+    // 核心脚本网络失败不跨构建回填
+    let respond;
+    const handlers = new Map();
+    vm.runInNewContext(readFileSync(join(DIST_DIR, 'sw.js'), 'utf-8'), {
+        self: {
+            location: { origin: 'https://example.test', href: 'https://example.test/sw.js' },
+            registration: { scope: 'https://example.test/' },
+            addEventListener: (name, cb) => handlers.set(name, cb)
+        },
+        URL, Request, Response,
+        fetch: async () => new Response('unavailable', { status: 503 }),
+        caches: { match: async () => undefined }
+    });
+    handlers.get('fetch')({
+        request: new Request('https://example.test/app-builds/app-core-v100.js'),
+        respondWith: promise => { respond = promise; },
+        waitUntil() {}
+    });
+    assert.equal((await respond).status, 503);
+});
+
+test('Service Worker 安装过程只请求同源核心资源', async () => {
+    const installHandlers = new Map(), installTasks = [], installRequests = [];
+    const version = readFileSync(join(DIST_DIR, 'index.html'), 'utf-8').match(/__GLASS_BUILD_HTML__="([^"]+)"/)[1];
+    const origin = 'https://example.test';
+    const appUrl = `${origin}/app-builds/${version}.js`;
+    class InstallRequest extends Request {
+        constructor(url, options) { super(new URL(url, origin), options); }
+    }
+    vm.runInNewContext(worker, {
+        self: { registration: { scope: `${origin}/` }, addEventListener: (name, handler) => installHandlers.set(name, handler) },
+        URL,
+        Request: InstallRequest, Response, AbortSignal, TextDecoder,
+        fetch: async request => {
+            installRequests.push([request.url, request.cache]);
+            if (request.url === `${origin}/`) return new Response(`window.__GLASS_BUILD_HTML__="${version}"`);
+            if (request.url === appUrl) {
+                if (request.cache === 'default') return new Response(null, {status:404});
+                return new Response(`window.__GLASS_BUILD_APP__="${version}"`);
+            }
+            return new Response('wallpaper', {headers:{'Content-Type':'image/avif'}});
+        },
+        caches: {
+            keys: async () => [],
+            open: async () => ({ put: async () => {} }),
+            delete: async () => true
+        }
+    });
+    installHandlers.get('install')({ waitUntil: task => installTasks.push(task) });
+    await Promise.all(installTasks);
+    assert.deepEqual(installRequests, [
+        [`${origin}/`, 'no-cache'],
+        [appUrl, 'default'],
+        [appUrl, 'reload'],
+        [`${origin}/${imagePath('wallpapers/bg1.avif')}`, 'default']
+    ]);
+});
 
 test('Service Worker 并发图片请求去重与取消隔离', async t => {
 const counts = new Map();
