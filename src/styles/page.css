@@ -378,6 +378,10 @@ html.wallpaper-bright .christmas-greeting::after {
 .lazy-icon.loaded, .edit-favicon-img.loaded {
     opacity: 1;
 }
+/* 冷启动直接切入时，图标加载后立即显示，避免数十个淡入动画与整屏位移同时合成。 */
+html.is-chrome .nav-initial-entry .lazy-icon {
+    transition: none;
+}
 
 /* ==========================================================================
    COMPONENTS - SCREEN 2: NAV (第二屏组件：分类导航/侧边栏)
