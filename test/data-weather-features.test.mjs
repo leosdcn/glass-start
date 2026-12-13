@@ -520,3 +520,162 @@ test('天气交互、弹窗规范与休眠感知套件', async (t) => {
     await server.close();
   }
 });
+
+test('天气请求共享与刷新互斥', async t => {
+  const { server, chrome, send, evalJS } = await launchSession();
+  t.after(async () => {
+    await chrome.close();
+    await server.close();
+  });
+  await send('Network.enable');
+
+  await t.test('天气首屏缓存只读取一次并延迟渲染详情', async () => {
+    await send('Network.setBypassServiceWorker', { bypass: true });
+    const removeWeatherReadProbe = await addNewDocumentScript(send, `
+        localStorage.setItem('glass_weather_cache', JSON.stringify({timestamp:Date.now(),current:{temp:20},daily:[]}));
+        window.weatherStartupReads = {cache:0, unit:0};
+        window.originalWeatherGetItem = Storage.prototype.getItem;
+        Storage.prototype.getItem = function(key) {
+            if (key === 'glass_weather_cache') weatherStartupReads.cache++;
+            if (key === 'glass_temp_unit') weatherStartupReads.unit++;
+            return originalWeatherGetItem.call(this, key);
+        };
+    `);
+    try {
+        await send('Page.reload');
+        await waitFor(evalJS, 'window.weatherStartupReads && typeof updateWeather === "function" && dom.weatherTemp?.textContent === "20°" && !isFetchingWeather');
+        assert.deepEqual(await evalJS('(Storage.prototype.getItem = originalWeatherGetItem, weatherStartupReads)'),
+            {cache:2, unit:2}, '首帧脚本与主应用各读取一次天气和单位');
+        assert.deepEqual(await evalJS(`(() => {
+            const before = dom.weatherPopover.childElementCount;
+            dom.weatherBtn.click();
+            const opened = dom.weatherPopover.querySelector('#tempUnitToggleBtn')?.textContent;
+            dom.weatherBtn.click();
+            return [before, opened];
+        })()`), [0, '20°C'], '缓存天气详情延迟到首次打开时渲染');
+    } finally {
+        await removeWeatherReadProbe();
+        await send('Network.setBypassServiceWorker', { bypass: false });
+    }
+  });
+
+  await t.test('天气定位共享刷新、零坐标校验及重置后中止回写', async () => {
+    await evalJS(`(() => {
+        window.performanceOriginalFetch = window.fetch;
+        window.performanceWeatherRequests = [];
+        const oldLoc = {name:'旧地点',lat:31,lon:121,timestamp:1};
+        storageSet(CONFIG.KEYS.WEATHER_LOC, oldLoc);
+        storageSet(CONFIG.KEYS.WEATHER_CACHE, {timestamp:1,location:oldLoc,current:{temp:20},daily:[]});
+        window.fetch = async url => {
+            performanceWeatherRequests.push(url);
+            if (url.includes('myip.ipip.net')) return new Promise(resolve => { window.resolvePerformanceLocation = resolve; });
+            if (url.includes('geocoding-api')) return {ok:true,json:async()=>({results:[{country:'中国',admin1:'上海市',name:'上海',latitude:32,longitude:122}]})};
+            if (url.includes('/forecast?')) return {ok:true,json:async()=>({
+                current:{temperature_2m:url.includes('latitude=32&') ? 29 : 21,weather_code:0,is_day:1},daily:{}
+            })};
+            throw new Error('Unexpected weather URL: ' + url);
+        };
+        window.performanceWeatherUpdate = updateWeather(false);
+    })()`);
+    await waitFor(evalJS, 'dom.weatherTemp.textContent === "21°"');
+    assert.equal(await evalJS('storageGet(CONFIG.KEYS.WEATHER_CACHE).current.temp'), 20);
+    const pending = await evalJS(`({busy:isFetchingWeather, shared:updateWeather(false) === performanceWeatherUpdate,
+        forecasts:performanceWeatherRequests.filter(url=>url.includes('/forecast?')).length})`);
+    assert.deepEqual(pending, {busy:true, shared:true, forecasts:1});
+    await evalJS(`(async () => {
+        resolvePerformanceLocation({ok:true,json:async()=>({ret:'ok',data:{location:['中国','上海市','上海市']}})});
+        await performanceWeatherUpdate;
+    })()`);
+    assert.deepEqual(await evalJS(`({busy:isFetchingWeather, temp:storageGet(CONFIG.KEYS.WEATHER_CACHE).current.temp,
+        forecasts:performanceWeatherRequests.filter(url=>url.includes('/forecast?')).length})`), {busy:false,temp:29,forecasts:2});
+    assert.equal(await evalJS(`(async () => {
+        let failures = 0;
+        window.fetch = async () => { failures++; throw new Error('offline'); };
+        storageSet(CONFIG.KEYS.WEATHER_CACHE, {...storageGet(CONFIG.KEYS.WEATHER_CACHE),timestamp:1});
+        try { await updateWeather(false); await updateWeather(false); return failures === 2 && !isFetchingWeather; }
+        finally { window.fetch = performanceOriginalFetch; }
+    })()`), true);
+    console.log('✅ 天气先显示旧地点预报，重新定位全程共享刷新任务，新地点仅请求一次，失败后可重试');
+    const zeroCoordinates = await evalJS(`(async () => {
+        const originalFetch = window.fetch;
+        const getItem = Storage.prototype.getItem;
+        let unitReads = 0;
+        const requests = [];
+        const location = {name:'赤道', fullName:'赤道', lat:0, lon:0, language:'zh-CN', timestamp:Date.now()};
+        const forecast = {current:{temperature_2m:26,weather_code:0}, daily:{}};
+        try {
+            window.fetch = async url => {
+                requests.push(url);
+                if (url.includes('/forecast?')) return {ok:true,json:async()=>forecast};
+                throw new Error('location offline');
+            };
+            storageSet(CONFIG.KEYS.WEATHER_LOC, location);
+            storageSet(CONFIG.KEYS.WEATHER_CACHE, {timestamp:1,location,current:{temp:20},daily:[]});
+            Storage.prototype.getItem = function(key) {
+                if (key === CONFIG.KEYS.TEMP_UNIT) unitReads++;
+                return getItem.call(this, key);
+            };
+            await updateWeather(false);
+            Storage.prototype.getItem = getItem;
+            const cached = requests.length === 1 && requests[0].includes('latitude=0&longitude=0&')
+                && storageGet(CONFIG.KEYS.WEATHER_CACHE).current.temp === 26;
+
+            requests.length = 0;
+            await updateWeather(true);
+            const fallback = requests.some(url => url.includes('latitude=0&longitude=0&'));
+
+            storageRemove(CONFIG.KEYS.WEATHER_LOC);
+            storageRemove(CONFIG.KEYS.WEATHER_CACHE);
+            requests.length = 0;
+            let coordinates = [0, 0];
+            window.fetch = async url => {
+                requests.push(url);
+                if (url.includes('/forecast?')) return {ok:true,json:async()=>forecast};
+                if (url.includes('ipwho.is')) return {ok:true,json:async()=>({success:true,latitude:coordinates[0],longitude:coordinates[1],city:'赤道'})};
+                throw new Error('primary location offline');
+            };
+            await updateWeather(true);
+            const located = storageGet(CONFIG.KEYS.WEATHER_CACHE)?.location;
+            const acceptedZero = located?.lat === 0 && located?.lon === 0
+                && requests.some(url => url.includes('latitude=0&longitude=0&'));
+            coordinates = [91, 181];
+            requests.length = 0;
+            await updateWeather(true);
+            return {cached, unitReads, fallback, located:acceptedZero,
+                rejectedOutOfRange:storageGet(CONFIG.KEYS.WEATHER_LOC)?.lat === 0
+                    && !requests.some(url => url.includes('latitude=91&longitude=181&'))};
+        } finally { window.fetch = originalFetch; Storage.prototype.getItem = getItem; }
+    })()`);
+    assert.deepEqual(zeroCoordinates, {cached:true, unitReads:1, fallback:true, located:true, rejectedOutOfRange:true});
+    console.log('✅ 零经纬度可复用缓存、定位失败时回退，并接受 IP 定位返回的零坐标');
+
+    await evalJS(`(() => {
+        window.resetWeatherOriginalFetch = window.fetch;
+        const old = {name:'重置前地点',lat:1,lon:2,timestamp:1};
+        storageSet(CONFIG.KEYS.WEATHER_LOC, old);
+        storageSet(CONFIG.KEYS.WEATHER_CACHE,{timestamp:1,location:old,current:{temp:22},daily:[]});
+        renderWeatherCapsule(storageGet(CONFIG.KEYS.WEATHER_CACHE));
+        renderWeatherPopover(storageGet(CONFIG.KEYS.WEATHER_CACHE));
+        window.fetch = async (url, {signal}) => {
+            if (url.includes('/forecast?')) return {ok:false,status:503};
+            if (url.includes('myip.ipip.net')) return {ok:false,status:503};
+            if (url.includes('ipwho.is')) return new Promise(resolve => {
+                window.resetWeatherSignal = signal;
+                window.releaseOldLocation = () => resolve({ok:true,json:async()=>({success:true,city:'迟到地点',latitude:40,longitude:50})});
+            });
+            throw new Error('Unexpected URL: ' + url);
+        };
+        window.oldWeatherTask = updateWeather(false);
+    })()`);
+    await waitFor(evalJS, '!!window.releaseOldLocation');
+    await evalJS(`(async () => { await openEditModal(); resetAllSettings(); dom.confirmOkBtn.click(); })()`);
+    await waitFor(evalJS, '!state.editOpen && resetWeatherSignal.aborted');
+    const empty = `!isFetchingWeather && !storageGet(CONFIG.KEYS.WEATHER_LOC) && !storageGet(CONFIG.KEYS.WEATHER_CACHE)
+        && dom.weatherTemp.textContent === '--°' && !dom.weatherPopover.textContent.includes('重置前地点')`;
+    assert.equal(await evalJS(empty), true);
+    await evalJS(`(async () => { releaseOldLocation(); await oldWeatherTask; })()`);
+    assert.equal(await evalJS(empty), true);
+    await evalJS('window.fetch = resetWeatherOriginalFetch');
+    console.log('✅ 恢复默认立即清空天气，旧定位返回后也不能回写或复原界面');
+  });
+});

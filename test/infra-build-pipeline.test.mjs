@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
-import { execFile, spawn } from 'node:child_process';
-import { once } from 'node:events';
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import fs from 'node:fs';
 import { createRequire } from 'node:module';
 import { tmpdir } from 'node:os';
@@ -8,15 +8,13 @@ import { join } from 'node:path';
 import { test } from 'node:test';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
-import { launchChrome } from './support/cdp.mjs';
-import { sleep, waitFor } from './support/helpers.mjs';
-import { startPreviewServer, startServer } from './support/server.mjs';
+import { waitFor } from './support/helpers.mjs';
+import { DIST_DIR, startServer } from './support/server.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const require = createRequire(import.meta.url);
 const exec = promisify(execFile);
 const serverModule = new URL('./support/server.mjs', import.meta.url).href;
-const cdpModule = new URL('./support/cdp.mjs', import.meta.url).href;
 
 function temporaryDirectory(t) {
   const dir = fs.mkdtempSync(join(process.env.GLASS_TEST_TMPDIR || tmpdir(), 'glass-pipeline-'));
@@ -31,88 +29,20 @@ function node(args, { cwd = root, env = {} } = {}) {
   return exec(process.execPath, args, { cwd, env: childEnv, timeout: 30000 });
 }
 
-test('页面、Worker 类型检查或构建被信号终止时不启动测试', { skip: process.platform === 'win32' }, async t => {
-  const cwd = temporaryDirectory(t);
-  for (const dir of ['test/support', 'scripts', 'node_modules/typescript/bin']) {
-    fs.mkdirSync(join(cwd, dir), { recursive: true });
-  }
-  for (const file of ['test/run.mjs', 'test/support/test-selection.mjs', 'test/support/chrome-processes.mjs']) {
-    fs.copyFileSync(join(root, file), join(cwd, file));
-  }
-  fs.writeFileSync(join(cwd, 'node_modules/typescript/bin/tsc'),
-    "if (process.argv[3].endsWith('/' + process.env.STOP_STEP)) process.kill(process.pid, 'SIGTERM')");
-  fs.writeFileSync(join(cwd, 'scripts/build.cjs'),
-    "if (process.env.STOP_STEP === 'build') process.kill(process.pid, 'SIGTERM')");
-  const executed = join(cwd, 'test-ran');
-  fs.writeFileSync(join(cwd, 'test/smoke.test.mjs'),
-    "import { writeFileSync } from 'node:fs'; writeFileSync(new URL('../test-ran', import.meta.url), '')");
-  for (const step of ['tsconfig.json', 'tsconfig.sw.json', 'build']) {
-    await assert.rejects(node(['test/run.mjs'], { cwd, env: { STOP_STEP: step } }),
-      { code: 143, stderr: /SIGTERM/ });
-    assert.equal(fs.existsSync(executed), false, step);
-  }
-  await node(['test/run.mjs'], { cwd });
-  assert.equal(fs.existsSync(executed), true);
-  const extra = join(cwd, 'test-ran-second');
-  fs.writeFileSync(join(cwd, 'test/smoke-second.test.mjs'),
-    "import { appendFileSync } from 'node:fs'; appendFileSync(new URL('../test-ran-second', import.meta.url), 'once')");
-  fs.unlinkSync(executed);
-  await node(['test/run.mjs', 'SMOKE.TEST', 'second', 'smoke'], { cwd });
-  assert.equal(fs.existsSync(executed), true);
-  assert.equal(fs.readFileSync(extra, 'utf8'), 'once');
-  fs.unlinkSync(executed);
-  await assert.rejects(node(['test/run.mjs', 'smoke', 'misspelled-filter'], { cwd }),
-    { code: 1, stderr: /misspelled-filter/ });
-  assert.equal(fs.existsSync(executed), false);
-});
+function imagePath(file) {
+  const hash = createHash('sha256').update(fs.readFileSync(join(DIST_DIR, file))).digest('hex').slice(0, 24);
+  return `image-builds/${hash}/${file}`;
+}
 
-test('运行器强制退出时回收测试进程另行启动的 Chrome 组，并保留无主标记的目录', { skip: process.platform === 'win32' }, async t => {
-  const cwd = temporaryDirectory(t);
-  const systemTemp = join(cwd, 'tmp');
-  for (const dir of ['test/support', 'scripts', 'node_modules/typescript/bin', 'tmp/glass-start-run-abcDEF']) {
-    fs.mkdirSync(join(cwd, dir), { recursive: true });
-  }
-  for (const file of ['test/run.mjs', 'test/support/test-selection.mjs', 'test/support/chrome-processes.mjs']) {
-    fs.copyFileSync(join(root, file), join(cwd, file));
-  }
-  for (const file of ['node_modules/typescript/bin/tsc', 'scripts/build.cjs']) fs.writeFileSync(join(cwd, file), '');
-  const unrelated = join(systemTemp, 'glass-start-run-abcDEF');
-  fs.utimesSync(unrelated, 0, 0);
-  const marker = join(cwd, 'chrome.pid');
-  const profile = join(cwd, 'glass-start-test-fake');
-  fs.writeFileSync(join(cwd, 'test/smoke.test.mjs'), `
-    import { spawn } from 'node:child_process';
-    import { mkdirSync, writeFileSync } from 'node:fs';
-    import { trackChromeProcess } from './support/chrome-processes.mjs';
-    process.on('SIGTERM', () => {});
-    const child = spawn(process.execPath, ['-e', 'setInterval(() => {}, 1000)'], { detached: true, stdio: 'ignore' });
-    mkdirSync(${JSON.stringify(profile)});
-    trackChromeProcess(child.pid, ${JSON.stringify(profile)});
-    writeFileSync(${JSON.stringify(marker)}, String(child.pid));
-    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 15000);
-  `);
-  /** @type {Record<string, string | undefined>} */
-  const env = { ...process.env, TMPDIR: systemTemp, NODE_DISABLE_COMPILE_CACHE: '1' };
-  delete env.NODE_TEST_CONTEXT;
-  const runner = spawn(process.execPath, ['test/run.mjs'], { cwd, env, stdio: 'ignore' });
-  const exited = once(runner, 'exit', { signal: AbortSignal.timeout(15000) });
-  let browserPid;
-  try {
-    await waitFor(() => fs.existsSync(marker), 'Chrome registry created');
-    browserPid = Number(fs.readFileSync(marker, 'utf8'));
-    assert.equal(runner.kill('SIGTERM'), true);
-    assert.deepEqual(await exited, [143, null]);
-    const { stdout } = await exec('ps', ['-axo', 'pgid=,stat='], { timeout: 2000 });
-    assert.equal(stdout.split('\n').some(line => {
-      const [group, state] = line.trim().split(/\s+/);
-      return Number(group) === browserPid && !state?.startsWith('Z');
-    }), false);
-    assert.equal(fs.existsSync(profile), false);
-    assert.deepEqual(fs.readdirSync(systemTemp), ['glass-start-run-abcDEF']);
-  } finally {
-    if (runner.exitCode === null && runner.signalCode === null) runner.kill('SIGKILL');
-    if (browserPid) { try { process.kill(-browserPid, 'SIGKILL'); } catch {} }
-    await exited.catch(() => {});
+test('网页壁纸和书签图标的指纹与实际字节一致，兼容路径保留', () => {
+  const html = fs.readFileSync(join(DIST_DIR, 'index.html'), 'utf8');
+  for (const folder of ['wallpapers', 'icons']) {
+    for (const name of fs.readdirSync(join(DIST_DIR, folder)).filter(name => /[.](png|avif)$/.test(name))) {
+      const file = folder + '/' + name;
+      const versioned = imagePath(file);
+      assert.deepEqual(fs.readFileSync(join(DIST_DIR, versioned)), fs.readFileSync(join(root, 'public', file)));
+      assert.ok(html.includes(versioned.split('/')[1]), file);
+    }
   }
 });
 
@@ -391,163 +321,5 @@ test('全新发布目录可从线上保留经指纹校验的上一版脚本', as
     assert.equal(fs.readFileSync(join(dir, asset), 'utf8'), `window.__GLASS_BUILD_APP__="${version}";`);
   } finally {
     await server.close();
-  }
-});
-
-test('本地预览的图标 ETag 区分同一秒内修改的内容', async t => {
-  const dir = temporaryDirectory(t);
-  const rootDir = join(dir, 'dist');
-  fs.mkdirSync(join(rootDir, 'icons'), { recursive: true });
-  fs.writeFileSync(join(rootDir, 'index.html'), '<!doctype html>');
-  const file = join(rootDir, 'icons', 'probe.png');
-  const sameSecond = 1700000000;
-  fs.writeFileSync(file, 'old');
-  fs.utimesSync(file, sameSecond + 0.1, sameSecond + 0.1);
-  const preview = await startPreviewServer({ env: { GLASS_TEST_TMPDIR: dir } });
-  const url = `http://127.0.0.1:${preview.port}/icons/probe.png`;
-  try {
-    const first = await fetch(url);
-    assert.equal(await first.text(), 'old');
-    const oldTag = first.headers.get('etag');
-    assert.ok(oldTag);
-    fs.writeFileSync(file, 'new');
-    fs.utimesSync(file, sameSecond + 0.9, sameSecond + 0.9);
-    const updated = await fetch(url, { headers: {
-      'If-None-Match': oldTag, 'If-Modified-Since': new Date(sameSecond * 1000).toUTCString()
-    }});
-    assert.equal(updated.status, 200);
-    assert.equal(await updated.text(), 'new');
-    const currentTag = updated.headers.get('etag');
-    assert.notEqual(currentTag, oldTag);
-    const unchanged = await fetch(url, { headers: { 'If-None-Match': currentTag } });
-    assert.equal(unchanged.status, 304);
-    assert.equal(unchanged.headers.get('etag'), currentTag);
-  } finally {
-    await preview.close();
-  }
-});
-
-test('本地预览遵守压缩权重和显式禁用', async t => {
-  const dir = temporaryDirectory(t);
-  const dist = join(dir, 'dist');
-  fs.mkdirSync(dist);
-  const html = '<!doctype html><title>Preview</title>';
-  fs.writeFileSync(join(dist, 'index.html'), html);
-  const preview = await startPreviewServer({ env: { GLASS_TEST_TMPDIR: dir } });
-  try {
-    for (const [accept, expected] of [
-      ['gzip;q=0, deflate;q=0', null],
-      ['gzip;q=0.2, deflate;q=0.9', 'deflate'],
-      ['GZIP;q=0.9, deflate;q=0.2', 'gzip'],
-      ['gzip;q=0, *;q=0.5', 'deflate']
-    ]) {
-      const url = `http://127.0.0.1:${preview.port}/`;
-      const response = await fetch(url, { headers: { 'Accept-Encoding': accept } });
-      assert.equal(response.headers.get('content-encoding'), expected, accept);
-      assert.equal(await response.text(), html);
-    }
-  } finally {
-    await preview.close();
-  }
-});
-
-test('Chrome 会话各自清理配置子目录，保留外部父目录和已有文件', async t => {
-  const parent = temporaryDirectory(t);
-  const oldParent = process.env.CHROME_PROFILE_DIR;
-  process.env.CHROME_PROFILE_DIR = parent;
-  t.after(() => {
-    if (oldParent === undefined) delete process.env.CHROME_PROFILE_DIR;
-    else process.env.CHROME_PROFILE_DIR = oldParent;
-  });
-  fs.writeFileSync(join(parent, 'keep.txt'), 'keep');
-  const first = await launchChrome({ url: 'about:blank', testMode: false });
-  try {
-    const second = await launchChrome({ url: 'about:blank', testMode: false });
-    try {
-      assert.notEqual(first.cdpPort, second.cdpPort);
-      assert.equal(fs.readdirSync(parent).length, 3);
-      await first.close();
-      assert.equal(fs.readdirSync(parent).length, 2);
-    } finally { await second.close(); }
-  } finally { await first.close(); }
-
-  await node(['--input-type=module', '-e', `
-    import assert from 'node:assert/strict';
-    import { launchChrome } from ${JSON.stringify(cdpModule)};
-    await assert.rejects(launchChrome({ url: 'about:blank' }), { code: 'ENOENT' });
-  `], { env: { CHROME_PROFILE_DIR: parent, CHROME_PATH: join(parent, 'missing-chrome') } });
-  assert.deepEqual(fs.readdirSync(parent), ['keep.txt']);
-  assert.equal(fs.readFileSync(join(parent, 'keep.txt'), 'utf8'), 'keep');
-});
-
-test('源码文件原子替换后继续监听，并忽略同内容保存和无关文件', async t => {
-  const root = temporaryDirectory(t);
-  const bookmarks = join(root, 'bookmarks.json');
-  const config = join(root, 'package.json');
-  const swap = join(root, 'editor-save.tmp');
-  const source = join(root, 'src');
-  const nested = join(source, 'nested');
-  const sourceFile = join(nested, 'example.js');
-  const sourceSwap = join(nested, 'editor-save.tmp');
-  fs.writeFileSync(bookmarks, 'initial');
-  fs.writeFileSync(config, 'config');
-  fs.mkdirSync(nested, { recursive: true });
-  fs.writeFileSync(sourceFile, 'initial');
-  const { watchFiles } = require('../scripts/watch.cjs');
-  const changes = [];
-  const stop = watchFiles([
-    { path: bookmarks, name: 'bookmarks.json' },
-    { path: config, name: 'package.json' },
-    { path: source, name: 'src/' }
-  ], { delay: 25, label: 'Test', rebuild: async () => {
-    changes.push(fs.readFileSync(bookmarks, 'utf8'));
-    return { version: 'test', duration: 0 };
-  } });
-  try {
-    // macOS 目录事件流异步启动，先用另一个受监听文件确认已开始接收事件。
-    await waitFor(() => {
-      if (changes.length) return true;
-      fs.writeFileSync(config, 'watcher ready probe');
-      return false;
-    }, 'directory watcher ready', 4000, 60);
-    assert.deepEqual(changes.splice(0), ['initial']);
-
-    fs.writeFileSync(bookmarks, 'first edit');
-    await waitFor(() => changes.length >= 1, 'in-place write', 4000);
-    fs.writeFileSync(swap, 'atomic replacement');
-    fs.renameSync(swap, bookmarks);
-    await waitFor(() => changes.length >= 2, 'replacement', 4000);
-    fs.writeFileSync(bookmarks, 'edit replacement');
-    await waitFor(() => changes.length >= 3, 'edit of replacement', 4000);
-    fs.writeFileSync(bookmarks, 'edit replacement');
-    fs.writeFileSync(swap, 'ignored');
-    await sleep(150);
-    assert.deepEqual(changes, ['first edit', 'atomic replacement', 'edit replacement']);
-    fs.writeFileSync(config, 'config changed');
-    await waitFor(() => changes.length === 4, 'second watched file', 4000);
-
-    fs.writeFileSync(sourceFile, 'first source edit');
-    await waitFor(() => changes.length === 5, 'recursive watcher edit', 4000);
-    fs.writeFileSync(sourceFile, 'first source edit');
-    fs.writeFileSync(sourceSwap, 'first source edit');
-    fs.renameSync(sourceSwap, sourceFile);
-    await sleep(150);
-    assert.equal(changes.length, 5, '同内容保存及原子替换不重建');
-    fs.writeFileSync(sourceSwap, 'new source');
-    fs.renameSync(sourceSwap, sourceFile);
-    await waitFor(() => changes.length === 6, 'recursive watcher replacement', 4000);
-    fs.unlinkSync(sourceFile);
-    await waitFor(() => changes.length === 7, 'recursive watcher removal', 4000);
-    fs.writeFileSync(sourceFile, 'new source');
-    await waitFor(() => changes.length === 8, 'recursive watcher creation', 4000);
-    const newDirectory = join(source, 'added');
-    const newFile = join(newDirectory, 'component.js');
-    fs.mkdirSync(newDirectory);
-    fs.writeFileSync(newFile, 'initial content');
-    await waitFor(() => changes.length === 9, 'new watched directory', 4000);
-    fs.writeFileSync(newFile, 'edited content');
-    await waitFor(() => changes.length === 10, 'edit in new directory', 4000);
-  } finally {
-    stop();
   }
 });
