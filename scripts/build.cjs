@@ -165,7 +165,7 @@ function copyPublicAssets(targetDir, extension) {
  * @param {{ extension: boolean, version: string, webHeader: string, hashes: Record<string, string> }} options
  */
 function buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader, hashes }) {
-    logSection('2/4', '📑 构建 Service Worker 与静态资产 (sw.js & assets)');
+    logSection('4/4', '📑 构建 Service Worker 与静态资产 (sw.js & assets)');
     const assetsStart = Date.now();
     
     // Service Worker
@@ -227,7 +227,7 @@ function buildAppJavaScript({ testMode = false, extension = false, version = 'ap
  */
 function processProductionAppJs(targetDir, { extension, version, uploads }) {
     const script = extension ? 'app.js' : appScriptPath(version);
-    logSection('3/4', `⚡ 提取并压缩生产脚本 (${script})`);
+    logSection('2/4', `⚡ 提取并压缩生产脚本 (${script})`);
 
     if (!fs.existsSync(PATHS.srcMainJs)) {
         throw new Error(`未能在 ${PATHS.srcMainJs} 中找到主入口模块`);
@@ -305,7 +305,7 @@ function collectInlineScriptHashes(html) {
  * @param {{ version: string, appVersion: string, extension: boolean, hashes: Record<string, string>, uploads: ReturnType<typeof readImageSearchUploads> }} options
  */
 function processProductionHtml(compiledCss, targetDir, { version: buildVersion, appVersion, extension, uploads, hashes }) {
-    logSection('4/4', '🔧 处理生产环境页面 (dist/index.html)');
+    logSection('3/4', '🔧 处理生产环境页面 (dist/index.html)');
     const htmlStart = Date.now();
     let prodHtmlContent = fs.readFileSync(PATHS.srcIndexHtml, 'utf-8');
     prodHtmlContent = replaceOnce(prodHtmlContent, '/* INJECT_IMAGE_HASHES */ {}', JSON.stringify(hashes));
