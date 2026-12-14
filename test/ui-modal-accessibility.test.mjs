@@ -301,6 +301,17 @@ test('原生模态隔离背景，按栈顺序归还焦点', async () => {
     await send('Emulation.setEmulatedMedia', { features:[{name:'prefers-reduced-motion', value:'reduce'}] });
     await evalJS('dom.editBookmarksBtn.focus(); openEditModal()');
     assert.equal(await evalJS('document.activeElement.id'), 'tab-btn-bookmarks');
+    assert.equal(await evalJS(`(() => {
+      document.dispatchEvent(new KeyboardEvent('keydown', { key: '/', metaKey: true, bubbles: true, cancelable: true }));
+      const blocked = !dom.shortcutModal.open && OverlayStack.top()?.id === 'editModal';
+      const desktopCity = getComputedStyle(dom.weatherCity).fontSize;
+      dom.updateReloadBtn.disabled = true;
+      const waitCursor = getComputedStyle(dom.updateReloadBtn).cursor;
+      dom.updateReloadBtn.disabled = false;
+      const radios = [...dom.languageList.querySelectorAll('[role="radio"]')];
+      const rovingOk = radios.filter(r => r.tabIndex === 0).length === 1 && radios.filter(r => r.tabIndex === -1).length === 2;
+      return blocked && desktopCity === '12px' && waitCursor === 'wait' && rovingOk;
+    })()`), true);
     const { root: document } = await send('DOM.getDocument');
     const { nodeId } = await send('DOM.querySelector', { nodeId:document.nodeId, selector:'#searchInput' });
     const ax = await send('Accessibility.getPartialAXTree', { nodeId, fetchRelatives:false });

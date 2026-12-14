@@ -934,6 +934,33 @@ try {
     await evalJS(`dom.confirmOkBtn.click(); setTransitionMode('classic'); resetAllSettings(); dom.confirmOkBtn.click()`);
     await waitFor(evalJS, '!state.editOpen');
     assert.equal(await evalJS(`getTransitionMode() === 'sheet' && document.documentElement.dataset.transitionMode === 'sheet' && !localStorage.getItem(CONFIG.KEYS.TRANSITION_MODE) && document.querySelector('.settings-transition-btn[data-mode="sheet"]').getAttribute('aria-pressed') === 'true'`), true);
+
+    assert.equal(await evalJS(`(async () => {
+      await openEditModal();
+      previewDraftMaskOpacity('invalid');
+      const invalidOp = modalState.draftMaskOpacity;
+      previewDraftMaskOpacity(120);
+      const highOp = modalState.draftMaskOpacity;
+      previewDraftMaskOpacity(-5);
+      const lowOp = modalState.draftMaskOpacity;
+      dom.languageBtn.click();
+      dom.languageList.querySelector('[data-lang="en"]').click();
+      dom.cancelLanguageBtn.click();
+      dom.languageBtn.click();
+      dom.languageList.querySelector('[data-lang="en"]').click();
+      OverlayStack.pop('languageModal');
+      cancelEditModal();
+      const revertedLang = modalState.draftLanguage;
+      const checkedLang = dom.languageList.querySelector('[aria-checked="true"]')?.dataset.lang;
+      dom.resetEditBtn.setAttribute('aria-expanded', 'false');
+      showConfirm('信息提示', null, '提示');
+      const neutralOk = dom.confirmModal.classList.contains('confirm-neutral')
+        && !dom.confirmModal.hasAttribute('role')
+        && dom.resetEditBtn.getAttribute('aria-expanded') === 'false';
+      OverlayStack.top()?.close();
+      return invalidOp === CONFIG.APPEARANCE.DEFAULT_MASK_OPACITY && highOp === CONFIG.APPEARANCE.MAX_MASK_OPACITY
+        && lowOp === 0 && revertedLang === 'auto' && checkedLang === 'auto' && neutralOk;
+    })()`), true);
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });
   }

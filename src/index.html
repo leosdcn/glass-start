@@ -212,7 +212,7 @@
                 <svg class="size-4 sm:size-4.5 shrink-0" aria-hidden="true"><use href="#icon-arrow-up-circle"/></svg>
                 <span id="updateNoticeText" class="truncate tracking-tight leading-normal" data-i18n="ui.update.available">有新版本</span>
             </button>
-            <span role="status" aria-live="polite" class="sr-only" data-i18n="ui.update.available"></span>
+            <span role="status" aria-live="polite" class="sr-only"></span>
         </div>
 
         <!-- 右上角天气胶囊，随起始页一起切屏。 -->
@@ -221,7 +221,7 @@
                 <span id="weatherIcon" aria-hidden="true" class="text-sm sm:text-base leading-none select-none flex items-center justify-center"></span>
                 <span id="weatherTemp" hidden class="tabular-nums font-semibold tracking-tight leading-none">--°</span>
                 <span aria-hidden="true" class="text-white/30 font-light select-none">·</span>
-                <span id="weatherCity" class="text-white/80 max-w-22 sm:max-w-30 truncate text-2xs-plus sm:text-xs tracking-[-0.012em]" data-i18n="ui.weather">天气</span>
+                <span id="weatherCity" class="text-white/80 max-w-22 sm:max-w-30 truncate text-2xs-plus sm:text-xs" data-i18n="ui.weather">天气</span>
             </button>
             <!-- 下拉天气预报卡片 -->
             <div id="weatherPopover" role="dialog" aria-modal="false" aria-label="实时天气详细预报" inert aria-hidden="true" class="dropdown-menu absolute p-3.5 sm:p-4 glass-strong apple-radius z-[var(--z-dropdown)] select-none" data-i18n-aria-label="ui.current.weather.and.forecast"></div>
@@ -285,7 +285,7 @@
                 <div id="dropdownMenu" role="menu" aria-label="搜索引擎选项" inert aria-hidden="true" class="dropdown-menu absolute top-full left-0 glass-strong apple-radius p-2 min-w-35 z-[var(--z-dropdown)] select-none" data-i18n-aria-label="ui.search.engines"></div>
                 <!-- 搜索实时建议联想下拉框 (Spotlight 风格全宽下拉面板) -->
                 <div id="suggestionMenu" role="listbox" aria-label="搜索建议" inert aria-hidden="true" class="dropdown-menu absolute top-full left-0 right-0 w-full glass-strong apple-radius p-2 z-[var(--z-dropdown)] max-h-suggestions-max overflow-y-auto overscroll-contain select-none" data-i18n-aria-label="ui.search.suggestions"></div>
-                <p id="imageSearchStatus" role="status" class="pointer-events-none absolute inset-x-0 top-full mt-2 px-2 text-sm text-rose-200"></p>
+                <p id="imageSearchStatus" role="status" class="pointer-events-none absolute inset-x-0 top-full z-10 mt-2 px-2 text-sm text-rose-200"></p>
             </form>
             <form hidden method="post" enctype="multipart/form-data">
                 <input id="imageSearchInput" type="file" accept="image/*" aria-label="以图搜图" data-i18n-aria-label="ui.search.by.image">
@@ -357,8 +357,8 @@
                 </div>
                 <div class="relative shrink-0 flex items-center">
                     <span id="languageSaveHint" class="sr-only" data-i18n="language.reload">点击完成后刷新生效</span>
-                    <button id="languageBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="languageModal" aria-describedby="languageSaveHint" aria-label="选择界面语言" class="group relative flex items-center justify-center h-7 px-3 gap-1.5 rounded-full bg-white/8 hover:bg-white/14 border border-white/12 text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 cursor-pointer shadow-sm select-none" data-i18n-aria-label="language.label">
-                        <svg class="size-3.5 text-white/70 group-hover:text-white/95 pointer-events-none shrink-0 transition-colors" aria-hidden="true"><use href="#icon-globe"/></svg>
+                    <button id="languageBtn" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="languageModal" aria-describedby="languageSaveHint" aria-label="选择界面语言" class="group relative flex items-center justify-center h-7 px-3 gap-1.5 rounded-full bg-white/8 enabled:hover:bg-white/14 border border-white/12 text-white/85 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 cursor-pointer shadow-sm select-none" data-i18n-aria-label="language.label">
+                        <svg class="size-3.5 text-white/70 group-enabled:group-hover:text-white/95 pointer-events-none shrink-0 transition-colors" aria-hidden="true"><use href="#icon-globe"/></svg>
                         <span class="text-xs font-medium text-white/90 select-none leading-none pointer-events-none" data-i18n="language.btn">界面语言</span>
                     </button>
                 </div>
@@ -640,15 +640,15 @@
 
             <!-- 语言选项列表 (采用 Endonym 自称母语显示，具备无限纵向扩展性) -->
             <div id="languageList" role="radiogroup" aria-label="界面语言" data-i18n-aria-label="language.label" class="flex-1 overflow-y-auto min-h-0 space-y-2 p-1 -m-1 text-xs select-none">
-                <button type="button" data-lang="auto" role="radio" aria-checked="true" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
+                <button type="button" data-lang="auto" role="radio" tabindex="0" aria-checked="true" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
                     <span class="text-sm font-medium text-white/90" data-i18n="language.autoFollow">自动 (跟随浏览器)</span>
                     <svg class="lang-check size-4 text-white shrink-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>
                 </button>
-                <button type="button" data-lang="zh-CN" role="radio" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
+                <button type="button" data-lang="zh-CN" role="radio" tabindex="-1" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
                     <span class="text-sm font-medium text-white/90" lang="zh-CN">简体中文</span>
                     <svg class="lang-check size-4 text-white shrink-0 opacity-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>
                 </button>
-                <button type="button" data-lang="en" role="radio" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
+                <button type="button" data-lang="en" role="radio" tabindex="-1" aria-checked="false" class="language-modal-item w-full flex items-center justify-between p-3 glass-subcard text-left">
                     <span class="text-sm font-medium text-white/90" lang="en">English</span>
                     <svg class="lang-check size-4 text-white shrink-0 opacity-0 transition-opacity duration-150" aria-hidden="true"><use href="#icon-check"/></svg>
                 </button>

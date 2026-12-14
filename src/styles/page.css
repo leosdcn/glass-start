@@ -3,10 +3,6 @@
 /* ==========================================================================
    SETTINGS & DESIGN TOKENS (设计令牌与基础配置)
    ========================================================================== */
-/* 字号与字距工具类 */
-.text-2xs { font-size: 0.625rem; letter-spacing: -0.012em; }
-.text-2xs-plus { font-size: 0.6875rem; letter-spacing: -0.012em; }
-
 :root {
     color-scheme: dark;
     --bg-base: #0f172a;
@@ -99,12 +95,14 @@ textarea:-webkit-autofill:focus {
 * { scrollbar-width:none; }
 *::-webkit-scrollbar { display:none; }
 
-/* 显式设置按钮光标，并清除移动端点击高亮。 */
-button, [role="button"] {
-    cursor: pointer;
-    -webkit-tap-highlight-color: transparent;
+/* 显式设置按钮光标，并清除移动端点击高亮（放在 base 层以允许 Tailwind 工具类覆盖）。 */
+@layer base {
+    button, [role="button"] {
+        cursor: pointer;
+        -webkit-tap-highlight-color: transparent;
+    }
+    button:disabled { cursor: not-allowed; }
 }
-button:disabled { cursor: not-allowed; }
 
 /* 内侧焦点轮廓避免被卡片容器裁切，不改变静态几何或品牌色。 */
 :is(.bookmark-item, .nav-bookmark, .sidebar-item, .preset-bg-card, .picker-item):focus-visible {
@@ -524,18 +522,6 @@ textarea::placeholder {
 [draggable="true"] { cursor: grab; }
 [draggable="true"]:active { cursor: grabbing; }
 
-.sr-only {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    padding: 0;
-    margin: -1px;
-    overflow: hidden;
-    clip: rect(0, 0, 0, 0);
-    white-space: nowrap;
-    border: 0;
-}
-
 /* ===== 按压缩放反馈 ===== */
 :is(#editBookmarksBtn, #imageSearchBtn, #searchClearBtn, #weatherBtn, #updateReloadBtn, #navHint):enabled:active {
     background-color: rgba(255, 255, 255, 0.22);
@@ -550,7 +536,7 @@ textarea::placeholder {
 @layer components {
     :where(
         #weatherBtn, #updateReloadBtn, #navHint, #editBookmarksBtn,
-        #weatherRefreshBtn, #weatherErrorRetryBtn,
+        #weatherRefreshBtn, #weatherErrorRetryBtn, #tempUnitToggleBtn,
         #engineBtn, #imageSearchBtn, #searchClearBtn,
         #languageBtn, #cancelEditBtn, #cancelLanguageBtn, #resetBgBtn, #urlBgConfirmBtn, #urlBgCancelBtn,
         .drag-handle, .del-btn,
@@ -797,9 +783,9 @@ html[data-screen="nav"] #editBookmarksBtn {
 }
 
 #weatherRefreshBtn {
-    transition: background-color var(--duration-micro) ease;
+    transition: background-color var(--duration-micro) ease, scale var(--button-press-duration, var(--duration-press-up)) var(--button-press-ease, var(--ease-spring));
 }
-#weatherRefreshBtn:active {
+#weatherRefreshBtn:active:not([aria-disabled="true"]) {
     background-color: rgba(255, 255, 255, 0.22);
 }
 #weatherRefreshBtn svg {
@@ -886,7 +872,7 @@ html.is-chrome .nav-initial-entry .nav-bookmark.nav-bookmark-with-desc {
    ========================================================================== */
 /* 窄屏与混合触屏设备使用独立触控区域；内联紧凑按钮（拖拽手柄、删除、语言胶囊、微型恢复）保持视觉尺寸，通过 ::before 扩展热区。 */
 @media (max-width: 639.98px), (any-pointer: coarse) {
-    :is(#editModal, #bookmarkPicker, #shortcutModal, #creditsModal, #confirmModal) button:not(
+    :is(#editModal, #bookmarkPicker, #shortcutModal, #creditsModal, #confirmModal, #languageModal) button:not(
         #languageBtn, .drag-handle, .del-btn, #resetBgBtn
     ) {
         min-width: 44px;
@@ -895,11 +881,16 @@ html.is-chrome .nav-initial-entry .nav-bookmark.nav-bookmark-with-desc {
     #editModal :is(.edit-name, .edit-url) {
         min-height: 44px;
     }
+    #weatherErrorRetryBtn {
+        min-width: 44px;
+        min-height: 44px;
+    }
 
     :is(
         #languageBtn, #resetBgBtn,
         .drag-handle, .del-btn,
-        #engineBtn, #imageSearchBtn, #searchClearBtn
+        #engineBtn, #imageSearchBtn, #searchClearBtn,
+        #weatherRefreshBtn, #tempUnitToggleBtn
     )::before {
         min-width: 44px;
         min-height: 44px;

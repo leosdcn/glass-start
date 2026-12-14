@@ -162,10 +162,11 @@ export function bindEvents() {
         }
 
         if ((e.key === '/' || e.code === 'Slash') && (e.metaKey || e.ctrlKey)) {
-            e.preventDefault();
             if (OverlayStack.top()?.id === 'shortcutModal') {
+                e.preventDefault();
                 closeShortcutModal();
-            } else {
+            } else if (!OverlayStack.topModal()) {
+                e.preventDefault();
                 openShortcutModal();
             }
             return;

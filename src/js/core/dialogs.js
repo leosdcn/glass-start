@@ -12,7 +12,7 @@ let activeConfirmCleanup = null;
  * @param {{triggerEl?: Element | null, okText?: string, tone?: string, cancelText?: string, signal?: AbortSignal}} [options]
  */
 export function showConfirm(message, onConfirm, title = t('ui.confirm.reset.2'), {
-    triggerEl = null, okText = '', tone = 'danger', cancelText = t('ui.cancel'), signal
+    triggerEl = null, okText = '', tone, cancelText = t('ui.cancel'), signal
 } = {}) {
     if (signal?.aborted) return;
     const modal = dom.confirmModal;
@@ -29,8 +29,9 @@ export function showConfirm(message, onConfirm, title = t('ui.confirm.reset.2'),
     activeConfirmCleanup?.();
 
     const isNotify = onConfirm == null;
-    modal.classList.toggle('confirm-neutral', tone === 'neutral');
-    if (tone === 'neutral') modal.removeAttribute('role');
+    const effectiveTone = tone ?? (isNotify ? 'neutral' : 'danger');
+    modal.classList.toggle('confirm-neutral', effectiveTone === 'neutral');
+    if (effectiveTone === 'neutral') modal.removeAttribute('role');
     else modal.setAttribute('role', 'alertdialog');
     okBtn.textContent = isNotify ? t('ui.got.it') : (okText || t('ui.confirm'));
     cancelBtn.textContent = cancelText;
@@ -39,7 +40,7 @@ export function showConfirm(message, onConfirm, title = t('ui.confirm.reset.2'),
 
     if (titleEl) titleEl.textContent = title;
     msgEl.textContent = message;
-    const confirmTriggerEl = triggerEl || document.activeElement || dom.resetEditBtn;
+    const confirmTriggerEl = triggerEl || (document.activeElement instanceof Element ? document.activeElement : null);
     const cleanup = () => {
         activeConfirmCleanup = null;
         OverlayStack.pop('confirmModal');

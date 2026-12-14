@@ -3,6 +3,7 @@
  * 负责设置弹窗打开/保存、外观草稿与语言弹窗；会话工具见 settings-session.js，导入导出与重置见 settings-data.js。
  */
 import { t, getLocale, getLanguagePreference } from '../../core/i18n.js';
+import { normalizeMaskOpacity } from '../../config/backgrounds.js';
 import { renderEditList } from '../bookmarks/bookmark-editor.js';
 import { showConfirm } from '../../core/dialogs.js';
 import { CONFIG } from '../../config/constants.js';
@@ -34,7 +35,7 @@ const settingLabels = /** @type {const} */ ({
 /** 滑块草稿与无障碍读数即时更新，全屏视觉每帧只消费最后一次输入。 */
 /** @param {string | number} value */
 export function previewDraftMaskOpacity(value) {
-    modalState.draftMaskOpacity = parseInt(String(value), 10) || 0;
+    modalState.draftMaskOpacity = normalizeMaskOpacity(value);
     applyBgEffects(modalState.draftMaskOpacity, true);
 }
 
@@ -107,6 +108,7 @@ export async function saveEditModal() {
         const data = validateBookmarkDraft(t('ui.could.not.save'));
         if (!data) return;
         beginEditCommit();
+        showWallpaperError('');
         const { draftWallpaper, draftMaskOpacity, draftTransitionMode, draftLanguage } = modalState;
         /** @typedef {Partial<import('./settings-session.js').SettingsBaseline> | false | 'conflict'} CommitResult */
         /** @type {Array<[keyof import('./settings-session.js').SettingsBaseline, boolean, () => CommitResult | Promise<CommitResult>, string]>} */
@@ -167,7 +169,7 @@ export async function saveEditModal() {
         finishEdit();
     } catch (err) {
         console.error('Settings save failed:', err);
-        showConfirm(t('ui.could.not.save'), null, t('ui.could.not.save'));
+        showConfirm(t('ui.could.not.save.unexpected'), null, t('ui.could.not.save'));
     } finally {
         if (isCurrent()) {
             if (bookmarksCommitted) renderEditList();
@@ -191,7 +193,8 @@ export function cancelLanguageModal() {
 }
 
 export function saveLanguageModal() {
-    const changed = modalState.draftLanguage !== getLanguagePreference();
+    const baselineLang = getEditSession()?.baseline?.draftLanguage ?? getLanguagePreference();
+    const changed = modalState.draftLanguage !== baselineLang;
     closeLanguageModal();
     if (changed) return saveEditModal();
 }

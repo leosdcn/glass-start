@@ -154,6 +154,8 @@ export function cancelEditModal() {
         applyBgEffects(getSavedMaskOpacity());
         modalState.draftTransitionMode = getTransitionMode();
         syncTransitionSwitcherActive(modalState.draftTransitionMode);
+        modalState.draftLanguage = getLanguagePreference();
+        syncLanguageUI();
         revertDraftWallpaper();
     }
     finishEdit();
@@ -243,6 +245,7 @@ export function syncLanguageUI() {
         const btn = /** @type {HTMLButtonElement} */ (el);
         const isSelected = btn.dataset.lang === currentLang;
         btn.setAttribute('aria-checked', isSelected ? 'true' : 'false');
+        btn.tabIndex = isSelected ? 0 : -1;
         btn.autofocus = isSelected;
         btn.classList.toggle('selected', isSelected);
         btn.querySelector('.lang-check')?.classList.toggle('opacity-0', !isSelected);

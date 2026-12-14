@@ -127,8 +127,7 @@ function bindBookmarkEditListEvents() {
         for (const timer of activeFaviconTimers) clearTimeout(timer);
         activeFaviconTimers.clear();
     };
-    dom.cancelEditBtn?.addEventListener('click', clearAllFaviconTimers);
-    dom.saveEditBtn?.addEventListener('click', clearAllFaviconTimers);
+    dom.editModal?.addEventListener('close', clearAllFaviconTimers);
 
     editList.addEventListener('input', e => {
         const target = e.target instanceof HTMLInputElement ? e.target : null;
