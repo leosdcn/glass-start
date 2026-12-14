@@ -37,7 +37,7 @@ function extractCachedDomIds(ast) {
  * @param {string} overlayPath
  * @param {string} typesSource
  */
-export function inspectDOMSources(sources, overlayPath, typesSource) {
+function inspectDOMSources(sources, overlayPath, typesSource) {
     const trees = new Map(sources.map(({ file, ast }) => [file, ast]));
     const overlay = trees.get(overlayPath);
     if (!overlay) throw new Error('无法读取 MODAL_OVERLAY_IDS 弹窗清单');

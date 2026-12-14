@@ -17,8 +17,53 @@ export const DIST_DIR = runTempDir ? join(runTempDir, 'dist') : join(__dirname, 
 /** @type {{ app: Uint8Array, version?: string } | undefined} */
 let testSnapshot;
 
+/** @type {Set<import('node:http').Server>} */
 const activeServers = new Set();
+/** @type {Set<import('node:child_process').ChildProcess>} */
 const activePreviewProcesses = new Set();
+
+/** @param {import('node:http').Server} server */
+function closeHttpServer(server) {
+  activeServers.delete(server);
+  return new Promise(resolve => {
+    const timer = setTimeout(resolve, 1000);
+    timer.unref();
+    server.close(() => {
+      clearTimeout(timer);
+      resolve(undefined);
+    });
+    server.closeAllConnections?.();
+  });
+}
+
+/** @param {import('node:child_process').ChildProcess} child */
+async function closePreviewChild(child) {
+  activePreviewProcesses.delete(child);
+  if (child.exitCode !== null || child.signalCode !== null) return;
+  const closed = once(child, 'close').catch(() => {});
+  /** @type {ReturnType<typeof setTimeout> | undefined} */
+  let killTimer;
+  try {
+    if (child.pid) {
+      try { child.kill('SIGTERM'); } catch {}
+      killTimer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          try { child.kill('SIGKILL'); } catch {}
+        }
+      }, 2000);
+      killTimer.unref();
+    }
+    await Promise.race([
+      closed,
+      new Promise(resolve => {
+        const waitTimer = setTimeout(resolve, 2500);
+        waitTimer.unref();
+      }),
+    ]);
+  } finally {
+    if (killTimer) clearTimeout(killTimer);
+  }
+}
 
 function registerServerExitHooks() {
   const g = /** @type {{ __SERVER_HOOKS_REGISTERED__?: boolean }} */ (globalThis);
@@ -44,6 +89,22 @@ function registerServerExitHooks() {
   process.on('uncaughtExceptionMonitor', cleanupAll);
 }
 registerServerExitHooks();
+
+async function registerTestAfterHook() {
+  if (!process.env.NODE_TEST_CONTEXT) return;
+  const g = /** @type {{ __SERVER_TEST_AFTER_REGISTERED__?: boolean }} */ (globalThis);
+  if (g.__SERVER_TEST_AFTER_REGISTERED__) return;
+  g.__SERVER_TEST_AFTER_REGISTERED__ = true;
+  const { after } = await import('node:test');
+  after(async () => {
+    await Promise.allSettled([
+      ...[...activeServers].map(closeHttpServer),
+      ...[...activePreviewProcesses].map(closePreviewChild),
+    ]);
+  });
+}
+
+await registerTestAfterHook();
 
 /**
  * @param {number} [port]
@@ -136,7 +197,17 @@ export async function startPreviewServer({ args = [], env = {} } = {}) {
   const closed = once(child, 'close');
   const close = async () => {
     activePreviewProcesses.delete(child);
-    if (child.pid && child.exitCode === null && child.signalCode === null) child.kill();
+    if (child.pid && child.exitCode === null && child.signalCode === null) {
+      try { child.kill('SIGTERM'); } catch {}
+      const timer = setTimeout(() => {
+        if (child.exitCode === null && child.signalCode === null) {
+          try { child.kill('SIGKILL'); } catch {}
+        }
+      }, 2000);
+      timer.unref();
+      try { return await closed; }
+      finally { clearTimeout(timer); }
+    }
     return closed;
   };
   try {

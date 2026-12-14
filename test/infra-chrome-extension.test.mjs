@@ -62,10 +62,10 @@ const chrome = await launchChrome({ url: 'about:blank', testMode: false,
     extraArgs: ['--enable-unsafe-extension-debugging'] });
 let browser, tempArtifactsDir, removeExtensionStub;
 t.after(async () => {
-    if (removeExtensionStub) await removeExtensionStub();
-    browser?.close();
-    await chrome.close();
-    if (tempArtifactsDir) rmSync(tempArtifactsDir, { recursive: true, force: true });
+    try { if (removeExtensionStub) await removeExtensionStub(); } catch {}
+    try { browser?.close(); } catch {}
+    try { await chrome.close(); } catch {}
+    try { if (tempArtifactsDir) rmSync(tempArtifactsDir, { recursive: true, force: true }); } catch {}
 });
 
 const version = await (await fetch(`http://127.0.0.1:${chrome.cdpPort}/json/version`)).json();

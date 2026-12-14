@@ -5,7 +5,7 @@ import { execFile, execFileSync } from 'node:child_process';
 import { copyFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 import { validateW3c } from '../scripts/validate-w3c.mjs';
 import { launchChrome } from './support/cdp.mjs';
@@ -177,4 +177,24 @@ test('预览允许产物入口链接，阻止静态文件链接逃出产物目�
   assert.equal(response.status, 403);
   assert.equal(response.headers.get('Access-Control-Allow-Origin'), null);
   assert.equal(await response.text(), '403 Forbidden');
+});
+
+test('测试失败遗留监听服务时，运行器仍自动回收句柄并正常退出', async t => {
+  const dir = sandbox(t);
+  const scriptPath = join(dir, 'leaked-server.test.mjs');
+  const serverModuleUrl = pathToFileURL(join(root, 'test/support/server.mjs')).href;
+  writeFileSync(scriptPath, `
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { startServer } from ${JSON.stringify(serverModuleUrl)};
+
+test('intentional failure leaves server open', async () => {
+  await startServer(0, ${JSON.stringify(dir)});
+  assert.fail('intentional');
+});
+`);
+  await assert.rejects(
+    node(['--test', '--test-timeout=10000', scriptPath], { cwd: root }),
+    /** @param {any} error */ error => error.code === 1 && !error.killed
+  );
 });

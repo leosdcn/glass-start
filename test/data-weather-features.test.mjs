@@ -6,16 +6,17 @@ import { launchSession, pressKey, waitFor, navigateAndWait, addNewDocumentScript
 test('天气交互、弹窗规范与休眠感知套件', async (t) => {
   const { server, chrome, send, evalJS } = await launchSession();
   const press = (key) => pressKey(evalJS, key);
-
-  // 在应用中固定请求边界，避免真实定位网络阻塞测试
-  const removeFetchStub = await addNewDocumentScript(send, `
-    window.fetch = async () => ({ ok: true, json: async () => ({}) });
-  `);
-  await navigateAndWait(send, evalJS, `http://127.0.0.1:${server.port}/`,
-    'typeof openEditModal === "function" && !!document.querySelector(".bookmark-item") && !isFetchingWeather');
-  await removeFetchStub();
+  let removeFetchStub;
 
   try {
+    // 在应用中固定请求边界，避免真实定位网络阻塞测试
+    removeFetchStub = await addNewDocumentScript(send, `
+      window.fetch = async () => ({ ok: true, json: async () => ({}) });
+    `);
+    await navigateAndWait(send, evalJS, `http://127.0.0.1:${server.port}/`,
+      'typeof openEditModal === "function" && !!document.querySelector(".bookmark-item") && !isFetchingWeather');
+    await removeFetchStub();
+    removeFetchStub = undefined;
     await t.test('天气胶囊整体缩放、边缘点击、Escape 退栈与 ARIA 状态同步', async () => {
       const widgetExists = await evalJS(`!!document.getElementById('weatherWidget') && !!document.getElementById('weatherBtn')`);
       assert.equal(widgetExists, true);
@@ -516,8 +517,9 @@ test('天气交互、弹窗规范与休眠感知套件', async (t) => {
       }
     });
   } finally {
-    await chrome.close();
-    await server.close();
+    await removeFetchStub?.().catch(() => {});
+    await chrome.close().catch(() => {});
+    await server.close().catch(() => {});
   }
 });
 

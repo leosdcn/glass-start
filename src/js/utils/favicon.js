@@ -20,7 +20,7 @@ export function createLetterBadgeHtml(initial, sizeClass = 'icon-box-sm', textCl
  * @param {string} url - 需失效的图标 URL
  * @returns {void}
  */
-export function evictFaviconCache(url) {
+function evictFaviconCache(url) {
     if (url && !(typeof window !== 'undefined' && window.__GLASS_EXTENSION__) && typeof caches !== 'undefined') {
         try {
             caches.has(FAVICON_CACHE).then(exists => {

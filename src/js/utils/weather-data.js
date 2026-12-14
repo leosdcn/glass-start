@@ -10,7 +10,7 @@ export function getWeatherTempUnit() {
 }
 
 /** @param {string | null} value 已存储的温度单位，兼容 JSON 字符串。 */
-export function parseTempUnit(value) {
+function parseTempUnit(value) {
     return value === 'F' || value === '"F"' ? 'F' : 'C';
 }
 

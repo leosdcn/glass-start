@@ -70,7 +70,6 @@ Object.assign(window, {
     previewDraftWallpaper: wallpaper.previewDraftWallpaper,
     resetDraftWallpaper: wallpaper.resetDraftWallpaper,
     DEFAULT_BOOKMARKS: constants.DEFAULT_BOOKMARKS,
-    DEFAULT_CATEGORIES: constants.DEFAULT_CATEGORIES,
     hideSuggestions: searchSuggestions.hideSuggestions,
     fetchSuggestions: searchSuggestions.fetchSuggestions,
     openWeatherPopover: weather.openWeatherPopover,

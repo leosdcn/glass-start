@@ -118,6 +118,8 @@ t.after(async () => {
 });
 const exceptions = [];
 const connect = async testMode => {
+  await chrome?.close().catch(() => {});
+  chrome = undefined;
   chrome = await launchChrome({url:`http://127.0.0.1:${testMode ? server.port : productionServer.port}/`, testMode});
   chrome.send('Runtime.exceptionThrown', event => exceptions.push(event.exceptionDetails));
   return createEvaluator(chrome.send);
@@ -161,13 +163,15 @@ await t.test('生产页面外部强设 __GLASS_TEST__ 也不挂载桥接接口',
     await chrome.send('Page.reload');
     await waitFor(evalJS, 'window.__GLASS_TEST__ === true && !!document.querySelector(".bookmark-item")');
     assert.equal(await evalJS("['__GLASS_DIAG__','state','modalState','fetchSuggestions','collectEditData'].every(key => !(key in window))"), true);
-    assert.equal(await evalJS("document.querySelectorAll('#engineIcon svg, #dropdownMenu svg').length"), 4);
+    assert.equal(await evalJS("document.querySelectorAll('#engineIcon svg, #dropdownMenu svg:not(.engine-check)').length"), 4);
+    assert.equal(await evalJS("document.querySelectorAll('#dropdownMenu svg.engine-check').length"), 3);
     console.log('✅ 生产依赖图不含测试适配层，外部设置测试标记也不挂载接口');
   } finally {
     await removeStorageScript();
     await removeFlagScript();
+    await chrome?.close().catch(() => {});
+    chrome = undefined;
   }
-  await chrome.close();
 });
 
 await t.test('测试桥接只读实时访问器与跨月日期唤醒校验', async () => {
