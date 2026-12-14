@@ -75,19 +75,20 @@ test('异常书签缓存不阻断启动，清洗保留有效条目、目录继�
 test('书签轻量存储模型、自定义图标持久化与系统重置', async () => {
   const iconBody = readFileSync(new URL('../public/icons/github.com.png', import.meta.url)).toString('base64');
   const { server, chrome, send, evalJS } = await launchSession();
-  send('Fetch.requestPaused', ({ requestId }) => send('Fetch.fulfillRequest', {
-    requestId, responseCode: 200,
-    responseHeaders: [{ name: 'Content-Type', value: 'image/png' }], body: iconBody
-  }).catch(() => {}));
-  await send('Fetch.enable', { patterns: [
-    { urlPattern: 'https://custom.example.dev/*', resourceType: 'Image' },
-    { urlPattern: 'https://aaa.example.com/*', resourceType: 'Image' }
-  ] });
-  const removeFetchStub = await addNewDocumentScript(send, `
-    window.fetch = async () => ({ ok: true, json: async () => ({}) });
-  `);
+  let removeFetchStub;
 
   try {
+    send('Fetch.requestPaused', ({ requestId }) => send('Fetch.fulfillRequest', {
+      requestId, responseCode: 200,
+      responseHeaders: [{ name: 'Content-Type', value: 'image/png' }], body: iconBody
+    }).catch(() => {}));
+    await send('Fetch.enable', { patterns: [
+      { urlPattern: 'https://custom.example.dev/*', resourceType: 'Image' },
+      { urlPattern: 'https://aaa.example.com/*', resourceType: 'Image' }
+    ] });
+    removeFetchStub = await addNewDocumentScript(send, `
+      window.fetch = async () => ({ ok: true, json: async () => ({}) });
+    `);
     // 2.1 首屏干净启动与防空白兜底
     const bmInit = await evalJS(`(() => {
       const items = [...document.querySelectorAll('#bookmarks .bookmark-item')];
@@ -203,9 +204,9 @@ test('书签轻量存储模型、自定义图标持久化与系统重置', async
     assert.deepEqual(reloaded, { count: 8, old: false });
     await evalJS(`localStorage.clear()`);
   } finally {
-    await removeFetchStub();
-    await chrome.close();
-    await server.close();
+    await removeFetchStub?.().catch(() => {});
+    await chrome.close().catch(() => {});
+    await server.close().catch(() => {});
   }
 });
 

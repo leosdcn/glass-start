@@ -40,6 +40,8 @@ const CHROME_BIN = findChromeBin();
 
 /** @type {Set<ChromeInstance>} */
 const activeInstances = new Set();
+/** @type {Set<CDPConnection>} */
+const activeConnections = new Set();
 
 /** @param {import('node:child_process').ChildProcess | null | undefined} proc */
 function isRunning(proc) {
@@ -145,6 +147,9 @@ function registerExitHooks() {
   g.__CHROME_HOOKS_REGISTERED__ = true;
 
   const cleanupAll = () => {
+    for (const conn of [...activeConnections]) {
+      try { conn.close('Process exiting'); } catch {}
+    }
     for (const inst of [...activeInstances]) {
       cleanupInstance(inst);
     }
@@ -157,6 +162,22 @@ function registerExitHooks() {
 }
 
 registerExitHooks();
+
+async function registerTestAfterHook() {
+  if (!process.env.NODE_TEST_CONTEXT) return;
+  const g = /** @type {{ __CHROME_TEST_AFTER_REGISTERED__?: boolean }} */ (globalThis);
+  if (g.__CHROME_TEST_AFTER_REGISTERED__) return;
+  g.__CHROME_TEST_AFTER_REGISTERED__ = true;
+  const { after } = await import('node:test');
+  after(async () => {
+    for (const conn of [...activeConnections]) {
+      try { conn.close('Test file completed'); } catch {}
+    }
+    await Promise.allSettled([...activeInstances].map(closeInstance));
+  });
+}
+
+await registerTestAfterHook();
 
 /** 断线、协议错误和主动关闭均立即结束待决请求并清理计时器。
  * @param {WebSocket} ws
@@ -176,10 +197,13 @@ export async function connectCDP(ws, { openTimeoutMs = 15000 } = {}) {
   let rejectOpen = () => {};
   const opened = new Promise((resolve, reject) => { resolveOpen = () => resolve(undefined); rejectOpen = reject; });
   const openTimer = setTimeout(() => fail(new Error('CDP connection opening timed out')), openTimeoutMs);
+  /** @type {CDPConnection | undefined} */
+  let connection;
   /** @param {Error} error */
   function fail(error) {
     if (failure) return;
     failure = error;
+    if (connection) activeConnections.delete(connection);
     clearTimeout(openTimer);
     rejectOpen(error);
     for (const entry of pending.values()) {
@@ -217,7 +241,7 @@ export async function connectCDP(ws, { openTimeoutMs = 15000 } = {}) {
   if (ws.readyState === WebSocket.OPEN) handlers.open();
   else if (ws.readyState > WebSocket.OPEN) fail(new Error('CDP connection already closed'));
   await opened;
-  return {
+  connection = {
     send: /** @type {import('./helpers.mjs').CDPSend} */ ((/** @type {string} */ method, /** @type {Record<string, any> | ((params: any) => void)} */ params = {}, /** @type {number} */ timeoutMs = 15000) => {
       if (typeof params === 'function') {
         if (failure) throw failure;
@@ -243,6 +267,8 @@ export async function connectCDP(ws, { openTimeoutMs = 15000 } = {}) {
       fail(reason instanceof Error ? reason : new Error(String(reason || 'CDP connection closed by client')));
     }
   };
+  activeConnections.add(connection);
+  return connection;
 }
 
 /** @param {{ port?: number, url: string, testMode?: boolean, disableGPU?: boolean, extraArgs?: string[] }} options */
