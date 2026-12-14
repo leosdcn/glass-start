@@ -183,7 +183,7 @@ function saveSection(s) {
     if (sectionInitialized && state.currentSection === s) return;
     sectionInitialized = true;
     state.currentSection = s;
-    try { sessionStorage.setItem('startpage_section', s); } catch {}
+    try { sessionStorage.setItem(CONFIG.KEYS.SESSION_SECTION, s); } catch {}
 }
 
 export function isScreenTransitioning() {

@@ -2,7 +2,7 @@
 import { t, getLocale } from '../../core/i18n.js';
 import { CONFIG, engines } from '../../config/constants.js';
 import { getDefaultEngine, IMAGE_SEARCH_LINKS, normalizeEngine } from '../../config/engines.js';
-import { localizeBookmarkUrl } from '../../utils/bookmark-model.js';
+import { localizeBookmarkUrl, normalizeBookmarkUrl } from '../../utils/bookmark-model.js';
 import { escapeHtml } from '../../utils/helpers.js';
 import { storageSet } from '../../utils/storage.js';
 import { state } from '../../state/store.js';
@@ -181,20 +181,14 @@ export async function submitImageSearch(engine, input) {
  */
 function openBookmarkUrl(url, newTab = false) {
     if (!url) return;
-    let trimmed = localizeBookmarkUrl(url.trim());
-    if (trimmed.startsWith('//')) trimmed = 'https:' + trimmed;
-    if (/^(javascript|data|vbscript|file|blob):/i.test(trimmed)) {
-        console.warn('⚠️ 拦截高危伪协议书签 URL:', trimmed);
+    const localized = localizeBookmarkUrl(url.trim());
+    const target = /^(?:\/(?!\/)|\.\/|#)/.test(localized)
+        ? localized
+        : normalizeBookmarkUrl(localized.startsWith('//') ? 'https:' + localized : localized);
+    if (!target) {
+        console.warn('⚠️ 拦截非安全协议书签 URL:', localized);
         return;
     }
-    if (!/^(https?:\/\/|\/(?!\/)|\.\/|#)/i.test(trimmed)) {
-        if (/^[\w.-]+\.[a-z]{2,}(:\d+)?(\/.*)?$/i.test(trimmed)) {
-            trimmed = 'https://' + trimmed;
-        } else {
-            console.warn('⚠️ 拦截非安全协议书签 URL:', trimmed);
-            return;
-        }
-    }
     closeDropdown();
-    navigateToUrl(trimmed, newTab);
+    navigateToUrl(target, newTab);
 }

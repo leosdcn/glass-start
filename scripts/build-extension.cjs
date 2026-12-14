@@ -32,7 +32,8 @@ async function buildExtension(output = path.join(PATHS.root, 'extension')) {
         let html = fs.readFileSync(path.join(staging, 'index.html'), 'utf8');
         // 移除扩展环境的社交/搜索引擎/iOS WebApp Meta 与图标。
         html = html.replace(/<link\b[^>]*rel="(?:canonical|manifest|apple-touch-icon)"[^>]*>/gi, '');
-        html = html.replace(/<meta\b[^>]*(?:name="(?:robots|twitter:[^"]+|apple-mobile-web-app-[^"]+)"|property="og:[^"]+")[^>]*>/gi, '');
+        html = html.replace(/<meta\b[^>]*(?:name="(?:robots|twitter:[^"]+|apple-mobile-web-app-[^"]+|mobile-web-app-capable)"|property="og:[^"]+")[^>]*>/gi, '');
+        html = html.replace(/<div\b[^>]*\bid="updateNotice"[^>]*>[\s\S]*?<\/div>/i, '');
         // 外置首屏脚本会阻塞解析；先应用现有样式，避免等待脚本时透出白色画布。
         const initialStyle = html.match(/<style\b[^>]*>[\s\S]*?<\/style>/i)?.[0];
         if (!initialStyle) throw new Error('扩展页面缺少首屏样式');
@@ -49,7 +50,7 @@ async function buildExtension(output = path.join(PATHS.root, 'extension')) {
             return `<script${attrs} src="./${filename}"></script>`;
         });
         fs.writeFileSync(path.join(staging, 'index.html'), html);
-        for (const name of ['_headers', 'robots.txt', 'sitemap.xml', 'apple-touch-icon.png']) {
+        for (const name of ['_headers', 'robots.txt', 'apple-touch-icon.png']) {
             fs.rmSync(path.join(staging, name), { force: true });
         }
     });

@@ -9,7 +9,7 @@ const { outputFiles } = buildSync({
     export * from './src/js/utils/category-catalog.js';
     export * from './src/js/utils/weather-model.js';
     export * from './src/js/utils/weather-data.js';
-    export { bookmarkUrlKey, faviconFallbackFromUrl, normalizeBookmark, normalizeBookmarks, normalizeUrl, normalizeBookmarkOverrides } from './src/js/utils/bookmark-model.js';
+    export { bookmarkUrlKey, faviconFallbackFromUrl, normalizeBookmark, normalizeBookmarkUrl, normalizeBookmarks, normalizeUrl, normalizeBookmarkOverrides } from './src/js/utils/bookmark-model.js';
     export { escapeHtml, safeUrl } from './src/js/utils/helpers.js';
     export { CONFIG } from './src/js/config/constants.js';
     export * from './src/js/state/bookmark-draft.js';
@@ -62,6 +62,9 @@ test('书签文本转义、URL 规范化及图标备用地址', () => {
   assert.equal(model.faviconFallbackFromUrl(''), '');
   assert.equal(model.safeUrl('icons/../../secret.png'), '#');
   assert.equal(model.safeUrl('./icons/test.png'), './icons/test.png');
+  assert.equal(model.stripAdminSuffix('镶黄旗'), '镶黄');
+  assert.equal(model.normalizeBookmarkUrl('localhost:3000?q=1'), 'https://localhost:3000?q=1');
+  assert.equal(model.normalizeBookmarkUrl('javascript:alert(1)'), '');
   const giantIcon = 'data:image/png;base64,' + 'A'.repeat(3000);
   assert.equal(model.normalizeBookmarkOverrides({ icon: giantIcon }).icon, undefined);
   const normalIcon = 'data:image/png;base64,' + 'A'.repeat(50);

@@ -65,7 +65,7 @@ Glass Start can be built as a Chrome new tab extension or deployed as a static w
 
 ### Chrome new tab extension
 
-**Download and install.** Download the extension ZIP listed in the release notes and follow the installation or update instructions. The ZIP filename gives the packaged version. This guide follows the source version. To use that version, build the extension with the steps below. [Source version](./package.json) · [GitHub Releases](https://github.com/leosdcn/glass-start/releases/latest)
+**Download and install**: Download the extension ZIP listed in the release notes and follow the installation or update instructions. The ZIP filename gives the packaged version. This guide follows the source version. To use that version, build the extension with the steps below. [Source version](./package.json) · [GitHub Releases](https://github.com/leosdcn/glass-start/releases/latest)
 
 **Build from source**:
 
@@ -99,7 +99,7 @@ For production builds, set `GLASS_PREVIOUS_DEPLOY_URL` to the live site URL and 
 
 ### Vercel, Netlify and GitHub Pages
 
-- **Vercel / Netlify**. Import the Git repository, select a Node.js version supported by `package.json`, and install the development dependencies. Set the build command to `npm run build` and the output directory to `dist`. Configure response headers using the platform's supported format.
+- **Vercel / Netlify**: Import the Git repository, select a Node.js version supported by `package.json`, and install the development dependencies. Set the build command to `npm run build` and the output directory to `dist`. Configure response headers using the platform's supported format.
 - **GitHub Pages**: the repository includes a [CI and deployment workflow](./.github/workflows/ci.yml). Enable Actions for your repository and select GitHub Actions under **Settings → Pages**. Routine pushes and pull requests run lint, typecheck, unit tests, production build, and W3C validation; manual runs can opt in to `run_full_tests` for the full Chrome suite. A successful push or manual run on `main` publishes the verified `dist/`. The workflow also retains the versioned script referenced by the live HTML. Refer to the [official custom workflow guide](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages) when changing the publishing branch or process. For branch-based publishing, place the output in the publishing branch's root or `/docs`; `/dist` cannot be selected directly.
 
 The response header rules in `public/_headers` require hosting support. GitHub Pages does not apply this file; the page still uses its HTML meta CSP. Meta and HTTP CSP policies apply together: a response header cannot relax a meta policy. Meta CSP also cannot replace header-only directives such as `frame-ancestors`, cache rules or other security headers. Check the actual HTTP response after deployment rather than assuming the presence of `_headers` makes its rules effective.
@@ -134,9 +134,9 @@ npm run preview
 - **Input methods**: during text composition, an open suggestions panel keeps its current contents. The input method handles the arrow keys and Enter. Web suggestions update after you commit the text.
 - **Keyboard selection**: use `↑` / `↓` to select a suggestion and `Enter` to open it. Use `←` / `→` to clear the selection and move the caret, then press `Enter` to search for the typed text.
 - **Open in a new tab**: press `Cmd + Enter`, `Ctrl + Enter` or `Alt + Enter` to open the selected item or run the search in a new tab.
-- **Search by image**: when the search field is empty, click the camera on the right to choose a file. When the field contains text, the right side shows the clear button. You can also drop an image onto the search box, or paste an image into the search field with `Cmd + V` or `Ctrl + V`. Bing and Google use their own image search services. With Wikipedia selected, the Chinese interface uses Bing and the English interface uses Google Lens.
-- **Open links directly.** Enter a complete `http://` or `https://` URL, or one starting with `//`, such as `https://example.com`. Entering just `example.com` runs a keyword search. Image URLs go to the current image search engine. If the image check fails or times out, the original URL opens.
 - **Search engines**: click the icon on the left of the search field to choose Bing, Google or Wikipedia. Without a saved preference, English defaults to Google and Chinese to Bing. Your saved engine choice takes priority over the language default.
+- **Search by image**: when the search field is empty, click the camera on the right to choose a file. When the field contains text, the right side shows the clear button. You can also drop an image onto the search box, or paste an image into the search field with `Cmd + V` or `Ctrl + V`. Bing and Google use their own image search services. With Wikipedia selected, the Chinese interface uses Bing and the English interface uses Google Lens.
+- **Open links directly**: enter a complete `http://` or `https://` URL, or one starting with `//`, such as `https://example.com`. Entering just `example.com` runs a keyword search. Image URLs go to the current image search engine. If the image check fails or times out, the original URL opens.
 
 ### 3. Maintaining default bookmarks
 
@@ -146,16 +146,16 @@ npm run preview
 {
   "bookmarks": [
     {
-      "name": "LocalSend",
-      "url": "https://web.localsend.org",
-      "icon": "./icons/web.localsend.org.png"
+      "name": "GitHub",
+      "url": "https://github.com",
+      "icon": "./icons/github.com.png"
     }
   ],
   "categories": [
     {
       "id": "work",
       "name": "办公协作",
-      "icon": "🛠️",
+      "icon": "./icons/emoji/memo.svg",
       "bookmarks": [
         {
           "name": "GitHub",
@@ -195,11 +195,11 @@ Run `npm run sync:icons:refresh` to download all icons again and convert them to
 
 Click the settings button at the bottom right to edit quick bookmarks, customize appearance and manage data. Categories on the bookmarks page remain defined in `bookmarks.json`.
 
-- **Done / Cancel**: **Done** saves quick bookmarks, wallpaper, background dimming, screen transitions and language. **Cancel** discards unsaved drafts, restores the saved wallpaper and invalidates pending wallpaper reads, loads and decoding. Saving is not one atomic transaction across storage items; changes saved before a failure remain effective, while other drafts stay in the panel for retrying. Wallpaper shortcuts outside settings save immediately.
-- **Language**. Select **Follow browser**, **简体中文** or **English** at the top right of settings, then click **Done** to save. The page reloads when the effective interface language changes. The interface, weather and built-in catalog follow the selected language. Custom and imported text stays as entered. On first use, the app follows your browser's language, falling back to English for unsupported languages. The website and extension save their preferences separately, and language changes work offline. Time remains in 24-hour format. Temperature defaults to Celsius and can be switched to Fahrenheit in the weather details. The extension's name on Chrome's management page follows Chrome's language. PWA installation names use the default metadata.
+- **Done / Cancel**: **Done** saves quick bookmarks, wallpaper, background dimming, page transitions and language. **Cancel** discards unsaved drafts, restores the saved wallpaper and invalidates pending wallpaper reads, loads and decoding. Saving is not one atomic transaction across storage items; changes saved before a failure remain effective, while other drafts stay in the panel for retrying. Wallpaper shortcuts outside settings save immediately.
+- **Language**: Select **Auto (follow browser)**, **简体中文** or **English** at the top right of settings, then click **Done** to save. The page reloads when the effective interface language changes. The interface, weather and built-in catalog follow the selected language. Custom and imported text stays as entered. On first use, the app follows your browser's language, falling back to English for unsupported languages. The website and extension save their preferences separately, and language changes work offline. Time remains in 24-hour format. Temperature defaults to Celsius and can be switched to Fahrenheit in the weather details. The extension's name on Chrome's management page follows Chrome's language. PWA installation names use the default metadata.
 - **Export / Import**: Export includes the current quick bookmark draft and which fields it inherits from the catalog. Importing JSON asks you to replace the draft; click Done to save it. Backups do not contain wallpaper images, appearance settings or search preferences.
   The export uses `{ version, exportDate, bookmarks }` with format version `1.1`. Import also accepts a bookmark array or catalog JSON with `categories[].bookmarks`. For duplicate links, the first valid entry is kept.
-- **Clear the offline image cache / Restore defaults**: cache clearing removes this deployment’s offline images and preserves the active app’s core cache, other deployments and the web’s shared icon cache. Clearing the offline image cache reloads the web page. Both this reload and reloading the extension page discard unsaved changes. Confirming Restore defaults removes custom quick bookmarks, wallpapers and preferences. Editing, saving and cancellation are disabled during the reset and restored on completion or failure. Export bookmarks first if you need a backup.
+- **Offline image cache / Restore defaults**: cache clearing removes this deployment’s offline images and preserves the active app’s core cache, other deployments and the web’s shared icon cache. Clearing the offline image cache reloads the web page. Both this reload and reloading the extension page discard unsaved changes. Confirming Restore defaults removes custom quick bookmarks, wallpapers and preferences. Editing, saving and cancellation are disabled during the reset and restored on completion or failure. Export bookmarks first if you need a backup.
 
 ### 5. Keyboard shortcuts
 

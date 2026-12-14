@@ -150,7 +150,7 @@ flowchart TD
 - `state/store.js`：持有 `state`、`modalState`、`pageData` 普通可变对象，由调用方显式更新并触发渲染；`pageData` 在 `init()` 初始化当前语言目录，不在配置求值期选择语言相关默认书签。
 - `state/dom.js`：集中缓存 DOM 节点，规则见 [AGENTS.md](../AGENTS.md#实现约束)。
 - `core/` 与 `utils/`：浏览器专用交互直接使用标准 DOM API；供 Node 静态检查或纯模型测试加载的共享模块按实际需要保留环境判断，不在测试运行器中伪造全局浏览器环境。
-- **构建指纹与首屏注入**：`scripts/build.cjs` 从 `package.json` 读取版本号，为每次构建生成统一构建 ID（写入 HTML 与 JS 前 256 字节内及 `sw.js`）；网页版引用不可变的 `app-builds/<构建 ID>.js`，启动时指纹失配即中止初始化。CSS 在内存中编译并内嵌；`src/index.html` 通过 `replaceOnce()` 消费唯一构建插槽注入配置与脚本（配置来自 `config/backgrounds.js`、`config/engines.js`、`config/engine-icons.js`、`config/weather-icons.js`、`utils/weather-head.js`），插槽缺失、重复或空 CSS 会阻断构建。
+- **构建指纹与首屏注入**：`scripts/build.cjs` 从 `package.json` 读取版本号，为每次构建生成统一构建 ID（写入 HTML 与 JS 前 256 字节内及 `sw.js`）；网页版引用不可变的 `app-builds/<构建 ID>.js`，启动时指纹失配即中止初始化。CSS 在内存中编译并内嵌；`src/index.html` 通过 `replaceOnce()` 消费唯一构建插槽注入配置与脚本（配置来自 `config/backgrounds.js`、`config/themes.js`、`config/engines.js`、`config/engine-icons.js`、`config/engine-head.js`、`config/weather-icons.js`、`utils/weather-head.js`），插槽缺失、重复或空 CSS 会阻断构建。
 - **资源指纹与原子发布**：网页构建在 `image-builds/<24位SHA-256>/` 为 `icons/` 顶层 PNG 与 `wallpapers/` 顶层 AVIF 生成不可变副本（同时保留原路径兼容旧页面），并在首屏脚本注入路径映射；扩展不生成指纹副本。发布流程在锁内编译到临时目录、保留旧入口引用的版本化脚本、原子替换 `dist` 链接并回收前版，同时支持通过 `GLASS_PREVIOUS_DEPLOY_URL` 与 `npm run build:deploy` 保留线上旧脚本。
 - **Chrome 扩展构建**：`scripts/build-extension.cjs` 复用网页编译，在临时目录将内联脚本外置为本地 `bootstrap-*.js` 与 `app.js`、用 `src/extension/manifest.json` 替换 PWA 清单并移除网页 SW 与托管文件；通过编译标记 `window.__GLASS_EXTENSION__` 让搜索联想改走 JSON `fetch` 并裁掉 JSONP 分支。扩展与网页拥有独立存储来源，不共用 LocalStorage / IndexedDB。
 

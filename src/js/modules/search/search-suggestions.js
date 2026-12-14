@@ -313,7 +313,7 @@ function renderSuggestions({ list: localList, key: localKey }, netList = [], pre
     if (!localGroup || !netGroup || !suggestionMenu.contains(localGroup) || !suggestionMenu.contains(netGroup)) {
         localGroup = document.createElement('div');
         localGroup.setAttribute('role', 'group');
-        localGroup.setAttribute('aria-label', t('ui.bookmark'));
+        localGroup.setAttribute('aria-label', t('ui.bookmarks'));
 
         netGroup = document.createElement('div');
         netGroup.setAttribute('role', 'group');

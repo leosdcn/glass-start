@@ -147,7 +147,7 @@ async function resolveZhIpLocation(now, signal) {
         if (!matched && results.length > 0) matched = results[0];
         if (!matched) return null;
 
-        const dispName = (matched.name || cleanCity).replace(/(市|区|县)$/, '') || matched.name || cleanCity;
+        const dispName = stripAdminSuffix(matched.name || cleanCity) || matched.name || cleanCity;
         const fullName = formatLocationFullName([matched.country || country, matched.admin1 || province, matched.admin2, matched.name || cleanCity]);
         const resolved = {
             name: dispName,
@@ -181,7 +181,7 @@ async function executeResolveWeatherLocation(now, signal) {
             const rawCity = data.city || '';
             const rawRegion = data.region || '';
             const city = rawCity || rawRegion || t('ui.local');
-            const dispName = getLocale() === 'zh-CN' ? city.replace(/(市|区|县)$/, '') || city : city;
+            const dispName = getLocale() === 'zh-CN' ? stripAdminSuffix(city) || city : city;
             const fullName = formatLocationFullName([data.country, data.region, data.city]);
             const resolved = {
                 name: dispName,

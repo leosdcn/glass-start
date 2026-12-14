@@ -23,6 +23,7 @@ export const CONFIG = Object.freeze({
                 THEME_CACHE: 'glass_theme_cache',
                 TINT_CACHE: 'glass_tint_cache',
                 TRANSITION_MODE: 'glass_transition_mode',
+                SESSION_SECTION: 'startpage_section',
                 TEMP_UNIT: WEATHER_TEMP_UNIT_KEY
             }),
             IDB: Object.freeze({
