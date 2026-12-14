@@ -66,8 +66,8 @@ function mountWeatherView(popover) {
                     <span class="text-xs text-white/50 shrink-0 flex items-center justify-center">${getWeatherIconHTML('📍', 'size-3.5')}</span>
                     <span data-weather-location class="text-xs font-semibold text-white/90 truncate"></span>
                 </div>
-                <button id="weatherRefreshBtn" type="button" class="group size-7 rounded-full bg-white/5 hover:bg-white/15 text-white flex items-center justify-center glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 shrink-0 aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none" title="${escapeHtml(t('ui.refresh.weather'))}" aria-label="${escapeHtml(t('ui.refresh.weather'))}">
-                    <svg class="size-3.5 pointer-events-none opacity-70 group-hover:opacity-100" aria-hidden="true"><use href="#icon-refresh"/></svg>
+                <button id="weatherRefreshBtn" type="button" class="size-7 rounded-full bg-white/5 hover:bg-white/15 text-white flex items-center justify-center glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 shrink-0 aria-disabled:opacity-40 aria-disabled:cursor-not-allowed aria-disabled:pointer-events-none" title="${escapeHtml(t('ui.refresh.weather'))}" aria-label="${escapeHtml(t('ui.refresh.weather'))}">
+                    <svg class="size-3.5 pointer-events-none opacity-70" aria-hidden="true"><use href="#icon-refresh"/></svg>
                 </button>
             </div>
             <div class="flex items-center justify-between gap-3 mb-3 px-1">
@@ -154,7 +154,7 @@ function weatherStatCardHTML(icon, label, val) {
 /** @param {{ label: string, icon: string, text: string, tempMin: number | '--', tempMax: number | '--' }} day */
 function weatherForecastRowHTML(day) {
     return `
-        <div class="flex items-center justify-between text-xs py-1 px-1.5 apple-radius hover:bg-white/5 transition-colors">
+        <div class="flex items-center justify-between text-xs py-1 px-1.5 rounded-control hover:bg-white/5 transition-colors">
             <span class="w-10 text-white/70 font-medium shrink-0">${escapeHtml(day.label)}</span>
             <div class="flex items-center gap-2 flex-1 min-w-0 pl-7 sm:pl-8">
                 <span class="w-5 text-center select-none shrink-0 flex items-center justify-center">${getWeatherIconHTML(day.icon, 'size-4')}</span>

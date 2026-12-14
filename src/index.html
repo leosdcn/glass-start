@@ -250,7 +250,7 @@
             <form role="search" action="#" aria-label="站内与网络搜索" class="shrink-0 w-full max-w-2xl lg:max-w-3xl mx-auto relative mb-8 md:mb-10" data-i18n-aria-label="ui.search.bookmarks.and.the.web">
                 <div class="glass-strong apple-radius p-2 flex items-center gap-3 border fade-in search-box-wrapper entrance-delay-1 select-none">
                     <div class="relative shrink-0 flex items-center justify-center size-9 ml-1 select-none">
-                        <button id="engineBtn" type="button" aria-label="选择搜索引擎（当前：Bing）" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdownMenu" class="p-2 rounded-full enabled:hover:bg-white/10 glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed absolute inset-0 flex items-center justify-center select-none touch-manipulation">
+                        <button id="engineBtn" type="button" aria-label="选择搜索引擎（当前：Bing）" aria-haspopup="menu" aria-expanded="false" aria-controls="dropdownMenu" class="p-2 rounded-full glass-interactive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 disabled:opacity-50 disabled:cursor-not-allowed absolute inset-0 flex items-center justify-center select-none touch-manipulation">
                             <span id="engineIcon" class="size-5 aspect-square shrink-0 rounded select-none pointer-events-none flex items-center justify-center"></span>
                             <span id="engineName" class="sr-only">Bing</span>
                         </button>
@@ -274,10 +274,10 @@
                     <label for="searchInput" class="sr-only"><span data-i18n="ui.search">搜索</span></label>
                     <input type="text" id="searchInput" name="q" role="combobox" enterkeyhint="search" aria-haspopup="listbox" aria-label="搜索输入框" aria-autocomplete="list" aria-controls="suggestionMenu" aria-expanded="false" class="flex-1 bg-transparent border-none outline-none text-lg search-input text-white h-12 pl-0 pr-2.5 min-w-0 focus-visible:ring-0" placeholder="搜索..." autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" data-i18n-aria-label="ui.search.input" data-i18n-placeholder="ui.search.2">
                     <div class="relative shrink-0 flex items-center justify-center size-9 mr-1 select-none">
-                        <button id="imageSearchBtn" type="button" aria-label="以图搜图" title="以图搜图" class="p-2 rounded-full enabled:hover:bg-white/10 text-white/50 enabled:hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.search.by.image" data-i18n-title="ui.search.by.image">
+                        <button id="imageSearchBtn" type="button" aria-label="以图搜图" title="以图搜图" class="p-2 rounded-full text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.search.by.image" data-i18n-title="ui.search.by.image">
                             <svg class="size-5 pointer-events-none select-none" aria-hidden="true"><use href="#icon-camera"/></svg>
                         </button>
-                        <button id="searchClearBtn" type="button" inert aria-hidden="true" aria-label="清空搜索框" class="hidden p-2 rounded-full enabled:hover:bg-white/10 text-white/50 enabled:hover:text-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.clear.search">
+                        <button id="searchClearBtn" type="button" inert aria-hidden="true" aria-label="清空搜索框" class="hidden p-2 rounded-full text-white/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 absolute inset-0 flex items-center justify-center select-none touch-manipulation" data-i18n-aria-label="ui.clear.search">
                             <svg class="size-5 pointer-events-none select-none" aria-hidden="true"><use href="#icon-clear"/></svg>
                         </button>
                     </div>
@@ -350,7 +350,7 @@
     <dialog id="editModal" aria-modal="true" aria-label="设置与偏好" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.settings.and.preferences">
         <div class="glass-strong apple-radius w-full max-w-xl sm:max-w-2xl md:max-w-3xl lg:max-w-4xl mx-4 min-h-panel-min max-h-panel-max sm:h-panel-desktop flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
-            <div class="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-white/10 shrink-0">
+            <div class="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-white/10 shrink-0 select-none">
                 <div class="flex items-center gap-2 min-w-0">
                     <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-cog"/></svg>
                     <h3 class="text-base font-semibold tracking-wide text-white/90 truncate"><span data-i18n="ui.settings.and.preferences">设置与偏好</span></h3>
@@ -367,7 +367,7 @@
             <!-- Tab 导航栏 -->
             <div role="tablist" aria-label="设置偏好选项卡" class="flex items-center gap-1.5 sm:gap-2 p-1 bg-black/20 border border-white/10 apple-radius mb-3 shrink-0" data-i18n-aria-label="ui.settings.tabs">
                 <button type="button" role="tab" id="tab-btn-bookmarks" autofocus tabindex="0" aria-selected="true" aria-controls="tabBookmarks" class="settings-tab-btn active flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-tab="tabBookmarks">
-                    <svg class="size-4 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M17.593 3.322c1.1.128 1.907 1.077 1.907 2.185V21L12 17.25 4.5 21V5.507c0-1.108.806-2.057 1.907-2.185a48.507 48.507 0 0 1 11.186 0Z"/></svg>
+                    <svg class="size-4 shrink-0 opacity-80" aria-hidden="true"><use href="#icon-bookmark"/></svg>
                     <span class="whitespace-nowrap shrink-0" data-i18n="settings.bookmarks">快捷书签</span>
                 </button>
                 <button type="button" role="tab" id="tab-btn-appearance" tabindex="-1" aria-selected="false" aria-controls="tabAppearance" class="settings-tab-btn flex-1 py-2 px-1.5 sm:px-4 text-xs sm:text-sm font-medium whitespace-nowrap glass-interactive flex items-center justify-center gap-1.5 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" data-tab="tabAppearance">
@@ -388,7 +388,7 @@
                 </div>
                 <div id="editList" role="list" aria-label="书签列表" class="flex-1 overflow-y-auto space-y-1.5 mb-2.5 min-h-0" data-i18n-aria-label="ui.bookmark.list"></div>
                 <div class="grid grid-cols-2 gap-2 sm:gap-2.5 shrink-0">
-                    <button id="addBookmarkBtn" type="button" class="settings-action h-9 min-w-0 px-3 glass-interactive text-xs flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></svg> <span class="min-w-0 leading-tight" data-i18n="ui.add.bookmark">手动添加书签</span></button>
+                    <button id="addBookmarkBtn" type="button" class="settings-action h-9 min-w-0 px-3 glass-interactive text-xs flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="M12 4.5v15m7.5-7.5h-15"/></svg> <span class="min-w-0 leading-tight" data-i18n="ui.add.bookmark">手动添加书签</span></button>
                     <button id="togglePickerBtn" type="button" aria-expanded="false" aria-controls="bookmarkPicker" aria-haspopup="dialog" class="settings-action h-9 px-3 text-xs glass-interactive flex items-center justify-center gap-1.5 font-medium focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><svg class="size-3.5 shrink-0 opacity-80" aria-hidden="true"><use href="#icon-plus-circle"/></svg> <span class="min-w-0 whitespace-normal" data-i18n="ui.choose.from.directory">从导航页批量选择</span></button>
                 </div>
             </div>
@@ -401,7 +401,7 @@
                     <div class="appearance-field appearance-source">
                         <div class="appearance-field-heading">
                             <span class="text-xs font-semibold text-white/80 flex items-center gap-1.5">
-                                <svg class="size-4 text-white/60" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
+                                <svg class="size-4 text-white/60 shrink-0" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" viewBox="0 0 24 24"><path d="m2.25 15.75 5.159-5.159a2.25 2.25 0 0 1 3.182 0l5.159 5.159m-1.5-1.5 1.409-1.409a2.25 2.25 0 0 1 3.182 0l2.909 2.909m-18 3.75h16.5a1.5 1.5 0 0 0 1.5-1.5V6a1.5 1.5 0 0 0-1.5-1.5H3.75A1.5 1.5 0 0 0 2.25 6v12a1.5 1.5 0 0 0 1.5 1.5Zm10.5-11.25h.008v.008h-.008V8.25Zm.375 0a.375.375 0 1 1-.75 0 .375.375 0 0 1 .75 0Z"/></svg>
                                 <span data-i18n="ui.custom.wallpaper">自定义壁纸</span>
                             </span>
                             <button id="resetBgBtn" type="button" class="hidden text-2xs text-white/65 enabled:hover:text-white glass-interactive rounded-control px-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60"><span data-i18n="ui.restore.default">恢复默认</span></button>
@@ -560,8 +560,8 @@
 
     <!-- 从导航页选择弹窗 -->
     <dialog id="bookmarkPicker" aria-modal="true" aria-label="从导航页选择书签" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.choose.bookmarks.from.directory">
-        <div class="glass-strong apple-radius p-4 sm:p-6 w-full max-w-2xl xl:max-w-3xl 2xl:max-w-4xl mx-4 max-h-picker-max flex flex-col">
-            <div class="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-white/10 shrink-0">
+        <div class="glass-strong apple-radius p-4 sm:p-6 w-full max-w-2xl xl:max-w-3xl 2xl:max-w-4xl mx-4 max-h-picker-max flex flex-col overflow-hidden">
+            <div class="flex items-center justify-between gap-3 mb-3 pb-2 border-b border-white/10 shrink-0 select-none">
                 <div class="flex items-center gap-2 min-w-0">
                     <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-plus-circle"/></svg>
                     <h3 class="text-base font-semibold tracking-wide text-white/90 truncate"><span data-i18n="ui.choose.from.directory.2">从导航页选择</span></h3>
@@ -578,15 +578,15 @@
     <!-- 自定义确认弹窗（替代原生 confirm()，保持玻璃风格一致） -->
     <dialog id="confirmModal" role="alertdialog" aria-modal="true" aria-labelledby="confirmTitle" aria-describedby="confirmMsg"
          class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain">
-        <div class="glass-strong apple-radius confirm-dialog-card">
+        <div class="glass-strong apple-radius confirm-dialog-card max-h-panel-max">
             <div class="confirm-dialog-warning size-11 rounded-full bg-red-500/15 border border-red-500/30 flex items-center justify-center mb-3 text-red-400 shrink-0">
                 <svg class="size-5.5" aria-hidden="true"><use href="#icon-warning"/></svg>
             </div>
-            <h3 id="confirmTitle" class="text-sm sm:text-base font-semibold text-white/90 mb-1.5"><span data-i18n="ui.reset.bookmarks">重置快捷书签</span></h3>
-            <p id="confirmMsg" class="text-xs text-white/65 leading-relaxed mb-5"></p>
-            <div class="flex gap-2.5 w-full">
-                <button id="confirmCancelBtn" type="button" class="confirm-dialog-btn-cancel"><span data-i18n="ui.cancel">取消</span></button>
-                <button id="confirmOkBtn" type="button" class="confirm-dialog-btn-ok"><span data-i18n="ui.confirm.reset">确认重置</span></button>
+            <h3 id="confirmTitle" class="text-base font-semibold tracking-wide text-white/90 mb-1.5"><span data-i18n="ui.reset.bookmarks">重置快捷书签</span></h3>
+            <p id="confirmMsg" class="text-xs text-white/65 leading-relaxed mb-5 overflow-y-auto min-h-0 max-w-full"></p>
+            <div class="flex gap-2.5 w-full shrink-0">
+                <button id="confirmCancelBtn" type="button" class="confirm-dialog-btn-cancel text-xs sm:text-sm"><span data-i18n="ui.cancel">取消</span></button>
+                <button id="confirmOkBtn" type="button" class="confirm-dialog-btn-ok text-xs sm:text-sm"><span data-i18n="ui.confirm.reset">确认重置</span></button>
             </div>
         </div>
     </dialog><!-- /#confirmModal -->
@@ -597,7 +597,7 @@
             <!-- 弹窗 Header -->
             <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0 select-none">
                 <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-keyboard"/></svg>
-                <h3 class="text-base font-semibold tracking-wide text-white/90"><span data-i18n="ui.keyboard.shortcuts">快捷键速查</span></h3>
+                <h3 class="text-base font-semibold tracking-wide text-white/90 truncate"><span data-i18n="ui.keyboard.shortcuts">快捷键速查</span></h3>
             </div>
 
             <!-- 快捷键列表内容 (双列对称流式布局) -->
@@ -605,7 +605,7 @@
 
             <!-- 底部操作与提示 -->
             <div class="flex items-center justify-end mt-3 pt-3 border-t border-white/10 shrink-0">
-                <button id="doneShortcutBtn" type="button" class="glass-btn-primary py-2.5 px-6 text-xs sm:text-sm font-medium disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.got.it">知道了</span></button>
+                <button id="doneShortcutBtn" type="button" class="glass-btn-primary py-2.5 px-6 text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.got.it">知道了</span></button>
             </div>
         </div>
     </dialog><!-- /#shortcutModal -->
@@ -614,17 +614,17 @@
     <dialog id="creditsModal" aria-modal="true" aria-label="开源致谢" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="ui.credits">
         <div class="glass-strong apple-radius w-full max-w-md mx-4 max-h-panel-max flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
-            <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0 select-none">
                 <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-sparkles"/></svg>
-                <h3 class="text-base font-semibold tracking-wide text-white/90"><span data-i18n="ui.credits">开源致谢</span></h3>
+                <h3 class="text-base font-semibold tracking-wide text-white/90 truncate"><span data-i18n="ui.credits">开源致谢</span></h3>
             </div>
 
             <!-- 致谢条目列表 (由 JS 数据驱动渲染，无框细分割线列表) -->
-            <div id="creditsList" class="flex-1 overflow-y-auto min-h-0 divide-y divide-white/10 text-xs"></div>
+            <div id="creditsList" class="flex-1 overflow-y-auto min-h-0 divide-y divide-white/10 p-1 -m-1 text-xs"></div>
 
             <!-- 底部操作与提示 -->
             <div class="flex items-center justify-end mt-3 pt-3 border-t border-white/10 shrink-0">
-                <button id="doneCreditsBtn" type="button" class="glass-btn-primary py-2.5 px-6 text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.got.it">知道了</span></button>
+                <button id="doneCreditsBtn" type="button" autofocus class="glass-btn-primary py-2.5 px-6 text-xs sm:text-sm disabled:opacity-50 disabled:cursor-not-allowed"><span data-i18n="ui.got.it">知道了</span></button>
             </div>
         </div>
     </dialog><!-- /#creditsModal -->
@@ -633,9 +633,9 @@
     <dialog id="languageModal" aria-modal="true" aria-label="界面语言" class="edit-overlay fixed inset-0 flex items-center justify-center overscroll-contain" data-i18n-aria-label="language.label">
         <div class="glass-strong apple-radius w-full max-w-[21.5rem] mx-4 max-h-panel-max flex flex-col p-4 sm:p-6 overflow-hidden">
             <!-- 弹窗 Header -->
-            <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0">
+            <div class="flex items-center gap-2 mb-3 pb-2 border-b border-white/10 shrink-0 select-none">
                 <svg class="size-4.5 text-white/80 shrink-0" aria-hidden="true"><use href="#icon-globe"/></svg>
-                <h3 class="text-base font-semibold tracking-wide text-white/90"><span data-i18n="language.label">界面语言</span></h3>
+                <h3 class="text-base font-semibold tracking-wide text-white/90 truncate"><span data-i18n="language.label">界面语言</span></h3>
             </div>
 
             <!-- 语言选项列表 (采用 Endonym 自称母语显示，具备无限纵向扩展性) -->
