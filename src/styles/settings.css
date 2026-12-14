@@ -278,6 +278,18 @@
     border-radius: 0 0 calc(var(--radius-control) - 1px) calc(var(--radius-control) - 1px);
     pointer-events: none;
 }
+@media (prefers-reduced-transparency: reduce) {
+    .preset-bg-title {
+        background: rgba(11, 15, 25, 0.92);
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+    }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .preset-bg-title {
+        background: rgba(11, 15, 25, 0.92);
+    }
+}
 .preset-bg-check {
     position: absolute;
     right: 0.5rem;
@@ -383,6 +395,11 @@
         color: #ffffff;
     }
 }
+.danger-zone-btn:enabled:active {
+    background: rgb(var(--danger) / 0.36);
+    border-color: rgb(var(--danger) / 0.58);
+    color: #ffffff;
+}
 
 .settings-transition-btn.active {
     background: rgba(255, 255, 255, 0.22);
@@ -477,13 +494,12 @@ body.drag-settling .drag-handle {
     border: 1px solid rgba(255, 255, 255, 0.15);
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1);
     color: rgba(255, 255, 255, 0.85);
-    font-size: 0.8125rem;
     font-weight: 500;
     cursor: pointer;
     transition: background-color var(--duration-micro) ease, color var(--duration-micro) ease, border-color var(--duration-micro) ease, box-shadow var(--duration-micro) ease, scale var(--button-press-duration, var(--duration-press-up)) var(--button-press-ease, var(--ease-spring));
 }
 .confirm-dialog-btn-cancel:focus-visible {
-    outline: 2px solid rgba(255, 255, 255, 0.5);
+    outline: 2px solid rgba(255, 255, 255, 0.6);
     outline-offset: 0;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -521,7 +537,6 @@ body.drag-settling .drag-handle {
     background: rgb(var(--danger) / 0.22);
     border: 1px solid rgb(var(--danger) / 0.3);
     color: rgba(254, 226, 226, 0.95);
-    font-size: 0.8125rem;
     font-weight: 500;
     cursor: pointer;
     box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15), inset 0 1px 0 rgba(255, 255, 255, 0.1);
@@ -539,8 +554,19 @@ body.drag-settling .drag-handle {
         box-shadow: 0 4px 12px rgb(var(--danger) / 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.18);
     }
 }
-:is(.confirm-dialog-btn-cancel, .confirm-dialog-btn-ok):active:not(:disabled) {
-    filter: brightness(1.15);
+.confirm-dialog-btn-cancel:enabled:active {
+    background: rgba(255, 255, 255, 0.22);
+    border-color: rgba(255, 255, 255, 0.32);
+    color: #ffffff;
+}
+.confirm-dialog-btn-ok:enabled:active {
+    background: rgb(var(--danger) / 0.55);
+    border-color: rgb(var(--danger) / 0.65);
+    color: #ffffff;
+}
+.confirm-neutral .confirm-dialog-btn-ok:enabled:active {
+    background: rgba(255, 255, 255, 0.28);
+    border-color: rgba(255, 255, 255, 0.36);
 }
 
 /* 设置 Tab 样式 */
@@ -588,7 +614,7 @@ body.drag-settling .drag-handle {
     transition: background-color var(--duration-fast) ease, scale var(--button-press-duration, var(--duration-press-up)) var(--button-press-ease, var(--ease-spring));
 }
 
-:is(#languageBtn, #cancelEditBtn, #cancelLanguageBtn, #resetBgBtn, #urlBgConfirmBtn, #urlBgCancelBtn):enabled:active,
+:is(#languageBtn, #cancelEditBtn, #cancelLanguageBtn, #resetBgBtn, #urlBgCancelBtn):enabled:active,
 :is(.settings-tab-btn, .settings-transition-btn, .settings-action, .language-modal-item, .picker-item):not(:disabled):active {
     background-color: rgba(255, 255, 255, 0.25);
 }

@@ -46,9 +46,11 @@ export function renderEngineDropdown() {
     const curEngine = state.engine || getDefaultEngine();
     dropdownMenu.innerHTML = Object.entries(engines).map(([key, eng]) => {
         const isChecked = key === curEngine;
-        const iconHtml = `<span class="size-5 aspect-square shrink-0 rounded pointer-events-none select-none flex items-center justify-center">${eng.svg}</span>`;
+        const menuSvg = eng.svg.replace(/\bid="([^"]+)"/g, 'id="menu_$1"').replace(/url\(#([^)]+)\)/g, 'url(#menu_$1)');
+        const iconHtml = `<span class="size-5 aspect-square shrink-0 rounded pointer-events-none select-none flex items-center justify-center">${menuSvg}</span>`;
         return `<button type="button" data-engine="${key}" role="menuitemradio" aria-checked="${isChecked}" class="w-full flex items-center gap-3 px-3 py-2.5 rounded-2xl hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60 glass-interactive text-left text-sm select-none">
             ${iconHtml} ${escapeHtml(eng.name)}
+            <svg class="engine-check size-3.5 text-white shrink-0 ml-auto transition-opacity duration-150${isChecked ? '' : ' opacity-0'}" aria-hidden="true"><use href="#icon-check"/></svg>
         </button>`;
     }).join('');
 }
@@ -108,8 +110,10 @@ export function setEngine(key, save = true) {
     if (dropdownMenu) {
         dropdownMenu.querySelectorAll('[role="menuitemradio"]').forEach(btn => {
             if (!(btn instanceof HTMLElement)) return;
-            const checked = String(btn.dataset.engine === validEngine);
+            const isSelected = btn.dataset.engine === validEngine;
+            const checked = String(isSelected);
             if (btn.getAttribute('aria-checked') !== checked) btn.setAttribute('aria-checked', checked);
+            btn.querySelector('.engine-check')?.classList.toggle('opacity-0', !isSelected);
         });
     }
     if (save) storageSet(CONFIG.KEYS.PREFERRED_ENGINE, validEngine);

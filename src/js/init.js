@@ -3,7 +3,7 @@
  */
 import { CONFIG, DEFAULT_CATEGORIES } from './config/constants.js';
 import { storageGet } from './utils/storage.js';
-import { evictFaviconCache, handleIconError } from './utils/favicon.js';
+import { handleFaviconFailure, handleIconError } from './utils/favicon.js';
 import { state, pageData } from './state/store.js';
 import enCatalog from './config/locales/catalog-en.json';
 import zhCatalog from './config/locales/catalog-zh-CN.json';
@@ -41,8 +41,9 @@ function handleImageErrorCapture(e) {
     } else if (target.dataset.initial !== undefined || target.closest('.icon-box')) {
         handleIconError(target);
     } else if (target.dataset.hideOnError === '1') {
-        evictFaviconCache(target.src);
-        target.style.display = 'none';
+        handleFaviconFailure(target, img => {
+            img.outerHTML = '<svg class="size-5 text-white/40 shrink-0 pointer-events-none select-none" aria-hidden="true"><use href="#icon-bookmark"/></svg>';
+        });
     }
 }
 

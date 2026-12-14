@@ -232,6 +232,17 @@ test('语言弹窗聚焦当前选项，打开和归还焦点沿用鼠标或键�
     assert.equal(await evalJS(restored), true);
     assert.match(await shadow(), visibleRing);
 
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: 0, y: 0 });
+    const langBtnPos = await evalJS(`(() => {
+      const r = dom.languageBtn.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2, baseBg: getComputedStyle(dom.languageBtn).backgroundColor };
+    })()`);
+    await evalJS("document.body.classList.add('tab-blurred')");
+    await send('Input.dispatchMouseEvent', { type: 'mouseMoved', x: langBtnPos.x, y: langBtnPos.y });
+    assert.equal(await evalJS('getComputedStyle(dom.languageBtn).backgroundColor'), langBtnPos.baseBg);
+    await evalJS("document.body.classList.remove('tab-blurred')");
+    await waitFor(evalJS, `getComputedStyle(dom.languageBtn).backgroundColor !== ${JSON.stringify(langBtnPos.baseBg)}`);
+
     await send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
     for (const [id, expected] of [['languageBtn', 'dom.languageModal.open'], ['cancelLanguageBtn', restored]]) {
       const touch = await evalJS(`(() => {
@@ -271,10 +282,10 @@ test('设置子弹窗向实际点击的按钮归还焦点并隐藏指针焦点�
       await evalJS("document.getElementById('tab-btn-data').focus()");
       await click(opener);
       assert.equal(await evalJS(`document.getElementById('${modalId}').open`), true, modalId);
-      if (modalId === 'shortcutModal') {
-        assert.equal(await evalJS('document.activeElement === dom.doneShortcutBtn'), true);
-        const clear = await forceFocusVisible(send, root, '#doneShortcutBtn');
-        assert.doesNotMatch(await evalJS('getComputedStyle(dom.doneShortcutBtn).boxShadow'), visibleRing);
+      if (modalId === 'shortcutModal' || modalId === 'creditsModal') {
+        assert.equal(await evalJS(`document.activeElement === dom.${closer}`), true);
+        const clear = await forceFocusVisible(send, root, `#${closer}`);
+        assert.doesNotMatch(await evalJS(`getComputedStyle(dom.${closer}).boxShadow`), visibleRing);
         await clear();
       }
       await click(closer);

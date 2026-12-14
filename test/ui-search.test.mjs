@@ -1027,5 +1027,40 @@ test('联想请求共享与过期响应作废', async t => {
         } finally { hideSuggestions(); window.fetch = original; }
     })()`);
     assert.deepEqual(paths, ['https://docs.example.test/Docs/A','https://docs.example.test/docs/a']);
+
+    const dropdownAndFavicon = await evalJS(`(async () => {
+        const originalFetch = window.fetch;
+        const originalStored = storageGet(CONFIG.KEYS.BOOKMARKS);
+        window.fetch = async () => ({ok:true, json:async () => ['fallback-icon', []]});
+        try {
+            const ids = [...document.querySelectorAll('#engineIcon [id], #dropdownMenu [id]')].map(el => el.id);
+            const uniqueIds = new Set(ids).size === ids.length && ids.some(id => id.startsWith('menu_'));
+            dom.engineBtn.click();
+            dom.dropdownMenu.querySelector('[data-engine="google"]').click();
+            const googleChecked = dom.dropdownMenu.querySelector('[data-engine="google"] .engine-check');
+            const bingChecked = dom.dropdownMenu.querySelector('[data-engine="bing"] .engine-check');
+            const checkSyncOk = !!googleChecked && !googleChecked.classList.contains('opacity-0')
+                && !!bingChecked && bingChecked.classList.contains('opacity-0');
+            dom.engineBtn.click();
+            dom.dropdownMenu.querySelector('[data-engine="bing"]').click();
+
+            saveUserBookmarks([{name:'Fallback Icon Test', url:'https://fallback-icon.example.test', icon:'./icons/missing.png'}]);
+            loadBookmarks();
+            fetchSuggestions('wikipedia', 'fallback-icon');
+            const img = dom.suggestionMenu.querySelector('.suggestion-item img');
+            img.dispatchEvent(new Event('error'));
+            const triedFallback = img.dataset.fallback === '1' && img.src.includes('google.com/s2/favicons');
+            img.dispatchEvent(new Event('error'));
+            const replacedSvg = !img.isConnected && !!dom.suggestionMenu.querySelector('.suggestion-item svg use[href="#icon-bookmark"]');
+            return { uniqueIds, checkSyncOk, triedFallback, replacedSvg };
+        } finally {
+            hideSuggestions();
+            window.fetch = originalFetch;
+            if (originalStored) storageSet(CONFIG.KEYS.BOOKMARKS, originalStored);
+            else storageRemove(CONFIG.KEYS.BOOKMARKS);
+            loadBookmarks();
+        }
+    })()`);
+    assert.deepEqual(dropdownAndFavicon, { uniqueIds: true, checkSyncOk: true, triedFallback: true, replacedSvg: true });
   });
 });

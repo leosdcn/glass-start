@@ -18,6 +18,15 @@
     }
 }
 
+/* Tailwind hover / group-hover 统一受失焦与精细指针门控，与手写 CSS 保持一致。 */
+@custom-variant hover {
+    @media (hover: hover) and (pointer: fine) {
+        body:not(.tab-blurred) &:hover {
+            @slot;
+        }
+    }
+}
+
 /* 共用视口约束、字重、字号和外观令牌。 */
 @theme {
     --text-2xs: 0.625rem;
@@ -28,7 +37,7 @@
     --spacing-panel-max: 90dvh;
     --spacing-panel-desktop: 40rem;
     --spacing-picker-max: 85dvh;
-    --spacing-suggestions-max: 60vh;
+    --spacing-suggestions-max: 60dvh;
     --font-weight-clock: 250;
     --radius-control: 0.75rem;
     --shadow-tab-active: 0 2px 8px rgba(0, 0, 0, 0.25);
