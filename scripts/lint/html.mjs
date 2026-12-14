@@ -192,6 +192,7 @@ export async function inspectSharedHeadConfig(root, indexHtml) {
         '<!-- INJECT_I18N_HEAD -->',
         '<!-- INJECT_APP_HEAD -->',
         '/* INJECT_BACKGROUNDS */',
+        '/* INJECT_IMAGE_HASHES */ {}',
         '/* INJECT_THEME_CONFIG */',
         '/* INJECT_ENGINE_ICONS */',
         '<!-- INJECT_SVG_SPRITE -->',

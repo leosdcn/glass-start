@@ -138,6 +138,7 @@ const jsonFiles = [
     { name: 'bookmarks.json', path: join(root, 'bookmarks.json'), desc: '书签与分类数据源' },
     { name: 'manifest.json', path: join(root, 'public', 'manifest.json'), desc: 'PWA Web 应用程序清单' },
     { name: 'ext/manifest', path: join(root, 'src', 'extension', 'manifest.json'), desc: 'Chrome 扩展清单规范' },
+    { name: 'image-search', path: join(root, 'src', 'js', 'config', 'image-search-uploads.json'), desc: '以图搜图上传配置' },
     { name: 'package.json', path: join(root, 'package.json'), desc: 'NPM 依赖与指令配置' }
 ].filter(f => {
     try { return statSync(f.path).isFile(); } catch { return false; }

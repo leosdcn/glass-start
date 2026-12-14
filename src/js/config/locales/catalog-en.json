@@ -413,7 +413,7 @@
             "desc": "Network testing across China"
         },
         "https://www.speedtest.net": {
-            "desc": "Test network speed & latency"
+            "desc": "Network speed and latency"
         },
         "https://www.virustotal.com/gui/": {
             "desc": "Multi-engine malware scanner"

@@ -18,7 +18,7 @@ export const dom = new Proxy(_domStore, {
         if (typeof prop !== 'string') return Reflect.get(target, prop);
         const store = /** @type {Record<string, HTMLElement | null>} */ (target);
         let el = store[prop];
-        if (!Object.hasOwn(store, prop) || (el instanceof Element && !el.isConnected)) {
+        if (!Object.hasOwn(store, prop) || el === null || (el instanceof Element && !el.isConnected)) {
             const fresh = $(prop);
             store[prop] = fresh;
             return fresh;
@@ -44,6 +44,6 @@ export const dom = new Proxy(_domStore, {
  */
 export function cacheDOM() {
     const ids = 'languageBtn languageList doneLanguageBtn cancelLanguageBtn clock date christmasSnow christmasGreeting searchInput searchClearBtn imageSearchInput imageSearchStatus lensUploadFrame imageSearchBtn engineBtn engineIcon engineName dropdownMenu suggestionMenu bookmarks sidebar sidebarList navCategories navContent editList editBookmarksBtn addBookmarkBtn saveEditBtn cancelEditBtn resetEditBtn togglePickerBtn pickerContent pickerCount donePickerBtn exportJsonBtn importJsonInput uploadBgBtn urlBgBtn urlBgBtnGroup urlBgInputRow urlBgInput urlBgConfirmBtn urlBgCancelBtn resetBgBtn uploadBgInput wallpaperStatus wallpaperError bookmarkCountBadge jsonDropzone maskOpacityInput maskOpacityVal clearCacheBtn bgLayer bgLayerNext bgOverlay startSection startContent navSection navHint scrollDownHint presetWallpaperGrid settingsTransitionGrid shortcutModal shortcutModalList doneShortcutBtn openShortcutFromSettingsBtn openCreditsFromSettingsBtn weatherWidget weatherBtn weatherIcon weatherTemp weatherCity weatherPopover creditsModal creditsList doneCreditsBtn confirmModal confirmTitle confirmMsg confirmCancelBtn confirmOkBtn updateNotice updateNoticeText updateReloadBtn editModal bookmarkPicker languageModal tabBookmarks tabAppearance tabData'.split(' ');
-    const target = /** @type {Record<string, HTMLElement | null>} */ (dom);
+    const target = /** @type {Record<string, HTMLElement | null>} */ (_domStore);
     ids.forEach(id => target[id] = $(id));
 }

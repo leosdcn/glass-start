@@ -168,6 +168,7 @@ export function resetAllSettings() {
                 ...keys.map(key => storageRemove(CONFIG.KEYS[key])),
                 resetNavDiscovery(), resetWeather(), bookmarksReset, wallpaperReset === true
             ];
+            try { sessionStorage.removeItem(CONFIG.KEYS.SESSION_SECTION); } catch {}
             const committed = session.baseline = readCommittedSettings();
             document.documentElement.dataset.transitionMode = committed.draftTransitionMode;
             setEngine(storageGet(CONFIG.KEYS.PREFERRED_ENGINE, getDefaultEngine()), false);

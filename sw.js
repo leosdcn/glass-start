@@ -113,7 +113,7 @@ function pruneCache(cache, maxEntries, key) {
 }
 
 function make503Response() {
-    return new Response('离线且无本地缓存', {
+    return new Response('离线且无本地缓存 / Offline and not cached', {
         status: 503,
         statusText: 'Service Unavailable',
         headers: { 'Content-Type': 'text/plain; charset=utf-8' }

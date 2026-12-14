@@ -45,6 +45,7 @@ await t.test('扩展构建产物与 CSP/清单安全契约', () => {
         assert.ok(messages.extensionName.message && messages.extensionDescription.message);
     }
     assert(!/<script\b(?![^>]*\bsrc=)/i.test(html), '扩展中不得存在内联脚本');
+    assert(!html.includes('mobile-web-app-capable') && !html.includes('id="updateNotice"'), '扩展页面应剔除网页专属元标签与 SW 更新提示');
     const firstBootstrap = readFileSync(join(output, 'bootstrap-1.js'), 'utf8');
     assert.match(firstBootstrap, /^window\.__GLASS_BUILD_HTML__=/);
     assert.match(firstBootstrap, /__GLASS_I18N__/, '版本标记和语言初始化共用一个本地阻塞脚本');
