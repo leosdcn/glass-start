@@ -1,4 +1,4 @@
-import { t } from './i18n.js';
+import { t, getLocale } from './i18n.js';
 import { CONFIG } from '../config/constants.js';
 import { ACTIVATE_UPDATE } from '../utils/offline-cache.js';
 import { dom } from '../state/dom.js';
@@ -14,10 +14,17 @@ let lastCheckAt = 0;
 /** @type {{ worker: ServiceWorker, search: string, timer: ReturnType<typeof setTimeout> } | null} */
 let activation = null;
 
+/** @param {string} text */
+function setUpdateLiveRegion(text) {
+    const live = dom.updateNotice?.querySelector('[role="status"]');
+    if (live && live.textContent !== text) live.textContent = text;
+}
+
 function showUpdateNotice(message = t('ui.update.available')) {
     if (activation) return;
     const text = dom.updateNoticeText;
     if (text && text.textContent !== message) text.textContent = message;
+    setUpdateLiveRegion(message);
     dom.updateNotice?.classList.remove('hidden');
 }
 
@@ -28,6 +35,7 @@ function finishActivation() {
     activation = null;
     if (dom.updateReloadBtn) {
         dom.updateReloadBtn.disabled = false;
+        dom.updateReloadBtn.removeAttribute('aria-busy');
     }
     return finished;
 }
@@ -64,7 +72,10 @@ function applyUpdate(worker, search) {
     activation = { worker, search, timer: setTimeout(failed, CONFIG.TIMERS.SW_UPDATE_TIMEOUT) };
     if (dom.updateReloadBtn) {
         dom.updateReloadBtn.disabled = true;
-        if (dom.updateNoticeText) dom.updateNoticeText.textContent = t('ui.updating');
+        dom.updateReloadBtn.setAttribute('aria-busy', 'true');
+        const updatingText = t('ui.updating');
+        if (dom.updateNoticeText) dom.updateNoticeText.textContent = updatingText;
+        setUpdateLiveRegion(updatingText);
     }
     try { worker.postMessage({ type: ACTIVATE_UPDATE }); }
     catch { failed(); }
@@ -126,8 +137,9 @@ export function initServiceWorkerUpdates() {
         const target = registration?.waiting ?? (controller !== initialController ? controller : null);
         if (!target) return;
         const search = currentSearch();
+        const sep = getLocale() === 'zh-CN' ? '' : ' ';
         const message = t('ui.reload.to.use.the.new.version') +
-            (search ? t('ui.your.current.search.will.be.cleared') : '');
+            (search ? sep + t('ui.your.current.search.will.be.cleared') : '');
         showConfirm(message, () => applyUpdate(target, search), t('ui.new.version.ready'), {
             triggerEl: dom.updateReloadBtn, okText: t('ui.update.now'), tone: 'neutral', cancelText: t('ui.later')
         });

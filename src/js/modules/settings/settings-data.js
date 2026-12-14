@@ -1,5 +1,5 @@
 /** 设置页书签导入导出、还原出厂设置及离线缓存清理。 */
-import { t } from '../../core/i18n.js';
+import { t, getLocale } from '../../core/i18n.js';
 import { renderEditList } from '../bookmarks/bookmark-editor.js';
 import { showConfirm } from '../../core/dialogs.js';
 import { CONFIG } from '../../config/constants.js';
@@ -57,14 +57,14 @@ export function exportBookmarksJSON() {
 export function importBookmarksJSON(file) {
     if (!file || (modalState.phase !== 'editing' && modalState.phase !== 'preparing-save')) return;
     cancelPendingImport();
-    if (file.size > CONFIG.SECURITY.MAX_IMPORT_BYTES) {
-        showConfirm(t('ui.file.too.large', { size: Math.round(CONFIG.SECURITY.MAX_IMPORT_BYTES / (1024 * 1024)) }), null, t('ui.import.failed'));
-        return;
-    }
-
     const controller = new AbortController();
     setActiveImportController(controller);
     const signal = controller.signal;
+    if (file.size > CONFIG.SECURITY.MAX_IMPORT_BYTES) {
+        showConfirm(t('ui.file.too.large', { size: Math.round(CONFIG.SECURITY.MAX_IMPORT_BYTES / (1024 * 1024)) }), null, t('ui.import.failed'), { signal });
+        return;
+    }
+
     const session = getEditSession();
     const isCurrent = () => !signal.aborted && session === getEditSession();
 
@@ -197,11 +197,15 @@ export function clearOfflineCache() {
     const session = getEditSession();
     if (!clearBtn || !session?.baseline || modalState.phase !== 'editing') return;
     const isExtension = window.__GLASS_EXTENSION__;
+    const sep = getLocale() === 'zh-CN' ? '' : ' ';
 
     if (isExtension) {
-        showConfirm(`${t('cache.extension.description')} ${t('cache.discardDraft')}`, () => {
-            if (getEditSession() === session && modalState.phase === 'editing') location.reload();
-        }, t('cache.extension.title'), { triggerEl: clearBtn, okText: t('cache.extension.action') });
+        showConfirm(`${t('cache.extension.description')}${sep}${t('cache.discardDraft')}`, () => {
+            if (getEditSession() === session && modalState.phase === 'editing') {
+                closeEditModal();
+                location.reload();
+            }
+        }, t('cache.extension.title'), { triggerEl: clearBtn, okText: t('cache.extension.action'), tone: 'neutral' });
         return;
     }
     if (!('caches' in window)) {
@@ -215,7 +219,7 @@ export function clearOfflineCache() {
         : t('ui.clear.the.offline.cache.cached.app');
 
     showConfirm(
-        `${message} ${t('cache.discardDraft')}`,
+        `${message}${sep}${t('cache.discardDraft')}`,
         async () => {
             if (getEditSession() !== session || modalState.phase !== 'editing') return;
             beginEditCommit();

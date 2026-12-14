@@ -350,6 +350,7 @@ async function executeWeatherUpdate(cache, locCache, force, signal) {
         } else {
             const weatherCity = dom.weatherCity;
             if (weatherCity) weatherCity.textContent = t('ui.no.data');
+            dom.weatherBtn?.setAttribute('aria-label', t('ui.weather.open.current.conditions.and.forecast'));
             renderWeatherError();
         }
     } finally {
@@ -376,6 +377,9 @@ function handleWeatherPopoverClick(e) {
     const retryBtn = /** @type {HTMLButtonElement | null} */ (target.closest('#weatherErrorRetryBtn'));
     if (retryBtn) {
         renderWeatherPopover(null);
+        if (OverlayStack.has('weatherPopover') && !dom.weatherWidget?.contains(document.activeElement)) {
+            dom.weatherBtn?.focus({ preventScroll: true });
+        }
         updateWeather(true).catch(() => {});
         return;
     }
@@ -409,6 +413,13 @@ function stopWeatherInterval() {
 export function initWeather() {
     if (!popoverEventsBound && dom.weatherPopover) {
         dom.weatherPopover.addEventListener('click', handleWeatherPopoverClick);
+        dom.weatherWidget?.addEventListener('focusout', e => {
+            if (!OverlayStack.has('weatherPopover')) return;
+            const next = e.relatedTarget;
+            if (next instanceof Node && !dom.weatherWidget?.contains(next)) {
+                closeWeatherPopover();
+            }
+        });
         popoverEventsBound = true;
     }
 
