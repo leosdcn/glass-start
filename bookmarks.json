@@ -522,8 +522,8 @@
                 },
                 {
                     "name": "Stellarium Web",
-                    "url": "https://stellarium-web.org",
-                    "icon": "./icons/stellarium-web.org.png",
+                    "url": "https://stellarium.com/sky/",
+                    "icon": "./icons/stellarium.com.png",
                     "desc": "网页端实景在线星图"
                 },
                 {
