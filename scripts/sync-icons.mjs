@@ -43,7 +43,7 @@ const OFFICIAL_HOST_SOURCES = new Map(/** @type {[string, string | IconSource][]
         url: 'https://img3.doubanio.com/f/talion/7c6364aadf368dc0210173c940cfd0f64ceddc66/pics/icon/m_logo_200.png',
         referer: 'https://m.douban.com/'
     }],
-    ['doubao.com', 'https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red.png'],
+    ['doubao.com', 'https://lf-flow-web-cdn.doubao.com/obj/flow-doubao/doubao/doubao_avatar_red_v2.png'],
     ['drive.google.com', 'https://www.gstatic.com/images/branding/productlogos/drive_2026/v2/web-64dp/logo_drive_2026_color_2x_web_64dp.png'],
     ['earth.google.com', 'https://www.gstatic.com/earth/01-favicon.ico'],
     ['en.wikivoyage.org', 'https://upload.wikimedia.org/wikipedia/commons/8/8a/Wikivoyage-logo.svg'],
@@ -64,7 +64,6 @@ const OFFICIAL_HOST_SOURCES = new Map(/** @type {[string, string | IconSource][]
     ['qianwen.com', 'https://img.alicdn.com/imgextra/i3/O1CN01meficLFy3FK0UDAm_!!6000000006257-2-tps-240-240.png'],
     ['shogiwars.heroz.jp', 'https://play-lh.googleusercontent.com/MxcyRQDoC02-XccBkR8hKklHBerLULM1mifESyvIJX11rI8L8rwyfYfhrchFl1DEzNYWvSuRdTfH-JjQ30Z5=w512'],
     ['sspai.com', 'https://sspai.com/apple-touch-icon.png'],
-    ['stellarium-web.org', 'https://stellarium.sfo2.cdn.digitaloceanspaces.com/stellarium-web/frontend-1.16.0/icon-180.png'],
     ['translate.google.com', 'https://www.gstatic.com/images/branding/productlogos/translate_2026/v1/web-64dp/logo_translate_2026_color_2x_web_64dp.png'],
     ['twitch.tv', {
         url: 'https://www.twitch.tv/p/press-center/assets/media/glitch.zip',
@@ -96,7 +95,7 @@ function getRawHostname(url) {
  * @param {string} url
  * @returns {Promise<Buffer>}
  */
-function fetchRedirectBuffer(url, referer = '', timeoutMs = 7000, redirectCount = 0) {
+function fetchRedirectBuffer(url, referer = '', timeoutMs = 7000, redirectCount = 0, maxBytes = 2 * 1024 * 1024) {
     return new Promise((resolve, reject) => {
         if (redirectCount > 5) return reject(new Error('Too many redirects'));
         const req = https.get(url, {
@@ -119,13 +118,13 @@ function fetchRedirectBuffer(url, referer = '', timeoutMs = 7000, redirectCount 
                     return reject(new Error(`Unsupported redirect protocol: ${nextUrl.protocol}`));
                 }
                 const nextReferer = nextUrl.origin === new URL(url).origin ? referer : '';
-                return resolve(fetchRedirectBuffer(nextUrl.href, nextReferer, timeoutMs, redirectCount + 1));
+                return resolve(fetchRedirectBuffer(nextUrl.href, nextReferer, timeoutMs, redirectCount + 1, maxBytes));
             }
             if (status !== 200) {
                 res.resume();
                 return reject(new Error(`HTTP ${res.statusCode}`));
             }
-            const MAX_ICON_BYTES = 2 * 1024 * 1024;
+            const MAX_ICON_BYTES = maxBytes;
             /** @type {Buffer[]} */
             const chunks = [];
             let totalBytes = 0;
@@ -370,7 +369,7 @@ async function main() {
 
         for (const { url, source, entry, referer, cropSize } of sources) {
             try {
-                const buffer = await fetchRedirectBuffer(url, referer);
+                const buffer = await fetchRedirectBuffer(url, referer, 7000, 0, entry ? 8 * 1024 * 1024 : 2 * 1024 * 1024);
                 if (await saveAsPng(buffer, destPath, { entry, cropSize })) return { host: bareHost, success: true, source };
             } catch {}
         }
