@@ -1,8 +1,11 @@
 export const CHRISTMAS = Object.freeze({
-    // 平安夜到主显节（含），跨年共 14 天。
-    SEASON: Object.freeze({ startMonth: 12, startDay: 24, endMonth: 1, endDay: 6 }),
-    // 问候只在平安夜与圣诞当天各出现一次。
-    GREETING: Object.freeze({ startMonth: 12, startDay: 24, endMonth: 12, endDay: 25 }),
+    // 飘雪对齐冬季假期窗口（12 月 18 日到 1 月 5 日，含首尾共 19 天）。
+    SEASON: Object.freeze({ startMonth: 12, startDay: 18, endMonth: 1, endDay: 5 }),
+    // 问候只在平安夜、圣诞当天与元旦当天各出现一次。
+    GREETINGS: Object.freeze([
+        Object.freeze({ startMonth: 12, startDay: 24, endMonth: 12, endDay: 25, key: 'ui.merry.christmas' }),
+        Object.freeze({ startMonth: 1, startDay: 1, endMonth: 1, endDay: 1, key: 'ui.happy.new.year' })
+    ]),
     GREETING_DURATION_MS: 4000
 });
 

@@ -1,4 +1,5 @@
 import { CHRISTMAS, CHRISTMAS_FLAKES } from '../config/christmas.js';
+import { t } from '../core/i18n.js';
 import { dom } from '../state/dom.js';
 
 // #christmas 常驻入口：只强制雪景，不影响问候；reduce 下雪层由 CSS 隐藏。
@@ -6,10 +7,10 @@ function isHashChristmas() {
     return typeof location !== 'undefined' && location.hash.toLowerCase() === '#christmas';
 }
 
-const { SEASON, GREETING, GREETING_DURATION_MS } = CHRISTMAS;
+const { SEASON, GREETINGS, GREETING_DURATION_MS } = CHRISTMAS;
 
 /**
- * 判断月日是否落在区间内，支持跨年（例如 12/24–1/6）。
+ * 判断月日是否落在区间内，含首尾，支持跨年。
  * @param {number} month
  * @param {number} day
  * @param {number} startMonth
@@ -42,13 +43,13 @@ function hideGreeting(greeting) {
 }
 
 /**
- * 每个问候日展示一次：跨日不刷新时，24 日和 25 日都能重新问候。
+ * 每个问候日展示一次：跨日不刷新时，24 日、25 日与元旦都能重新问候。
  * @param {HTMLElement} greeting
- * @param {boolean} isGreetingDay
+ * @param {string | null} greetingKey
  * @param {string} dateKey
  */
-function updateGreeting(greeting, isGreetingDay, dateKey) {
-    if (!isGreetingDay) {
+function updateGreeting(greeting, greetingKey, dateKey) {
+    if (!greetingKey) {
         hideGreeting(greeting);
         greetingEndsAt = null;
         greetingDateKey = '';
@@ -62,6 +63,8 @@ function updateGreeting(greeting, isGreetingDay, dateKey) {
     if (greetingDateKey !== dateKey) {
         if (typeof document !== 'undefined' && document.documentElement.dataset.screen !== 'start') return;
         greetingDateKey = dateKey;
+        greeting.dataset.i18n = greetingKey;
+        greeting.textContent = t(greetingKey);
         const duration = GREETING_DURATION_MS;
         greetingEndsAt = now + duration;
         greeting.style.setProperty('--christmas-greeting-duration', `${duration}ms`);
@@ -102,10 +105,10 @@ export function updateChristmas(date) {
         }
         christmasSnow.toggleAttribute('hidden', !showSnow);
     }
-    const isGreetingDay = inMonthDayRange(month, day,
-        GREETING.startMonth, GREETING.startDay, GREETING.endMonth, GREETING.endDay);
+    const greetingEntry = GREETINGS.find(({ startMonth, startDay, endMonth, endDay }) =>
+        inMonthDayRange(month, day, startMonth, startDay, endMonth, endDay));
     const dateKey = `${date.getFullYear()}-${month}-${day}`;
-    if (christmasGreeting) updateGreeting(christmasGreeting, isGreetingDay, dateKey);
+    if (christmasGreeting) updateGreeting(christmasGreeting, greetingEntry?.key ?? null, dateKey);
 }
 
 if (typeof window !== 'undefined') {

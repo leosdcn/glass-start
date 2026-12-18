@@ -23,14 +23,14 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
   let otherTab;
   try {
     await installCalendarMock(evalJS);
-    for (const [month, day, snow] of [[11, 24, false], [12, 23, false]]) {
+    for (const [month, day, snow] of [[11, 24, false], [12, 17, false], [12, 18, true], [12, 23, true]]) {
       assert.deepEqual(await evalJS(`setCalendarDate(${month}, ${day});
         [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden]`),
       [snow, snow, false], `${month}/${day}`);
     }
     assert.deepEqual(await evalJS(`setCalendarDate(12, 24);
-      [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden]`),
-    [true, true, true], '12/24');
+      [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
+    [true, true, true, 'ui.merry.christmas'], '12/24');
     assert.equal(await evalJS('getComputedStyle(dom.christmasGreeting).animationName'), 'christmasGreeting');
     assert.equal(await evalJS('getComputedStyle(dom.christmasGreeting).pointerEvents'), 'none');
     await waitFor(evalJS, 'dom.christmasGreeting.hidden');
@@ -39,11 +39,20 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
     assert.equal(await evalJS(`setCalendarDate(12, 25); dom.christmasGreeting.hidden`), true, '导航页跨日不消耗当天问候');
     await evalJS('switchToStart()');
     await waitFor(evalJS, '!isScreenTransitioning() && !dom.christmasGreeting.hidden');
-    assert.deepEqual(await evalJS(`[!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden]`),
-    [true, true, true], '12/25：回到起始页后再次问候');
+    assert.deepEqual(await evalJS(`[!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
+    [true, true, true, 'ui.merry.christmas'], '12/25：回到起始页后再次问候');
     await waitFor(evalJS, 'dom.christmasGreeting.hidden');
     assert.deepEqual(await evalJS(`updateClock(); [dom.christmasGreeting.hidden, dom.christmasSnow.hidden]`), [true, false]);
-    for (const [month, day, snow] of [[12, 26, true], [12, 31, true], [1, 1, true], [1, 6, true], [1, 7, false]]) {
+    for (const [month, day, snow] of [[12, 26, true], [12, 31, true]]) {
+      assert.deepEqual(await evalJS(`setCalendarDate(${month}, ${day});
+        [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, dom.christmasGreeting.hidden]`),
+      [snow, snow, true], `${month}/${day}`);
+    }
+    assert.deepEqual(await evalJS(`setCalendarDate(1, 1);
+      [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
+    [true, true, true, 'ui.happy.new.year'], '1/1：元旦显示新年快乐问候');
+    await waitFor(evalJS, 'dom.christmasGreeting.hidden');
+    for (const [month, day, snow] of [[1, 2, true], [1, 5, true], [1, 6, false]]) {
       assert.deepEqual(await evalJS(`setCalendarDate(${month}, ${day});
         [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, dom.christmasGreeting.hidden]`),
       [snow, snow, true], `${month}/${day}`);
