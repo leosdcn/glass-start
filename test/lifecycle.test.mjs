@@ -1,13 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { launchSession, waitFor, navigateAndWait, sleep } from './support/helpers.mjs';
+import { connectCDP } from './support/cdp.mjs';
+import { addNewDocumentScript, createEvaluator, launchSession, waitFor, navigateAndWait, sleep } from './support/helpers.mjs';
 
 /** @param {(expression: string) => Promise<unknown>} evalJS */
 async function installCalendarMock(evalJS) {
   await evalJS(`(() => {
     const NativeDate = Date;
     window.setCalendarDate = (month, day) => {
-      const now = new NativeDate(2026, month - 1, day, 12).getTime();
+      const now = new NativeDate(2031, month - 1, day, 12).getTime();
       window.Date = class extends NativeDate {
         constructor(...args) { super(...(args.length ? args : [now])); }
         static now() { return now; }
@@ -17,6 +18,49 @@ async function installCalendarMock(evalJS) {
     window.restoreCalendarDate = () => { window.Date = NativeDate; updateClock(); };
   })()`);
 }
+
+test('同一问候日刷新或另开标签页不重复展示', async () => {
+  const { server, chrome, send, evalJS, cdpPort } = await launchSession();
+  try {
+    const url = `http://127.0.0.1:${server.port}/`;
+    const ready = 'typeof openEditModal === "function" && !document.hidden';
+    const christmas = `window.__GLASS_TEST__ = true; window.Date = class extends Date {
+      constructor(...args) { super(...(args.length ? args : [2030, 11, 25, 12])); }
+      static now() { return new Date().getTime(); }
+    }`;
+    // 排在问候的锁请求之后，确保已完成判断。
+    const hidden = "navigator.locks.request('christmasGreetingDate', () => dom.christmasGreeting.hidden)";
+    const removeMock = await addNewDocumentScript(send, christmas);
+    try {
+      await navigateAndWait(send, evalJS, url + '?first', ready);
+      await waitFor(evalJS, '!dom.christmasGreeting.hidden');
+      await navigateAndWait(send, evalJS, url + '?reload', ready);
+      assert.equal(await evalJS(hidden), true);
+    } finally {
+      await removeMock();
+    }
+    const { targetId } = await send('Target.createTarget', { url: 'about:blank' });
+    const targets = await (await fetch(`http://127.0.0.1:${cdpPort}/json/list`)).json();
+    const second = await connectCDP(new WebSocket(targets.find(target => target.id === targetId).webSocketDebuggerUrl));
+    try {
+      const tab = createEvaluator(second.send);
+      await second.send('Page.enable');
+      const removeTabMock = await addNewDocumentScript(second.send, christmas);
+      try {
+        await navigateAndWait(second.send, tab, url, ready);
+        assert.equal(await tab(hidden), true);
+      } finally {
+        await removeTabMock();
+      }
+    } finally {
+      second.close();
+      await send('Target.closeTarget', { targetId });
+    }
+  } finally {
+    await chrome.close();
+    await server.close();
+  }
+});
 
 test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继续移动', async () => {
   const { server, chrome, send, evalJS } = await launchSession();
@@ -28,8 +72,9 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
         [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden]`),
       [snow, snow, false], `${month}/${day}`);
     }
-    assert.deepEqual(await evalJS(`setCalendarDate(12, 24);
-      [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
+    await evalJS('setCalendarDate(12, 24)');
+    await waitFor(evalJS, '!dom.christmasGreeting.hidden');
+    assert.deepEqual(await evalJS(`[!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
     [true, true, true, 'ui.merry.christmas'], '12/24');
     assert.equal(await evalJS('getComputedStyle(dom.christmasGreeting).animationName'), 'christmasGreeting');
     assert.equal(await evalJS('getComputedStyle(dom.christmasGreeting).pointerEvents'), 'none');
@@ -48,8 +93,9 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
         [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, dom.christmasGreeting.hidden]`),
       [snow, snow, true], `${month}/${day}`);
     }
-    assert.deepEqual(await evalJS(`setCalendarDate(1, 1);
-      [!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
+    await evalJS('setCalendarDate(1, 1)');
+    await waitFor(evalJS, '!dom.christmasGreeting.hidden');
+    assert.deepEqual(await evalJS(`[!dom.christmasSnow.hidden, dom.christmasSnow.childElementCount > 0, !dom.christmasGreeting.hidden, dom.christmasGreeting.dataset.i18n]`),
     [true, true, true, 'ui.happy.new.year'], '1/1：元旦显示新年快乐问候');
     await waitFor(evalJS, 'dom.christmasGreeting.hidden');
     for (const [month, day, snow] of [[1, 2, true], [1, 5, true], [1, 6, false]]) {
@@ -60,6 +106,7 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
 
     const snowStyle = 'getComputedStyle(dom.christmasSnow.firstElementChild)';
     await evalJS('setCalendarDate(12, 26)');
+    assert.equal(await evalJS('dom.christmasSnow.getAnimations({ subtree: true }).length'), 76, '桌面 38 颗雪粒各自下落和横漂');
     assert.equal(await evalJS(`${snowStyle}.animationPlayState`), 'running');
     assert.equal(await evalJS('getComputedStyle(dom.christmasSnow).pointerEvents'), 'none');
     assert.equal(await evalJS(`(() => {
@@ -112,7 +159,7 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
     assert.equal(await evalJS('getComputedStyle(dom.christmasSnow).display'), 'none');
     assert.equal(await evalJS(`${snowStyle}.animationName`), 'none');
     await evalJS('setCalendarDate(12, 24)');
-    assert.equal(await evalJS('!dom.christmasGreeting.hidden'), true);
+    await waitFor(evalJS, '!dom.christmasGreeting.hidden');
     assert.equal(await evalJS('getComputedStyle(dom.christmasGreeting).animationName'), 'none');
   } finally {
     if (otherTab) await send('Target.closeTarget', { targetId: otherTab.targetId });
@@ -135,6 +182,7 @@ test('圣诞雪层在移动端两种切屏模式下自然退场', async () => {
     const snowStyle = 'getComputedStyle(dom.christmasSnow.firstElementChild)';
     const snowTransition = `dom.christmasSnow.getAnimations().find(animation => animation.transitionProperty === 'opacity')`;
 
+    assert.equal(await evalJS('dom.christmasSnow.getAnimations({ subtree: true }).length'), 56, '移动端仅 28 颗雪粒参与动画');
     await evalJS('setTransitionMode("sheet")');
     assert.deepEqual(await evalJS(`switchToNav(); [
       getComputedStyle(dom.christmasSnow).visibility,
@@ -185,7 +233,7 @@ test('hash #christmas 常驻雪景，问候仍按真实日期', async () => {
     await evalJS('location.hash = "#Christmas"');
     await waitFor(evalJS, '!dom.christmasSnow.hidden');
     await evalJS('setCalendarDate(12, 24)');
-    assert.equal(await evalJS('!dom.christmasGreeting.hidden'), true, '真实问候日仍会问候');
+    await waitFor(evalJS, '!dom.christmasGreeting.hidden');
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     await evalJS('setCalendarDate(6, 1)');
     assert.deepEqual(await evalJS(`[getComputedStyle(dom.christmasSnow).display, dom.christmasGreeting.hidden]`),

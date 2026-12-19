@@ -1,5 +1,6 @@
 import { CHRISTMAS, CHRISTMAS_FLAKES } from '../config/christmas.js';
 import { t } from '../core/i18n.js';
+import { storageGet, storageSet } from '../utils/storage.js';
 import { dom } from '../state/dom.js';
 
 // #christmas 常驻入口：只强制雪景，不影响问候；reduce 下雪层由 CSS 隐藏。
@@ -7,7 +8,7 @@ function isHashChristmas() {
     return typeof location !== 'undefined' && location.hash.toLowerCase() === '#christmas';
 }
 
-const { SEASON, GREETINGS, GREETING_DURATION_MS } = CHRISTMAS;
+const { SEASON, GREETINGS, GREETING_STORAGE_KEY, GREETING_DURATION_MS } = CHRISTMAS;
 
 /**
  * 判断月日是否落在区间内，含首尾，支持跨年。
@@ -60,13 +61,19 @@ function updateGreeting(greeting, greetingKey, dateKey) {
     if (greetingEndsAt !== null && now >= greetingEndsAt) {
         hideGreeting(greeting);
     }
-    if (greetingDateKey !== dateKey) {
-        if (typeof document !== 'undefined' && document.documentElement.dataset.screen !== 'start') return;
+    const canShow = () => greetingDateKey !== dateKey && !document.hidden && document.documentElement.dataset.screen === 'start';
+    if (!canShow()) return;
+
+    // 多个标签页同时打开时，在同一把锁内检查并记录。存储不可用时仍保留页内去重。
+    const showOnce = () => {
+        if (!canShow() || localDateKey(new Date()) !== dateKey) return;
         greetingDateKey = dateKey;
+        if (storageGet(GREETING_STORAGE_KEY) === dateKey) return;
+        storageSet(GREETING_STORAGE_KEY, dateKey);
         greeting.dataset.i18n = greetingKey;
         greeting.textContent = t(greetingKey);
         const duration = GREETING_DURATION_MS;
-        greetingEndsAt = now + duration;
+        greetingEndsAt = performance.now() + duration;
         greeting.style.setProperty('--christmas-greeting-duration', `${duration}ms`);
         greeting.hidden = false;
         if (greetingTimer !== null) clearTimeout(greetingTimer);
@@ -74,7 +81,14 @@ function updateGreeting(greeting, greetingKey, dateKey) {
             greeting.hidden = true;
             greetingTimer = null;
         }, duration);
-    }
+    };
+    if (navigator.locks) void navigator.locks.request(GREETING_STORAGE_KEY, showOnce).catch(showOnce);
+    else showOnce();
+}
+
+/** @param {Date} date */
+function localDateKey(date) {
+    return `${date.getFullYear()}-${date.getMonth() + 1}-${date.getDate()}`;
 }
 
 /** @param {Date} date */
@@ -88,10 +102,11 @@ export function updateChristmas(date) {
     if (christmasSnow) {
         if (showSnow && !christmasSnow.childElementCount) {
             const flakes = document.createDocumentFragment();
-            for (const [x, y, size, drift, duration] of CHRISTMAS_FLAKES) {
+            for (const [index, [x, y, size, drift, duration]] of CHRISTMAS_FLAKES.entries()) {
                 const flake = document.createElement('span');
                 flake.className = 'christmas-flake';
-                flake.dataset.size = String(size);
+                if (index >= CHRISTMAS.MOBILE_FLAKE_COUNT) flake.classList.add('wide-only');
+                flake.style.setProperty('--flake-alpha', String(CHRISTMAS.FLAKE_ALPHA[size]));
                 flake.style.setProperty('--flake-x', `${x}%`);
                 flake.style.setProperty('--flake-size', `${size}px`);
                 flake.style.setProperty('--flake-drift', `${drift}px`);
@@ -107,8 +122,7 @@ export function updateChristmas(date) {
     }
     const greetingEntry = GREETINGS.find(({ startMonth, startDay, endMonth, endDay }) =>
         inMonthDayRange(month, day, startMonth, startDay, endMonth, endDay));
-    const dateKey = `${date.getFullYear()}-${month}-${day}`;
-    if (christmasGreeting) updateGreeting(christmasGreeting, greetingEntry?.key ?? null, dateKey);
+    if (christmasGreeting) updateGreeting(christmasGreeting, greetingEntry?.key ?? null, localDateKey(date));
 }
 
 if (typeof window !== 'undefined') {

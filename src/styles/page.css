@@ -276,12 +276,10 @@ html[data-screen="nav"] body:not(.is-screen-transitioning) .christmas-snow {
     left: var(--flake-x);
     width: var(--flake-size);
     height: var(--flake-size);
-    background: radial-gradient(circle closest-side, rgba(245, 250, 255, 0.66) 24%, transparent);
+    background: radial-gradient(circle closest-side, rgba(245, 250, 255, var(--flake-alpha)) 30%, transparent);
 }
-@media (min-width: 768px) {
-    .christmas-flake[data-size="7"] {
-        background: radial-gradient(circle closest-side, rgba(245, 250, 255, 0.80) 32%, transparent);
-    }
+@media (max-width: 767.98px) {
+    .christmas-flake.wide-only { display: none; }
 }
 .christmas-greeting {
     position: absolute;
