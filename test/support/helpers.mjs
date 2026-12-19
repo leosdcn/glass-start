@@ -1,5 +1,5 @@
 import { startServer } from './server.mjs';
-import { launchChrome } from './cdp.mjs';
+import { launchPooledPage } from './cdp.mjs';
 import assert from 'node:assert/strict';
 
 /** @typedef {{ (method: string, callback: (params: any) => void): () => void; (method: string, params?: Record<string, any>, timeoutMs?: number): Promise<any> }} CDPSend */
@@ -119,7 +119,7 @@ export async function launchSession(preferredPort = 0, customRoutes = {}) {
   const server = await startServer(preferredPort, undefined, customRoutes);
   let chrome;
   try {
-    chrome = await launchChrome({ url: `http://127.0.0.1:${server.port}/` });
+    chrome = await launchPooledPage({ url: `http://127.0.0.1:${server.port}/` });
     const { send, cdpPort } = chrome;
     await send('Page.enable');
     await send('Runtime.enable');

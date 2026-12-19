@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { launchSession, pressKey, waitFor } from './support/helpers.mjs';
 import { test } from 'node:test';
 
-await test("目录图标复用与过期预览请求", async () => {
+test("目录图标复用与过期预览请求", async () => {
     /** 目录添加保留本地图标，失败徽标改名和关闭后的防抖不发起新请求。 */
 
 
@@ -110,7 +110,7 @@ await test("目录图标复用与过期预览请求", async () => {
     }
 });
 
-await test("挑选器节点复用与目录失效", async () => {
+test("挑选器节点复用与目录失效", async () => {
     /** 重复打开目录复用节点，草稿成员变化只更新可用性，目录内容变化可靠失效。 */
 
 
@@ -189,7 +189,7 @@ await test("挑选器节点复用与目录失效", async () => {
     }
 });
 
-await test('关闭目录后滚到最后新增书签并归还焦点', async () => {
+test('关闭目录后滚到最后新增书签并归还焦点', async () => {
     const {server,chrome,send,evalJS} = await launchSession();
     try {
         await send('Emulation.setDeviceMetricsOverride', {width:390,height:700,deviceScaleFactor:1,mobile:false});

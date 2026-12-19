@@ -274,7 +274,7 @@ npm run build:extension
 
 `npm run lint` 使用 Acorn 检查 DOM 引用，使用 PostCSS 检查 CSS 声明及嵌套关系；同时检查 `!important` 是否仅用于减弱动效规则，以及毛玻璃属性的前缀顺序。这些解析工具仅供开发检查，不进入网站产物。
 
-`npm run test:icons` 通过标准测试运行器构建并执行导航回归，检查预设图标的同源路径、解码和延迟加载。`npm run test:visual` 需先构建，输出供人工检查的截图和布局指标。`npm run lint:fix` 仅修复脚本支持的机械规则。[Safari 专项冒烟清单](./docs/SAFARI_SMOKE_CHECKLIST.md) 仅在用户明确要求时使用。
+`npm run test:icons` 通过标准测试运行器构建并执行导航回归，检查预设图标的同源路径、解码和延迟加载。`npm run lint:fix` 仅修复脚本支持的机械规则。[Safari 专项冒烟清单](./docs/SAFARI_SMOKE_CHECKLIST.md) 仅在用户明确要求时使用。
 
 构建后执行 `node scripts/capture-preview.mjs` 可更新中文 README 截图；添加 `--lang=en` 可更新英文截图。
 

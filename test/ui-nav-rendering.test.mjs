@@ -359,7 +359,7 @@ test("最后一个分类对齐与滚动边界", async () => {
     }
 });
 
-await test('分类高亮始终跟随位置，平滑跳转中断后照常更新', async () => {
+test('分类高亮始终跟随位置，平滑跳转中断后照常更新', async () => {
     const { server, chrome, evalJS } = await launchSession();
     try {
         await evalJS('switchToNav()');
@@ -395,7 +395,7 @@ await test('分类高亮始终跟随位置，平滑跳转中断后照常更新',
     }
 });
 
-await test("窄屏分类栏首尾按钮保留对称边距", async () => {
+test("窄屏分类栏首尾按钮保留对称边距", async () => {
     const { server, chrome, send, evalJS } = await launchSession();
     try {
         await send('Emulation.setDeviceMetricsOverride', {
@@ -423,7 +423,7 @@ await test("窄屏分类栏首尾按钮保留对称边距", async () => {
     }
 });
 
-await test("原生滚动与事件阻塞区域", async () => {
+test("原生滚动与事件阻塞区域", async () => {
     /** 验证导航页原生滚轮滚动不进入常驻的主线程阻塞区域。 */
 
 

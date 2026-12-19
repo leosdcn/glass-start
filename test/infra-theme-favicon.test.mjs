@@ -8,7 +8,7 @@ import { launchSession, waitFor, navigateAndWait } from './support/helpers.mjs';
 import { DIST_DIR } from './support/server.mjs';
 import { test } from 'node:test';
 
-await test('PWA 身份跟随部署目录，同源子目录不会共用根目录身份', async () => {
+test('PWA 身份跟随部署目录，同源子目录不会共用根目录身份', async () => {
     const built = readFileSync(join(DIST_DIR, 'index.html'), 'utf8');
     const manifest = readFileSync(join(DIST_DIR, 'manifest.json'), 'utf8');
     const { server, chrome, send, evalJS } = await launchSession(0, {
@@ -36,7 +36,7 @@ await test('PWA 身份跟随部署目录，同源子目录不会共用根目录�
     }
 });
 
-await test("主题配置、图标回退与缓存驱逐", async () => {
+test("主题配置、图标回退与缓存驱逐", async () => {
     const require = createRequire(import.meta.url);
     const { injectThemeConfig } = require('../scripts/build.cjs');
     const template = '/* INJECT_THEME_CONFIG */\nglobalThis.result = { themes: PRESET_THEMES, tints: PRESET_TINTS, colors: PRESET_THEME_COLORS };';
@@ -223,7 +223,7 @@ await test("主题配置、图标回退与缓存驱逐", async () => {
     }
 });
 
-await test("Service Worker 支持图标直达和应用入口离线导航", async () => {
+test("Service Worker 支持图标直达和应用入口离线导航", async () => {
     const { server, chrome, send, evalJS } = await launchSession();
     const origin = `http://127.0.0.1:${server.port}`;
     try {

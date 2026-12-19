@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { launchSession, waitFor, navigateAndWait } from './support/helpers.mjs';
 import { test } from 'node:test';
 
-await test("选择提交、事务失败与会话隔离", async () => {
+test("选择提交、事务失败与会话隔离", async () => {
     const { server, chrome, send, evalJS } = await launchSession();
     try {
       await waitFor(evalJS, 'typeof commitWallpaperSelection === "function"');
@@ -156,7 +156,7 @@ await test("选择提交、事务失败与会话隔离", async () => {
     }
 });
 
-await test("现代壁纸选择持久化与优先级", async () => {
+test("现代壁纸选择持久化与优先级", async () => {
     const { server, chrome, evalJS } = await launchSession();
     try {
       await waitFor(evalJS, 'typeof getCommittedWallpaperUrl === "function"');
@@ -189,7 +189,7 @@ await test("现代壁纸选择持久化与优先级", async () => {
     }
 });
 
-await test("IndexedDB 版本升级协商与多连接生命周期 (onversionchange)", async () => {
+test("IndexedDB 版本升级协商与多连接生命周期 (onversionchange)", async () => {
     const { server, chrome, evalJS } = await launchSession();
     try {
         const upgradeNegotiated = await evalJS(`(async () => {

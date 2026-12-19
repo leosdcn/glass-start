@@ -375,6 +375,16 @@ test('天气交互、弹窗规范与休眠感知套件', async (t) => {
             await new Promise(r => setTimeout(r, 60));
             const validCacheNoFetch = fetchCount === 0;
 
+            const waitCacheRefresh = async (minTimestamp, timeoutMs = 2000) => {
+              const deadline = Date.now() + timeoutMs;
+              while (Date.now() < deadline) {
+                const cached = storageGet('glass_weather_cache', null);
+                if (fetchCount > 0 && cached && cached.timestamp > minTimestamp) return cached;
+                await new Promise(r => setTimeout(r, 10));
+              }
+              return storageGet('glass_weather_cache', null);
+            };
+
             // 缓存过期（> 15 分钟）切回前台：发起刷新
             const expiredCache = {
               timestamp: Date.now() - (120 * 60 * 1000),
@@ -386,8 +396,7 @@ test('天气交互、弹窗规范与休眠感知套件', async (t) => {
             storageSet('glass_weather_loc_cache', expiredCache.location);
             fetchCount = 0;
             document.dispatchEvent(new Event('visibilitychange'));
-            await new Promise(r => setTimeout(r, 350));
-            const updatedCache = storageGet('glass_weather_cache', null);
+            const updatedCache = await waitCacheRefresh(expiredCache.timestamp);
             const expiredCacheAutoRefreshed = fetchCount > 0 && updatedCache && (Date.now() - updatedCache.timestamp < 1500);
 
             // 时钟即时修复
@@ -406,8 +415,7 @@ test('天气交互、弹窗规范与休眠感知套件', async (t) => {
             storageSet('glass_weather_loc_cache', expiredCachePageshow.location);
             fetchCount = 0;
             window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-            await new Promise(r => setTimeout(r, 350));
-            const updatedPageshowCache = storageGet('glass_weather_cache', null);
+            const updatedPageshowCache = await waitCacheRefresh(expiredCachePageshow.timestamp);
             const pageshowExpiredAutoRefreshed = fetchCount > 0 && updatedPageshowCache && (Date.now() - updatedPageshowCache.timestamp < 1500);
 
             return {

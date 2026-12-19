@@ -92,6 +92,7 @@ function cleanupInstance(instance) {
   } catch {}
 
   try {
+    if (instance.proc?.stderr && !instance.proc.stderr.destroyed) instance.proc.stderr.destroy();
     if (instance.proc?.pid && (process.platform !== 'win32' || isRunning(instance.proc))) killChromeProcess(instance.proc.pid);
     killTaggedHelpers(instance.profileDir);
     rmSync(instance.profileDir, { recursive: true, force: true, maxRetries: 5, retryDelay: 20 });
@@ -170,10 +171,18 @@ async function registerTestAfterHook() {
   g.__CHROME_TEST_AFTER_REGISTERED__ = true;
   const { after } = await import('node:test');
   after(async () => {
+    if (sharedChromePromise) {
+      const shared = await sharedChromePromise.catch(() => null);
+      sharedChromePromise = null;
+      if (shared) {
+        await shared.browserConn.send('Browser.close', {}, 1000).catch(() => {});
+        shared.browserConn.close('Test file completed');
+      }
+    }
+    await Promise.allSettled([...activeInstances].map(closeInstance));
     for (const conn of [...activeConnections]) {
       try { conn.close('Test file completed'); } catch {}
     }
-    await Promise.allSettled([...activeInstances].map(closeInstance));
   });
 }
 
@@ -269,6 +278,115 @@ export async function connectCDP(ws, { openTimeoutMs = 15000 } = {}) {
   };
   activeConnections.add(connection);
   return connection;
+}
+
+const TEST_INIT_SCRIPT = `window.__GLASS_TEST__ = true;
+Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ['zh-CN'] });
+const _origFetch = window.fetch;
+window.fetch = async (url, opts) => {
+  const u = String(url);
+  if (u.includes('open-meteo.com') || u.includes('ipwho.is') || u.includes('myip.ipip.net')) {
+    return new Response(JSON.stringify({ status: 'fail', ret: 'err' }), {
+      status: 200,
+      headers: { 'Content-Type': 'application/json' }
+    });
+  }
+  return _origFetch(url, opts);
+};`;
+
+/** @param {import('./helpers.mjs').CDPSend} send @param {string} url @param {boolean} testMode */
+async function waitForPageReady(send, url, testMode) {
+  const deadline = Date.now() + 10000;
+  let ready = false;
+  while (Date.now() < deadline) {
+    try {
+      const response = await send('Runtime.evaluate', {
+        expression: `location.href === ${JSON.stringify(url)} && document.readyState === 'complete'${testMode ? ' && window.__GLASS_TEST__ === true' : ''}`,
+        returnByValue: true
+      });
+      if (response.result?.value === true) { ready = true; break; }
+    } catch (error) {
+      if (!/Cannot find context|Execution context was destroyed|Inspected target navigated or closed/i.test(error instanceof Error ? error.message : String(error))) throw error;
+    }
+    await new Promise(resolve => setTimeout(resolve, 30));
+  }
+  if (!ready) throw new Error('Chrome page did not finish navigation within 10000ms');
+}
+
+/** @type {Promise<{ browser: Awaited<ReturnType<typeof launchChrome>>, browserConn: CDPConnection }> | null} */
+let sharedChromePromise = null;
+
+async function getSharedChrome() {
+  if (sharedChromePromise) {
+    const existing = await sharedChromePromise.catch(() => null);
+    if (existing?.browser.proc && isRunning(existing.browser.proc)) return existing;
+    sharedChromePromise = null;
+  }
+  const launching = (async () => {
+    const browser = await launchChrome({ url: 'about:blank', testMode: false });
+    const version = await (await fetch(`http://127.0.0.1:${browser.cdpPort}/json/version`)).json();
+    const browserConn = await connectCDP(new WebSocket(version.webSocketDebuggerUrl));
+    return { browser, browserConn };
+  })();
+  sharedChromePromise = launching;
+  try {
+    const shared = await launching;
+    shared.browser.proc?.once('exit', () => {
+      shared.browserConn.close('Shared Chrome exited');
+      if (sharedChromePromise === launching) sharedChromePromise = null;
+    });
+    return shared;
+  } catch (error) {
+    if (sharedChromePromise === launching) sharedChromePromise = null;
+    throw error;
+  }
+}
+
+/** 在当前测试文件内复用同一个 Chrome 进程，并为每个会话创建隔离的 BrowserContext。
+ * @param {{ url: string, testMode?: boolean }} options
+ */
+export async function launchPooledPage({ url, testMode = true }) {
+  if (!process.env.NODE_TEST_CONTEXT) return launchChrome({ url, testMode });
+  const { browser, browserConn } = await getSharedChrome();
+  const { browserContextId } = await browserConn.send('Target.createBrowserContext', { disposeOnDetach: false });
+  /** @type {CDPConnection | undefined} */
+  let pageConn;
+  try {
+    const { targetId } = await browserConn.send('Target.createTarget', { url: 'about:blank', browserContextId });
+    pageConn = await connectCDP(new WebSocket(`ws://127.0.0.1:${browser.cdpPort}/devtools/page/${targetId}`));
+    const rawSend = pageConn.send;
+    // 确保在同一隔离上下文内开启的新标签页继续共享该上下文的存储与锁。
+    const send = /** @type {import('./helpers.mjs').CDPSend} */ ((/** @type {string} */ method, /** @type {Record<string, any> | ((params: any) => void)} */ params = {}, /** @type {number} */ timeoutMs = 15000) => {
+      if (method === 'Target.createTarget' && params && typeof params === 'object' && params.browserContextId === undefined) {
+        return rawSend(method, { ...params, browserContextId }, timeoutMs);
+      }
+      return rawSend(method, /** @type {any} */ (params), timeoutMs);
+    });
+    await send('Page.enable');
+    if (testMode) {
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: TEST_INIT_SCRIPT });
+    }
+    await send('Page.navigate', { url });
+    await waitForPageReady(send, url, testMode);
+    let closed = false;
+    return {
+      send,
+      cdpPort: browser.cdpPort,
+      pid: browser.pid,
+      proc: browser.proc,
+      profileDir: browser.profileDir,
+      close: async () => {
+        if (closed) return;
+        closed = true;
+        pageConn?.close('Pooled page closed');
+        await browserConn.send('Target.disposeBrowserContext', { browserContextId }, 5000).catch(() => {});
+      }
+    };
+  } catch (error) {
+    pageConn?.close('Pooled page startup failed');
+    await browserConn.send('Target.disposeBrowserContext', { browserContextId }, 5000).catch(() => {});
+    throw error;
+  }
 }
 
 /** @param {{ port?: number, url: string, testMode?: boolean, disableGPU?: boolean, extraArgs?: string[] }} options */
@@ -373,40 +491,12 @@ async function launchChromeOnce({ port = 0, url, testMode = true, disableGPU = t
 
     await send('Page.enable');
     if (testMode) {
-      await send('Page.addScriptToEvaluateOnNewDocument', {
-        source: `window.__GLASS_TEST__ = true;
-Object.defineProperty(navigator, 'languages', { configurable: true, get: () => ['zh-CN'] });
-const _origFetch = window.fetch;
-window.fetch = async (url, opts) => {
-  const u = String(url);
-  if (u.includes('open-meteo.com') || u.includes('ipwho.is') || u.includes('myip.ipip.net')) {
-    return new Response(JSON.stringify({ status: 'fail', ret: 'err' }), {
-      status: 200,
-      headers: { 'Content-Type': 'application/json' }
-    });
-  }
-  return _origFetch(url, opts);
-};`
-      });
+      await send('Page.addScriptToEvaluateOnNewDocument', { source: TEST_INIT_SCRIPT });
     }
     await send('Page.navigate', { url });
 
     // 首次导航期间执行上下文会被建立；会话就绪后再交给测试。
-    const deadline = Date.now() + 10000;
-    let ready = false;
-    while (Date.now() < deadline) {
-      try {
-        const response = await send('Runtime.evaluate', {
-          expression: `location.href === ${JSON.stringify(url)} && document.readyState === 'complete'${testMode ? ' && window.__GLASS_TEST__ === true' : ''}`,
-          returnByValue: true
-        });
-        if (response.result?.value === true) { ready = true; break; }
-      } catch (error) {
-        if (!/Cannot find context|Execution context was destroyed|Inspected target navigated or closed/i.test(error instanceof Error ? error.message : String(error))) throw error;
-      }
-      await new Promise(resolve => setTimeout(resolve, 30));
-    }
-    if (!ready) throw new Error('Chrome page did not finish navigation within 10000ms');
+    await waitForPageReady(send, url, testMode);
     return { send, cdpPort, pid: instance.proc?.pid, proc: instance.proc, profileDir: instance.profileDir, close: () => closeInstance(instance) };
   } catch (error) {
     await closeInstance(instance);

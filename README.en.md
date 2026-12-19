@@ -278,7 +278,7 @@ Before a release, run `npm run build` and then `npm run test:w3c` to check the n
 
 `npm run lint` uses Acorn to check DOM references and PostCSS to inspect CSS declarations and nesting. It also checks that `!important` is limited to reduced-motion rules and verifies the prefix order for frosted glass properties. These parsers are development tools and are not included in the website output.
 
-`npm run test:icons` uses the standard runner to build the site and run the navigation regression tests, including same-origin icon URLs, decoding, and lazy loading. Build before running `npm run test:visual`, which produces screenshots and layout metrics for manual review. `npm run lint:fix` applies supported mechanical fixes. Use the [Safari smoke checklist](./docs/SAFARI_SMOKE_CHECKLIST.md) (Chinese) when explicitly requested.
+`npm run test:icons` uses the standard runner to build the site and run the navigation regression tests, including same-origin icon URLs, decoding, and lazy loading. `npm run lint:fix` applies supported mechanical fixes. Use the [Safari smoke checklist](./docs/SAFARI_SMOKE_CHECKLIST.md) (Chinese) when explicitly requested.
 
 After building, run `node scripts/capture-preview.mjs --lang=en` to regenerate the English README screenshots. Omit `--lang=en` to generate the Chinese screenshots.
 
