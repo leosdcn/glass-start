@@ -15,8 +15,12 @@ import { dom } from '../../state/dom.js';
 import { initDragSort } from '../bookmarks/bookmark-drag.js';
 
 import { uploadWallpaper, previewDraftWallpaper, resetDraftWallpaper } from '../wallpaper/wallpaper.js';
-import { openEditModal, saveEditModal, previewDraftMaskOpacity, openLanguageModal, saveLanguageModal, cancelLanguageModal, selectLanguage, selectDraftTransitionMode } from './settings.js';
-import { cancelEditModal, switchSettingsTab, openWallpaperUrlInput, submitWallpaperUrlInput, closeWallpaperUrlInput, getSettingsTabs } from './settings-session.js';
+import { openEditModal, saveEditModal, previewDraftMaskOpacity, selectDraftTransitionMode } from './settings.js';
+import { cancelEditModal, switchSettingsTab, getEditSession, getSettingsTabs } from './settings-session.js';
+import {
+    openLanguageModal, confirmLanguageModal, cancelLanguageModal, selectLanguage,
+    openWallpaperUrlInput, submitWallpaperUrlInput, closeWallpaperUrlInput
+} from './settings-controls.js';
 import { resetAllSettings, importBookmarksJSON, exportBookmarksJSON, clearOfflineCache } from './settings-data.js';
 import { openShortcutModal, closeShortcutModal, openCreditsModal, closeCreditsModal } from './settings-static-modals.js';
 import { openBookmarkPicker, closeBookmarkPicker, addBookmarkFromPicker } from '../bookmarks/bookmark-picker.js';
@@ -28,7 +32,9 @@ function bindLanguageAndModalEvents() {
         e.stopPropagation();
         openLanguageModal(dom.languageBtn);
     });
-    dom.doneLanguageBtn?.addEventListener('click', saveLanguageModal);
+    dom.doneLanguageBtn?.addEventListener('click', () => {
+        if (confirmLanguageModal(getEditSession()?.baseline?.draftLanguage)) saveEditModal();
+    });
     dom.cancelLanguageBtn?.addEventListener('click', cancelLanguageModal);
     dom.languageList?.addEventListener('click', e => {
         const targetEl = e.target instanceof Element ? e.target : null;

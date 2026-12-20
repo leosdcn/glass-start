@@ -75,12 +75,6 @@ function fixture() {
         }
     });
     return { app, images, readers, db, metrics, messages, base, next, wallpaperError,
-        async selectPreset(url) {
-            const before = images.length;
-            const pending = app.selectWallpaper(url);
-            if (images.length > before) await images.at(-1).onload();
-            return pending;
-        },
         async settleFade() {
             fades.splice(0).forEach(finish => finish());
             await Promise.resolve();
@@ -90,113 +84,126 @@ function fixture() {
 const url = 'https://wallpaper.example/image.png';
 const drain = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
 
-test('同一网络壁纸只创建和解码一张图片，预览、渲染及并发保存共用结果', async () => {
-    const f = fixture();
-    let release;
-    f.db.gate = new Promise(resolve => { release = resolve; });
-    const first = f.app.selectWallpaper(url);
-    assert.equal(f.app.selectWallpaper(url), first);
+test('重复预览同一网络壁纸时，等待保存与渲染共用解码结果', async () => {
+    const f = fixture(), { app } = f;
+    app.modalState.phase = 'editing';
+    const first = app.previewDraftWallpaper(url);
+    const ready = app.flushWallpaperSelection();
+    const repeated = app.previewDraftWallpaper(url);
     assert.equal(f.images.length, 1);
     await f.images[0].onload();
-    await drain();
-    assert.equal(f.app.selectWallpaper(url), first, '落盘期间也应复用原任务');
-    assert.equal(f.metrics.decodes, 1);
-    assert.equal(f.images.length, 1, '正式渲染不得重新创建图片');
-    release();
-    assert.equal(await first, true);
-    assert.equal(f.db.reads, 1, '提交已解码壁纸只读取一次实际选择');
+    assert.deepEqual(await Promise.all([first, repeated, ready]), [true, true, true]);
+    assert.equal(app.modalState.draftWallpaper, url);
+    assert.equal(f.db.attempts, 0);
     await f.settleFade();
-    const storageWrites = f.metrics.storageWrites;
-    assert.equal(await f.app.selectWallpaper(url), true);
+    assert.equal(await app.previewDraftWallpaper(url), true);
+    assert.equal(f.next.classList.contains('is-crossfading'), false, '已显示的图片不重播淡入');
+    assert.equal(await app.commitWallpaperSelection(app.modalState.draftWallpaper), true);
+    assert.equal(f.db.value.wallpaper, url);
+    assert.equal(f.db.reads, 1, '提交预览结果只读取一次已保存选择');
     assert.equal(f.images.length, 1);
     assert.equal(f.metrics.decodes, 1);
-    assert.equal(f.db.attempts, 1);
-    assert.equal(f.metrics.storageWrites, storageWrites);
-    assert.equal(f.next.classList.contains('is-crossfading'), false, '已显示的图片不重播淡入');
 });
 
-test('重复预设选择跳过 IDB 与轻量提示写入，首次默认选择仍会落盘', async () => {
-    const f = fixture();
-    assert.equal(await f.selectPreset(f.app.backgrounds[0]), true);
+test('重复预设提交跳过 IDB 与轻量提示写入，首次默认选择仍会落盘', async () => {
+    const f = fixture(), { app } = f;
+    assert.equal(await app.commitWallpaperSelection(app.backgrounds[0]), true);
     assert.equal(f.db.writes, 1, '内存默认值不能冒充已保存记录');
     const storageWrites = f.metrics.storageWrites;
-    assert.equal(await f.selectPreset(f.app.backgrounds[0]), true);
-    assert.equal(await f.selectPreset(null), true);
+    assert.equal(await app.commitWallpaperSelection(app.backgrounds[0]), true);
     assert.equal(f.db.attempts, 1);
     assert.equal(f.metrics.storageWrites, storageWrites);
-    await f.selectPreset(f.app.backgrounds[3]);
+    await app.commitWallpaperSelection(app.backgrounds[3]);
     assert.equal(f.db.writes, 2);
     assert.equal(f.db.value.bg, 3);
-});
-
-test('其他标签改写后再次选择会重新保存，不错误命中内存去重', async () => {
-    const f = fixture();
-    await f.selectPreset(f.app.backgrounds[2]);
     f.db.value = { wallpaper: null, bg: 4 };
-    await f.selectPreset(f.app.backgrounds[2]);
-    assert.equal(f.db.writes, 2);
-    assert.equal(f.db.value.bg, 2);
+    await app.commitWallpaperSelection(app.backgrounds[3]);
+    assert.equal(f.db.value.bg, 3, '其他标签改写后不能只按内存值去重');
 });
 
-test('网络或解码失败释放任务，重试能重新准备并保存', async () => {
+test('快捷键从其他标签最新保存的预设继续轮播', async () => {
+    const f = fixture();
+    await f.app.commitWallpaperSelection(f.app.backgrounds[2]);
+    f.db.value = { wallpaper: null, bg: 4 };
+    const pending = f.app.switchBg();
+    await drain();
+    await f.images[0].onload();
+    assert.equal(await pending, true);
+    assert.equal(f.db.writes, 2);
+    assert.equal(f.db.value.bg, 5);
+});
+
+test('网络或解码失败释放任务，重试能重新预览并保存', async () => {
     for (const decodeFailure of [false, true]) {
-        const f = fixture();
-        const failed = f.app.selectWallpaper(url);
+        const f = fixture(), { app } = f;
+        app.modalState.phase = 'editing';
+        const failed = app.previewDraftWallpaper(url);
         if (decodeFailure) { f.images[0].broken = true; await f.images[0].onload(); }
         else f.images[0].onerror();
         assert.equal(await failed, false);
+        assert.equal(await app.flushWallpaperSelection(), false);
         assert.equal(f.db.attempts, 0);
-        const retry = f.app.selectWallpaper(url);
-        assert.equal(f.images.length, 2);
+        const retry = app.previewDraftWallpaper(url);
         await f.images[1].onload();
         assert.equal(await retry, true);
-        assert.equal(f.db.writes, 1);
-        assert.equal(await f.app.flushWallpaperSelection(), true);
+        assert.equal(await app.flushWallpaperSelection(), true);
+        await app.commitWallpaperSelection(app.modalState.draftWallpaper);
+        assert.equal(f.db.value.wallpaper, url);
     }
 });
 
-test('存储失败可重试；重试复用已准备的网络图片', async () => {
-    const f = fixture(); f.db.fail = true;
-    const first = f.app.selectWallpaper(url);
+test('快捷键存储失败后重试复用已准备的预设图片', async () => {
+    const f = fixture();
+    f.db.fail = true;
+    const first = f.app.switchBg();
+    await drain();
     await f.images[0].onload();
     assert.equal(await first, false);
     assert.equal(f.db.writes, 0);
     f.db.fail = false;
-    assert.equal(await f.app.selectWallpaper(url), true);
-    assert.equal(f.images.filter(img => img.src === url).length, 1);
+    assert.equal(await f.app.switchBg(), true);
+    assert.equal(f.images.filter(img => img.src === f.app.backgrounds[1]).length, 1);
     assert.equal(f.db.attempts, 2);
-    assert.equal(f.db.writes, 1);
+    assert.equal(f.db.value.bg, 1);
 });
 
-test('旧网络图片解码迟到或被重置，不触发渲染或持久化', async () => {
-    const f = fixture(); let release;
-    const first = f.app.selectWallpaper(url);
-    f.images[0].decodeGate = new Promise(resolve => { release = resolve; });
+test('旧网络图片解码迟到或草稿关闭，不覆盖新预览或持久化', async () => {
+    const f = fixture(), { app } = f;
+    app.modalState.phase = 'editing';
+    const first = app.previewDraftWallpaper(url);
+    const gate = Promise.withResolvers();
+    f.images[0].decodeGate = gate.promise;
     const loading = f.images[0].onload();
-    await f.selectPreset(f.app.backgrounds[2]);
+    const preset = app.previewDraftWallpaper(app.backgrounds[2]);
+    await f.images[1].onload();
+    assert.equal(await preset, true);
     assert.equal(await first, false);
-    release(); await loading; await drain();
+    gate.resolve(undefined);
+    await loading;
     await f.settleFade();
-    assert.equal(f.db.value.bg, 2);
-    assert.equal(f.db.writes, 1);
+    assert.equal(app.modalState.draftWallpaper, app.backgrounds[2]);
     assert.match(f.base.style.backgroundImage, /bg3\.avif/);
-    const cancelled = f.app.selectWallpaper(url);
-    assert.equal(await f.app.resetWallpaperSettings(), true);
+    const cancelled = app.previewDraftWallpaper(url);
+    app.closeWallpaperDraft();
     assert.equal(await cancelled, false);
+    assert.equal(f.db.attempts, 0);
     assert.equal(f.messages.length, 0);
 });
 
-test('预设加载失败保留此前记录，恢复后可以重试', async () => {
+test('快捷键预设加载失败保留此前记录，恢复后可以重试', async () => {
     const f = fixture();
-    await f.selectPreset(f.app.backgrounds[1]);
-    const before = JSON.stringify(f.db.value);
-    const failed = f.app.selectWallpaper(f.app.backgrounds[7]);
-    f.images.at(-1).onerror();
+    await f.app.commitWallpaperSelection(f.app.backgrounds[1]);
+    const failed = f.app.switchBg();
+    await drain();
+    f.images[0].onerror();
     assert.equal(await failed, false);
-    assert.equal(JSON.stringify(f.db.value), before);
+    assert.equal(f.db.value.bg, 1);
     assert.equal(f.app.state.bg, 1);
-    assert.equal(await f.selectPreset(f.app.backgrounds[7]), true);
-    assert.equal(f.db.value.bg, 7);
+    const retry = f.app.switchBg();
+    await drain();
+    await f.images[1].onload();
+    assert.equal(await retry, true);
+    assert.equal(f.db.value.bg, 2);
 });
 
 test('设置打开取消仍在准备的快捷键选择，并等待已开始的写入', async () => {

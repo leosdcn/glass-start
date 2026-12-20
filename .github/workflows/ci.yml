@@ -53,6 +53,10 @@ jobs:
           npm run typecheck
           npm run test:unit
 
+      - name: Run web and extension smoke tests
+        if: github.event_name != 'workflow_dispatch' || !inputs.run_full_tests
+        run: npm test -- lifecycle.test infra-sw-upgrade data-settings-save infra-chrome-extension
+
       - name: Run full Chrome test suite (manual)
         if: github.event_name == 'workflow_dispatch' && inputs.run_full_tests
         run: npm test

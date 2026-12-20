@@ -53,9 +53,9 @@
 | 以图搜图、图片链接分流 | `imageSearchBtn`、`imageSearchInput`、`lensUploadFrame` | `modules/search/search.js`、`modules/search/image-search.js`、`modules/search/search-events.js`；上传配置在 `config/image-search-uploads.json`，搜图结果页在 `config/engines.js` | `search.css`、`page.css` | `ui-search` |
 | 设置打开、完成、取消与重置 | `editModal`、`saveEditBtn`、`tabAppearance`、`tabData` | `modules/settings/settings.js`、`modules/settings/settings-session.js`、`modules/settings/settings-data.js`；控件事件在 `modules/settings/settings-events.js` | `settings.css`、`glass.css` | `data-settings-save`、`ui-modal-accessibility`、`ui-rendered-contracts`、`ui-responsive-layout` |
 | 书签草稿、挑选与拖拽 | `draftBookmarks`、`editList`、`bookmarkPicker` | `state/bookmark-draft.js`、`modules/bookmarks/bookmark-editor.js`、`modules/bookmarks/bookmark-picker.js`、`modules/bookmarks/bookmark-drag.js` | `settings.css`、`glass.css` | `data-bookmark-picker`、`data-bookmarks-features`、`data-pure-models` |
-| 壁纸预览、取消、保存与主题色 | `bgLayer`、`presetWallpaperGrid`、`urlBgInput` | `modules/wallpaper/wallpaper.js`、`modules/wallpaper/wallpaper-store.js`；`core/wallpaper-renderer.js`、`core/theme-engine.js`；`utils/idb.js`；`config/backgrounds.js`、`config/themes.js` | `page.css`；壁纸网格在 `settings.css` | `data-wallpaper`、`infra-theme-favicon` |
+| 壁纸预览、取消、保存与主题色 | `bgLayer`、`presetWallpaperGrid`、`urlBgInput` | 直链输入在 `modules/settings/settings-controls.js`；`modules/wallpaper/wallpaper.js`、`modules/wallpaper/wallpaper-store.js`；`core/wallpaper-renderer.js`、`core/theme-engine.js`；`utils/idb.js`；`config/backgrounds.js`、`config/themes.js` | `page.css`；壁纸网格在 `settings.css` | `data-wallpaper`、`infra-theme-favicon` |
 | 天气、定位与缓存显示 | `weatherBtn`、`weatherPopover`、`weatherNum` | `modules/weather/weather.js`、`modules/weather/weather-service.js`；`utils/weather-model.js`、`utils/weather-data.js`、`utils/weather-view.js`、`utils/weather-head.js`；`config/weather-icons.js` | `page.css`、`glass.css` | `data-weather-features`、`data-weather-unit`、`data-pure-models` |
-| 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `core/i18n.js`；`utils/bookmark-model.js`、`utils/category-catalog.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `settings.css` | `data-i18n` |
+| 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `modules/settings/settings-controls.js`、`core/i18n.js`；`utils/bookmark-model.js`、`utils/category-catalog.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `settings.css` | `data-i18n` |
 | 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings/settings.js`、`modules/settings/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
 | 时钟、日期与圣诞装饰 | `clock`、`date`、`christmasSnow`、`christmasGreeting` | `modules/clock.js`、`modules/christmas.js`、`config/christmas.js` | `page.css`、`animations.css` | `lifecycle.test`、`infra-module-boundaries` |
 | 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings/settings-static-modals.js`（内容、开关）、`modules/settings/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
@@ -81,7 +81,7 @@ CSS 通过 `main.css` 按 `@import` 顺序编译为内联样式。`scripts/lint.
 - **目录与配置**：`bookmarks.json` 维护共享书签目录与中文默认快捷入口；语言入口差异、译文与英文默认快捷入口在 `config/locales/catalog-*.json`；运行时阈值、存储键及计时配置在 `config/constants.js`。
 - **内存与 DOM 状态**：全局模型见 `state/store.js`，草稿操作见 `state/bookmark-draft.js`；DOM 缓存登记见 `state/dom.js` 与 `types.d.ts`。
 - **共用工具**：HTML 安全输出与列表键盘导航在 `utils/helpers.js`；书签字段与 URL 规则在 `utils/bookmark-model.js`；图标处理在 `utils/favicon.js`；LocalStorage JSON 读写在 `utils/storage.js`，壁纸 IndexedDB 在 `utils/idb.js`；目录索引在 `utils/category-catalog.js`。
-- **测试接口**：仅在 `testing/bridge.js`（生产构建裁除）；内部状态只读暴露，不提供测试专用的写入口。
+- **测试接口**：仅在 `testing/bridge.js`（生产构建裁除）；测试可访问共享状态对象、DOM 缓存及已有的业务和存储操作，部分内部状态通过只读访问器提供。不得为测试新增生产业务状态写入口。
 - **工程辅助**：本地图标同步在 `scripts/sync-icons.mjs`（资源在 `public/icons/`）；测试共用 CDP 与服务辅助在 `test/support/`，回归用例保持 `test/` 顶层。
 
 ## 模块边界与状态归属
@@ -108,7 +108,7 @@ CSS 通过 `main.css` 按 `@import` 顺序编译为内联样式。`scripts/lint.
 | :--- | :--- |
 | `state.engine` | `modules/search/search.js` 校验并更新偏好和引擎控件。用户选引擎后，由 `search-events.js` 关闭菜单并用当前查询请求联想。启动和设置重置只应用偏好。全局事件分发搜索按键与跨业务关闭。 |
 | `state.currentSection`、切屏锁 | `core/screen-state.js`；输入识别在 `core/screen-input.js`，导航渲染钩子由 `init.js` 注册。 |
-| 设置会话与提交阶段 | `modules/settings/settings.js` 更新 `modalState.phase`，由阶段派生 `state.editOpen` 和按钮状态；`settings-events.js` 负责控件绑定与局部交互。 |
+| 设置会话与提交阶段 | `modules/settings/settings-session.js` 的 `setEditPhase()` 更新 `modalState.phase`，由阶段派生 `state.editOpen` 和按钮状态；`settings-events.js` 负责控件绑定与局部交互。 |
 | `modalState.draftBookmarks`、`bookmarksChanged` | 通过 `state/bookmark-draft.js` 增删改排；编辑器负责行渲染、清洗与收集，挑选器负责目录卡片，`modules/bookmarks/bookmark-drag.js` 负责拖拽，删除与重排共用 `modules/bookmarks/bookmark-motion.js` 的 FLIP。 |
 | 壁纸草稿、`state.bg / customWallpaper`、图片任务及暗度预览队列 | `modules/wallpaper/wallpaper.js` 管理选择、预览和提交；设置模块决定何时保存或取消。图层与取色分别在 `core/wallpaper-renderer.js / theme-engine.js`。 |
 | 语言、暗度、切屏动效草稿 | `modules/settings/settings.js` 协调草稿与顺序提交；实际暗度显示交给 wallpaper，切屏模式交给 screen-state，语言生效通过刷新完成。 |
@@ -182,12 +182,13 @@ flowchart LR
 - **书签存储与索引**：`bookmarks.json` 经 `config/constants.js` 载入，`init()` 完成目录本地化；`modules/bookmarks/bookmarks.js` 负责派生、保存与渲染快捷书签。LocalStorage 的 `glass_bookmarks` 一次写入版本、URL 顺序及名称/简介/图标的稀疏覆盖（缺省继承目录，显式空串表示清空）；读取时通过 `canonicalBookmarkUrl()` 与 `normalizeBookmark()` 兼容旧版 `userBookmarkKeys` / `userCustomMeta` 并按 `bookmarkUrlKey()` 去重，恢复默认先写默认标记再尽力清理旧键。`utils/category-catalog.js` 在目录或语言变化时重建索引；导出备份格式 `1.1` 携带 `overrides`。
 - **导航预热与延迟图标**：导航书签图片先以 `data-nav-src` 占位，由壁纸恢复后的空闲任务按视口上限预取前几类本地图标，切入导航或滚动时按需激活；冷切入通过 `.nav-initial-entry` 与 `.nav-bookmark-with-desc` 配合 `content-visibility: auto` 延后离屏卡片内部绘制。`bookmarks-nav.js` 持有单一高亮动画并在退出/唤醒/减弱动效时清理；离开导航归零滚动位置后静默重置侧栏状态。
 - **草稿、编辑器与挑选器**：`state/bookmark-draft.js` 集中维护 `modalState.draftBookmarks` 的增删改排，保存与导出只读内存草稿（`bookmark-drag.js` 统一鼠/触拖拽与 `bookmark-motion.js` 的 FLIP）。挑选器 `bookmark-picker.js` 复用目录卡片与图片节点，仅在目录变化时重建。
-- **设置会话与提交顺序**：`modules/settings/settings.js` 管理 `modalState.phase`（派生 `state.editOpen` 与按钮禁用态）。点击「完成」先等待当前壁纸预览完成，再按**书签 → 暗度 → 切屏动效 → 壁纸 → 语言**顺序提交。提交使用会话基线，支持 Web Locks 串行比较与写入；冲突或部分失败时保留草稿并推进已成功项基线。语言变化在其余设置落盘后刷新生效；点击「取消」丢弃草稿并作废待完成的图片/导入任务。还原出厂设置与清缓存同样锁定会话（清缓存前明确提示刷新会丢弃草稿）。
+- **设置会话与提交顺序**：`modules/settings/settings.js` 协调保存，`settings-session.js` 负责阶段切换。点击「完成」先等待当前壁纸预览完成，再按**书签 → 暗度 → 切屏动效 → 壁纸 → 语言**顺序提交。提交使用会话基线，支持 Web Locks 串行比较与写入；冲突或部分失败时保留草稿并推进已成功项基线。语言变化在其余设置落盘后刷新生效；点击「取消」丢弃草稿并作废待完成的图片/导入任务。还原出厂设置与清缓存同样锁定会话（清缓存前明确提示刷新会丢弃草稿）。
 
 | 模块 | 职责 |
 | :--- | :--- |
 | `modules/settings/settings.js` | 设置弹窗打开、顺序提交与语言切换协调 |
-| `modules/settings/settings-session.js` | 设置会话状态、阶段锁、选项卡切换、草稿重基及壁纸直链输入开关 |
+| `modules/settings/settings-session.js` | 设置会话状态、阶段锁、选项卡切换、草稿重基与书签草稿校验 |
+| `modules/settings/settings-controls.js` | 语言弹窗与壁纸直链输入，包括确认、取消和关闭清理 |
 | `modules/settings/settings-data.js` | 书签导入导出、还原出厂设置与离线缓存清理 |
 | `modules/settings/settings-static-modals.js` | 快捷键速查与开源致谢弹窗内容与开关 |
 | `modules/bookmarks/bookmark-editor.js` | 草稿行渲染、计数及收集 |

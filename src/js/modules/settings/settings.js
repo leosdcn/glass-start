@@ -1,6 +1,6 @@
 /**
  * 设置面板与弹窗管理系统
- * 负责设置弹窗打开/保存、外观草稿与语言弹窗；会话工具见 settings-session.js，导入导出与重置见 settings-data.js。
+ * 负责设置弹窗打开/保存、外观草稿；会话工具见 settings-session.js，导入导出与重置见 settings-data.js。
  */
 import { t, getLocale, getLanguagePreference } from '../../core/i18n.js';
 import { normalizeMaskOpacity } from '../../config/backgrounds.js';
@@ -20,10 +20,11 @@ import { cancelSearchSubmission, closeDropdown } from '../search/search.js';
 import { hideSuggestions } from '../search/search-suggestions.js';
 import { syncTransitionSwitcherActive, setTransitionMode } from '../../core/screen-state.js';
 import {
-    beginEditCommit, cancelEditModal, closeLanguageModal,
+    beginEditCommit, cancelEditModal,
     commitBookmarks, finishEdit, getEditSession, readCommittedSettings,
-    setEditPhase, setEditSession, switchSettingsTab, syncLanguageUI, validateBookmarkDraft
+    setEditPhase, setEditSession, switchSettingsTab, validateBookmarkDraft
 } from './settings-session.js';
+import { closeLanguageModal, syncLanguageUI } from './settings-controls.js';
 
 const settingLabels = /** @type {const} */ ({
     bookmarks: 'settings.bookmarks',
@@ -176,33 +177,6 @@ export async function saveEditModal() {
             setEditPhase('editing');
         }
     }
-}
-
-let initialLanguageOnOpen = 'auto';
-
-export function openLanguageModal(trigger = dom.languageBtn) {
-    initialLanguageOnOpen = modalState.draftLanguage || 'auto';
-    syncLanguageUI();
-    OverlayStack.push('languageModal', cancelLanguageModal, trigger);
-}
-
-export function cancelLanguageModal() {
-    modalState.draftLanguage = initialLanguageOnOpen;
-    syncLanguageUI();
-    closeLanguageModal();
-}
-
-export function saveLanguageModal() {
-    const baselineLang = getEditSession()?.baseline?.draftLanguage ?? getLanguagePreference();
-    const changed = modalState.draftLanguage !== baselineLang;
-    closeLanguageModal();
-    if (changed) return saveEditModal();
-}
-
-/** @param {string} lang */
-export function selectLanguage(lang) {
-    modalState.draftLanguage = lang;
-    syncLanguageUI();
 }
 
 /** @param {string} mode */

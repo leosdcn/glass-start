@@ -176,22 +176,10 @@ function canPreviewWallpaper() {
 /** @param {string} url */
 export function previewDraftWallpaper(url) {
     if (!canPreviewWallpaper()) return Promise.resolve(false);
-    return selectWallpaperFor('draft', url);
-}
-
-/** @param {string | null} url */
-export function selectWallpaper(url) {
-    if (state.editOpen) return Promise.resolve(false);
-    return selectWallpaperFor('live', url || backgrounds[0]);
-}
-
-/** @param {WallpaperTask['mode']} mode @param {string} url */
-function selectWallpaperFor(mode, url) {
-    const previous = currentWallpaperTask(mode);
-    const matching = previous?.url === url ? previous : null;
-    if (matching && !matching.retryImage) return matching.promise;
-    const task = beginWallpaperSelection(mode, url);
-    return trackWallpaperSelection(task, executeWallpaperSelection(task, url, matching?.retryImage));
+    const previous = modalState.wallpaperSelection;
+    if (previous?.url === url) return previous.promise;
+    const task = beginWallpaperSelection('draft', url);
+    return trackWallpaperSelection(task, executeWallpaperSelection(task, url));
 }
 
 /** @param {WallpaperTask} task @param {string | null} url @param {HTMLImageElement} [preparedImage] */
