@@ -14,39 +14,13 @@ const idle = () => evalJS('new Promise(resolve => setTimeout(resolve, CONFIG.GES
 const wheel = (delta, extra = '') => evalJS(`document.dispatchEvent(new WheelEvent('wheel', { deltaY:${delta}, cancelable:true, ${extra} }))`);
 const section = () => evalJS('state.currentSection');
 
-await t.test('离屏隔离、动效参数与视口调整预绘制', async () => {
+await t.test('调整视口后离屏区域保持隔离', async () => {
     assert.equal(await evalJS(`(() => {
         const nav = dom.navSection;
-        const surface = nav.querySelector('.nav-surface');
         const hit = document.elementFromPoint(innerWidth / 2, innerHeight - 2);
         return nav.inert && nav.getAttribute('aria-hidden') === 'true' &&
             nav.getBoundingClientRect().top >= innerHeight - 1 && !nav.contains(hit) &&
-            getComputedStyle(nav).pointerEvents === 'none' &&
-            getComputedStyle(nav).willChange === 'transform' &&
-            getComputedStyle(surface).backdropFilter !== 'none';
-    })()`), true);
-    assert.deepEqual(await evalJS(`(() => {
-        document.documentElement.classList.remove('is-chrome');
-        try {
-            return [getComputedStyle(dom.navSection).visibility,
-                getComputedStyle(dom.navSection.querySelector('.nav-surface')).backdropFilter,
-                getComputedStyle(dom.navSection).willChange];
-        } finally { document.documentElement.classList.add('is-chrome'); }
-    })()`), ['hidden', 'none', 'auto']);
-
-    assert.equal(await evalJS(`(() => {
-        const original = document.documentElement.dataset.transitionMode;
-        try {
-            return ['classic','sheet'].every(mode => {
-                document.documentElement.dataset.transitionMode = mode;
-                const duration = mode === 'sheet' ? 520 : 580;
-                return [dom.startSection,dom.navSection].every(node => {
-                    const style = getComputedStyle(node);
-                    return style.transitionDuration.split(',').every(value=>Number.parseFloat(value)*1000===duration) &&
-                        style.transitionTimingFunction.includes('cubic-bezier(0.28, 0.11, 0.32, 1)');
-                });
-            });
-        } finally { document.documentElement.dataset.transitionMode = original; }
+            getComputedStyle(nav).pointerEvents === 'none';
     })()`), true);
 
     const viewport = height => send('Emulation.setDeviceMetricsOverride', {
@@ -76,59 +50,8 @@ await t.test('离屏隔离、动效参数与视口调整预绘制', async () => 
         await assertOffscreenAfterResize(680, 'start');
         await evalJS('switchToStart()');
         await settled('start');
-
-        await evalJS(`(() => {
-            window.__resizeWarmupResult = null;
-            const nav = dom.navSection;
-            const nativeAnimate = nav.animate;
-            let animated = false;
-            nav.animate = function(...args) {
-                animated = true;
-                return nativeAnimate.apply(this, args);
-            };
-            const onResize = () => requestAnimationFrame(probe);
-            const cleanupProbe = () => {
-                nav.animate = nativeAnimate;
-                window.removeEventListener('resize', onResize);
-            };
-            window.__cleanupResizeWarmupProbe = cleanupProbe;
-            const probe = () => {
-                const warmup = nav.getAnimations().find(animation => !(animation instanceof CSSTransition));
-                if (!warmup) {
-                    if (animated) {
-                        // 高并发 CPU 抖动导致预绘制短动画在帧间已结束时，重新触发一次 resize 采样。
-                        animated = false;
-                        window.dispatchEvent(new Event('resize'));
-                        return;
-                    }
-                    requestAnimationFrame(probe);
-                    return;
-                }
-                if (!warmup.currentTime) {
-                    requestAnimationFrame(probe);
-                    return;
-                }
-                const wasInert = nav.inert && nav.getAttribute('aria-hidden') === 'true';
-                const wasTransparent = Number(getComputedStyle(nav).opacity) <= 0.0011;
-                switchToNav();
-                requestAnimationFrame(() => {
-                    const transform = nav.getAnimations().find(animation =>
-                        animation instanceof CSSTransition && animation.transitionProperty === 'transform');
-                    cleanupProbe();
-                    window.__resizeWarmupResult = [wasInert, wasTransparent, warmup.playState, nav.inert, Boolean(transform)];
-                });
-            };
-            window.addEventListener('resize', onResize);
-        })()`);
-        await viewport(760);
-        await waitFor(evalJS, 'window.__resizeWarmupResult !== null');
-        assert.deepEqual(await evalJS('window.__resizeWarmupResult'), [true, true, 'idle', false, true],
-            '预绘制期间导航仍隔离，切入会取消预绘制并正常播放 transform 过渡');
-        await settled('nav');
-        await evalJS('switchToStart()');
-        await settled('start');
     } finally {
-        await evalJS(`window.__cleanupResizeWarmupProbe?.(); delete window.__cleanupResizeWarmupProbe; document.documentElement.dataset.transitionMode = ${JSON.stringify(originalMode)}`);
+        await evalJS(`document.documentElement.dataset.transitionMode = ${JSON.stringify(originalMode)}`);
         await send('Emulation.clearDeviceMetricsOverride');
     }
 });

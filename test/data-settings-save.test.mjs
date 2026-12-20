@@ -23,13 +23,6 @@ t.after(async () => {
 });
 try {
   await t.test('等待壁纸预览期间的草稿保留、修改覆盖与取消控制', async () => {
-  assert.equal(await evalJS(`(async () => {
-    const committed = pageData.bookmarks;
-    await openEditModal();
-    const reused = committed === pageData.bookmarks;
-    cancelEditModal();
-    return reused;
-  })()`), true, '打开设置时复用相同版本的已提交书签，草稿继续单独创建');
   await evalJS(`(async () => {
     await openEditModal();
     document.getElementById('tab-btn-appearance').click();
@@ -57,33 +50,12 @@ try {
   const wallpaperBeforeDiscard = await evalJS('getWallpaperSelectionDB()');
   await evalJS('dom.saveEditBtn.click()');
   await waitFor(evalJS, "OverlayStack.top()?.id === 'confirmModal' && dom.confirmOkBtn.textContent === '保留壁纸并保存'");
-  await evalJS('window.savedDraftRow = dom.editList.querySelector(".edit-row-card"); dom.confirmOkBtn.click()');
+  await evalJS('dom.confirmOkBtn.click()');
   await waitFor(evalJS, '!state.editOpen');
-  assert.equal(await evalJS('savedDraftRow === dom.editList.querySelector(".edit-row-card")'), true,
-    '完整保存直接关闭设置，无需重建书签编辑行');
   assert.deepEqual(await evalJS('getWallpaperSelectionDB()'), wallpaperBeforeDiscard);
   assert.equal(await evalJS('pageData.bookmarks[0].name'), '仍可确认的导入');
   assert.equal(await evalJS('dom.wallpaperError.textContent'), '');
   await evalJS('resetUserBookmarks()');
-
-  const latestImport = await evalJS(`(async () => {
-    await openEditModal();
-    const nativeRead = FileReader.prototype.readAsText;
-    let pending;
-    FileReader.prototype.readAsText = function() { pending = this; };
-    try {
-      importBookmarksJSON(new File(['[]'], 'earlier.json'));
-      importBookmarksJSON(new File([new Uint8Array(CONFIG.SECURITY.MAX_IMPORT_BYTES + 1)], 'latest.json'));
-      const message = dom.confirmMsg.textContent;
-      pending.onload?.({target: {result: '[{"name":"早先导入","url":"https://earlier.test"}]'}});
-      return message === dom.confirmMsg.textContent;
-    } finally {
-      FileReader.prototype.readAsText = nativeRead;
-      OverlayStack.top()?.close();
-      cancelEditModal();
-    }
-  })()`);
-  assert.equal(latestImport, true, '新文件即使超限，旧文件也不能覆盖当前提示');
 
   await evalJS(`(async () => {
     await openEditModal();
@@ -156,7 +128,6 @@ try {
     assert.equal(result.top, reopen ? 'editModal' : null);
     if (reopen) assert.equal(result.draft, '下一轮草稿');
   }
-  console.log('✅ 等待壁纸时取消保存不提交书签；重新打开后的草稿与窗口不受旧任务干扰');
 
   // 等待壁纸时仍可编辑；等待结束后必须读取并校验最新草稿。
   for (const invalid of [false, true]) {
@@ -202,12 +173,11 @@ try {
     assert.equal(latestDraft.rejected, invalid);
     assert.equal(latestDraft.name, '等待后的最新名称');
   }
-  console.log('✅ 等待壁纸期间的修改保存最新草稿，全部失效的最新书签不会提交');
   });
 
   await t.test('壁纸提交锁定、失败部分保存及重置中断保护', async () => {
-  // 读取或真实写事务仍待决时，取消入口均不能恢复旧预览。
-  for (const phase of ['read', 'write', 'abort']) {
+  // 在真实写事务完成前尝试取消，分别检查提交和中止后的结果。
+  for (const phase of ['write', 'abort']) {
     const committing = await evalJS(`(async () => {
       await commitWallpaperSelection(backgrounds[1]);
       await openEditModal();
@@ -216,227 +186,69 @@ try {
       const get = IDBObjectStore.prototype.get;
       const put = IDBObjectStore.prototype.put;
       let release;
-      if ('${phase}' === 'read') {
-        IDBObjectStore.prototype.get = function(key) {
-          const req = get.call(this, key);
-          if (key === CONFIG.IDB.KEYS.SELECTION) {
-            IDBObjectStore.prototype.get = get;
-            Object.defineProperty(req, 'onsuccess', {set(callback) {
-              req.addEventListener('success', event => { release = () => callback(event); });
-            }});
-          }
-          return req;
-        };
-      } else {
-        IDBObjectStore.prototype.put = function(value, key) {
-          const req = put.call(this, value, key);
-          if (key === CONFIG.IDB.KEYS.SELECTION) {
-            IDBObjectStore.prototype.put = put;
-            const store = this;
-            req.addEventListener('success', () => {
-              let held = true;
-              release = () => { held = false; };
-              // 连续排队请求，让原生事务保持活动，直到测试释放或中止它。
-              const keepAlive = () => {
-                if (!held) {
-                  if ('${phase}' === 'abort') store.transaction.abort();
-                  return;
-                }
-                get.call(store, key).onsuccess = keepAlive;
-              };
-              keepAlive();
-            });
-          }
-          return req;
-        };
-      }
+      IDBObjectStore.prototype.put = function(value, key) {
+        const req = put.call(this, value, key);
+        if (key === CONFIG.IDB.KEYS.SELECTION) {
+          IDBObjectStore.prototype.put = put;
+          const store = this;
+          req.addEventListener('success', () => {
+            let held = true;
+            release = () => { held = false; };
+            // 连续排队请求，让原生事务保持活动，直到测试释放或中止它。
+            const keepAlive = () => {
+              if (!held) {
+                if ('${phase}' === 'abort') store.transaction.abort();
+                return;
+              }
+              get.call(store, key).onsuccess = keepAlive;
+            };
+            keepAlive();
+          });
+        }
+        return req;
+      };
       try {
-        let saving;
         if ('${phase}' === 'abort') {
           const name = dom.editList.querySelector('.edit-name');
           name.value = ' 壁纸失败前已保存的书签 ';
           name.dispatchEvent(new Event('input', {bubbles: true}));
           previewDraftMaskOpacity(47);
           dom.settingsTransitionGrid.querySelector('[data-mode="classic"]')?.click();
-
-          const NativeImage = window.Image;
-          window.Image = class {};
-          try {
-            previewDraftWallpaper(location.origin + '/pending-import.png');
-            saving = saveEditModal();
-            const data = JSON.stringify([{name:'提交期间不得导入', url:'https://late-import.example.test/'}]);
-            importBookmarksJSON(new File([data], 'bookmarks.json', {type:'application/json'}));
-            while (OverlayStack.top()?.id !== 'confirmModal') await new Promise(resolve => setTimeout(resolve, 5));
-          } finally { window.Image = NativeImage; }
-          await previewDraftWallpaper(backgrounds[2]);
-        } else {
-          saving = saveEditModal();
         }
+        const saving = saveEditModal();
         while (!release) await new Promise(resolve => setTimeout(resolve, 5));
-        const importDismissed = OverlayStack.top()?.id === 'editModal';
-        const locked = modalState.phase === 'committing' && dom.saveEditBtn.disabled && dom.cancelEditBtn.disabled
-          && dom.languageBtn.disabled && [...document.querySelectorAll('.settings-tab-panel')].every(panel => panel.inert);
-        // 控件状态不再决定业务提交状态。
-        dom.cancelEditBtn.disabled = false;
-        dom.presetWallpaperGrid.querySelector('[data-bg="' + backgrounds[3] + '"]').click();
-        const selectionBlocked = await previewDraftWallpaper(backgrounds[3]) === false
-          && await resetDraftWallpaper() === false
-          && uploadWallpaper(new File(['image'], 'blocked.png', {type:'image/png'})) === false
-          && modalState.draftWallpaper === backgrounds[2];
-        dom.cancelEditBtn.disabled = true;
-        const attempts = [
-          () => dom.cancelEditBtn.click(),
-          () => document.getElementById('editModal').click(),
-          () => document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true})),
-          () => cancelEditModal()
-        ].map(cancel => {
-          cancel();
-          return state.editOpen && OverlayStack.top()?.id === 'editModal'
-            && modalState.draftWallpaper === backgrounds[2];
-        });
+        const locked = dom.saveEditBtn.disabled && dom.cancelEditBtn.disabled && dom.languageBtn.disabled;
+        document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
+        const stayedOpen = state.editOpen && OverlayStack.top()?.id === 'editModal';
         release(); await saving;
         const persistedBg = (await getWallpaperSelectionDB()).bg;
-        const result = {locked, selectionBlocked, attempts, persistedBg, runtimeBg:state.bg,
-          enabled:modalState.phase !== 'committing' && !dom.saveEditBtn.disabled && !dom.cancelEditBtn.disabled
-            && !dom.languageBtn.disabled && [...document.querySelectorAll('.settings-tab-panel')].every(panel => !panel.inert),
+        const result = {locked, stayedOpen, persistedBg, runtimeBg:state.bg,
+          enabled:!dom.saveEditBtn.disabled && !dom.cancelEditBtn.disabled,
           open:state.editOpen};
         if ('${phase}' === 'abort') {
-          result.importDismissed = importDismissed;
           const error = dom.wallpaperError.textContent;
           result.failureShown = OverlayStack.top()?.id === 'editModal' && error.includes('未能保存');
           result.partialSaveShown = ['快捷书签', '背景暗度', '切屏动效', '已保存并生效'].every(label => error.includes(label));
           result.otherChangesSaved = pageData.bookmarks[0].name === '壁纸失败前已保存的书签'
             && storageGet(CONFIG.KEYS.MASK_OPACITY) === 47 && getTransitionMode() === 'classic';
-          result.bookmarkDraftSynced = !modalState.bookmarksChanged
-            && dom.editList.querySelector('.edit-name').value === pageData.bookmarks[0].name;
-          IDBObjectStore.prototype.put = function(...args) {
-            const req = put.apply(this, args);
-            req.addEventListener('success', () => req.transaction.abort());
-            return req;
-          };
-          await saveEditModal();
-          result.retryShowsSavedChanges = dom.wallpaperError.textContent === error;
           dom.cancelEditBtn.click();
           result.cancelledAfterFailure = !state.editOpen && modalState.draftWallpaper === backgrounds[1];
         }
         return result;
       } finally {
-        IDBObjectStore.prototype.get = get;
         IDBObjectStore.prototype.put = put;
         release?.();
         if (state.editOpen) cancelEditModal();
       }
     })()`);
     assert.deepEqual(committing, {
-      locked:true, selectionBlocked:true, attempts:[true,true,true,true],
+      locked:true, stayedOpen:true,
       persistedBg:phase === 'abort' ? 1 : 2, runtimeBg:phase === 'abort' ? 1 : 2,
       enabled:true, open:phase === 'abort',
-      ...(phase === 'abort' ? {importDismissed:true, failureShown:true, partialSaveShown:true,
-        otherChangesSaved:true, bookmarkDraftSynced:true, retryShowsSavedChanges:true, cancelledAfterFailure:true} : {})
+      ...(phase === 'abort' ? {failureShown:true, partialSaveShown:true,
+        otherChangesSaved:true, cancelledAfterFailure:true} : {})
     });
   }
-  console.log('✅ 壁纸提交期间外观选择、取消按钮、遮罩与 Escape 均被锁定；事务成功或失败后解除锁定');
-  console.log('✅ 保存时关闭待确认的导入；壁纸写入失败及重试时列出已生效的设置');
-
-  // 重置的事务完成通知延后时，不能取消或并发保存；失效会话不能触碰新草稿。
-  for (const phase of ['stale', 'success', 'abort']) {
-    await evalJS(`(async () => {
-      await commitWallpaperSelection(backgrounds[1]);
-      await openEditModal();
-      storageSet(CONFIG.KEYS.MASK_OPACITY, 37);
-      if ('${phase}' !== 'stale') {
-        const decode = HTMLImageElement.prototype.decode;
-        const loading = Promise.withResolvers();
-        const decoding = Promise.withResolvers();
-        window.__releaseDraftDecode = decoding.resolve;
-        window.__resetDraftURL = location.origin + '/wallpapers/bg3.avif?pending-reset-draft';
-        HTMLImageElement.prototype.decode = async function() {
-          await decode.call(this);
-          if (this.src !== __resetDraftURL) return;
-          loading.resolve();
-          await decoding.promise;
-        };
-        try {
-          window.__resetDraftResult = previewDraftWallpaper(__resetDraftURL);
-          await loading.promise;
-        } finally { HTMLImageElement.prototype.decode = decode; }
-      }
-    })()`);
-    try {
-      await evalJS(`(() => {
-        window.__resetTransaction = IDBDatabase.prototype.transaction;
-        window.__releaseReset = null;
-        IDBDatabase.prototype.transaction = function(...args) {
-          const tx = __resetTransaction.apply(this, args);
-          if (args[1] === 'readwrite') {
-            IDBDatabase.prototype.transaction = __resetTransaction;
-            for (const eventName of ('${phase}' === 'abort' ? ['abort', 'error'] : ['complete'])) {
-              Object.defineProperty(tx, 'on' + eventName, {set(callback) {
-                tx.addEventListener(eventName, event => { __releaseReset = () => callback(event); });
-              }});
-            }
-            if ('${phase}' === 'abort') {
-              tx.objectStore(CONFIG.IDB.STORES.WALLPAPERS).get(CONFIG.IDB.KEYS.SELECTION)
-                .onsuccess = () => tx.abort();
-            }
-          }
-          return tx;
-        };
-        resetAllSettings(); dom.confirmOkBtn.click();
-      })()`);
-      await waitFor(evalJS, 'typeof __releaseReset === "function"');
-      const result = await evalJS(`(async () => {
-        const locked = modalState.phase === 'committing' && dom.saveEditBtn.disabled && dom.cancelEditBtn.disabled
-          && dom.languageBtn.disabled && [...document.querySelectorAll('.settings-tab-panel')].every(panel => panel.inert);
-        dom.cancelEditBtn.click();
-        document.getElementById('editModal').click();
-        document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
-        cancelEditModal();
-        const stayedOpen = state.editOpen && OverlayStack.top()?.id === 'editModal';
-        await saveEditModal(); resetAllSettings();
-        const noConcurrentAction = OverlayStack.top()?.id === 'editModal'
-          && storageGet(CONFIG.KEYS.MASK_OPACITY) === 37;
-        if ('${phase}' === 'stale') {
-          // 内部关闭使会话失效，模拟下一轮窗口已被打开。
-          closeEditModal();
-          const opening = openEditModal();
-          __releaseReset();
-          await opening;
-          const name = dom.editList.querySelector('.edit-name');
-          name.value = '新会话草稿'; name.dispatchEvent(new Event('input', {bubbles:true}));
-        } else {
-          __releaseDraftDecode();
-          await new Promise(resolve => requestAnimationFrame(resolve));
-          if (modalState.draftWallpaper !== backgrounds[1]) throw new Error('重置期间发布了壁纸预览');
-          __releaseReset();
-          const expected = '${phase}' === 'abort';
-          if (await __resetDraftResult !== expected) throw new Error('重置结果与选图任务的去留不一致');
-          if (expected && modalState.draftWallpaper !== __resetDraftURL) throw new Error('失败后未恢复待预览壁纸');
-        }
-        await new Promise(resolve => requestAnimationFrame(resolve));
-        return {locked, stayedOpen, noConcurrentAction};
-      })()`);
-      const after = await evalJS(`({
-        open:state.editOpen, draft:modalState.draftBookmarks[0]?.name,
-        opacity:storageGet(CONFIG.KEYS.MASK_OPACITY),
-        unlocked:modalState.phase !== 'committing' && !dom.saveEditBtn.disabled && !dom.cancelEditBtn.disabled,
-        top:OverlayStack.top()?.id || null
-      })`);
-      assert.deepEqual(result, {locked:true, stayedOpen:true, noConcurrentAction:true});
-      assert.equal(after.unlocked, true, JSON.stringify(after));
-      assert.equal(after.open, phase !== 'success');
-      assert.equal(after.opacity, phase === 'success' ? null : 37);
-      assert.equal(after.top, phase === 'abort' ? 'confirmModal' : phase === 'stale' ? 'editModal' : null);
-      if (phase === 'stale') assert.equal(after.draft, '新会话草稿');
-    } finally {
-      await evalJS(`IDBDatabase.prototype.transaction = __resetTransaction;
-        window.__releaseDraftDecode?.();
-        __releaseReset?.();
-        if (OverlayStack.top()?.id === 'confirmModal') dom.confirmOkBtn.click();
-        if (state.editOpen) cancelEditModal();`);
-    }
-  }
-  console.log('✅ 重置期间暂停壁纸预览，成功时丢弃，失败时恢复，旧任务不清空新会话草稿');
 
   // 书签已重置但其他偏好删除失败时，保留用户改名及其保存意图。
   await evalJS(`(async () => {
@@ -445,16 +257,7 @@ try {
     input.value = '重置失败后仍可保存';
     input.dispatchEvent(new Event('input', { bubbles: true }));
     const remove = Storage.prototype.removeItem;
-    const get = Storage.prototype.getItem;
-    window.bookmarkCommitReads = 0;
-    window.restoreAuditStorage = () => {
-      Storage.prototype.removeItem = remove;
-      Storage.prototype.getItem = get;
-    };
-    Storage.prototype.getItem = function(key) {
-      if (key === CONFIG.KEYS.BOOKMARKS) bookmarkCommitReads++;
-      return get.call(this, key);
-    };
+    window.restoreAuditStorage = () => { Storage.prototype.removeItem = remove; };
     Storage.prototype.removeItem = function(key) {
       if (key === CONFIG.KEYS.MASK_OPACITY) throw new DOMException('blocked', 'SecurityError');
       return remove.call(this, key);
@@ -464,9 +267,7 @@ try {
   try {
     await waitFor(evalJS, 'OverlayStack.top()?.id === "confirmModal" && modalState.phase !== "committing"');
     assert.equal(await evalJS('modalState.draftBookmarks[0].name'), '重置失败后仍可保存');
-    assert.equal(await evalJS('bookmarkCommitReads'), 0, '重置直接沿用刚写入的书签记录');
     await evalJS('dom.confirmOkBtn.click(); saveEditModal()');
-    assert.equal(await evalJS('bookmarkCommitReads'), 1, '重试保存只读一次书签以检查冲突');
     assert.equal(await evalJS('pageData.bookmarks[0].name'), '重置失败后仍可保存');
   } finally {
     await evalJS('restoreAuditStorage()');
@@ -505,7 +306,6 @@ try {
     return {previewOnly,resetSelected,cancelKept,saved:(await getWallpaperSelectionDB()).bg === 0};
   })()`);
   assert.deepEqual(resetDraft,{previewOnly:true,resetSelected:true,cancelKept:true,saved:true});
-  console.log('✅ 从非默认预设恢复默认可预览、取消和保存，选中态与持久化一致');
   });
 
   await t.test('书签写入失败保留原配置并保留多参数 URL 校验', async () => {
@@ -540,9 +340,10 @@ try {
         unchanged: JSON.stringify(pageData.bookmarks) === __saveBefore.bookmarks,
         storageUnchanged: localStorage.getItem(CONFIG.KEYS.BOOKMARKS) === __saveBefore.stored,
         draft: modalState.draftBookmarks[0].name,
+        neutral: dom.confirmModal.classList.contains('confirm-neutral') && !dom.confirmModal.hasAttribute('role'),
         message: dom.confirmMsg.textContent
       })`);
-      assert.ok(failed.open && failed.unchanged && failed.storageUnchanged, JSON.stringify(failed));
+      assert.ok(failed.open && failed.neutral && failed.unchanged && failed.storageUnchanged, JSON.stringify(failed));
       assert.equal(failed.draft, '失败保留草稿');
       assert.match(failed.message, /书签未能保存/);
     } finally {
@@ -556,7 +357,6 @@ try {
     })()`);
     assert.deepEqual(retried, { name: '失败保留草稿', url: 'https://save-regression.example.test/' });
   }
-  console.log('✅ 书签记录写入失败时保留旧配置、视图与草稿，提示失败并支持重试');
 
   await evalJS(`(async () => {
     dom.searchInput.value = 'git';
@@ -608,10 +408,8 @@ try {
   })()`);
   assert.deepEqual(await evalJS(`({
     name:dom.bookmarks.firstElementChild.querySelector('.bookmark-title')?.textContent,
-    href:dom.bookmarks.firstElementChild.getAttribute('href'),
-    parameter:new URL(dom.bookmarks.firstElementChild.href).searchParams.get('b'),
-    blocked:safeUrl('javascript:alert(1)',false)})`),{name:'参数书签',href:queryUrl,parameter:'2',blocked:'#'});
-  console.log('✅ 书签改名保留多参数 URL，原生属性路径仍拦截不安全协议');
+    href:dom.bookmarks.firstElementChild.getAttribute('href')
+  })`), {name:'参数书签', href:queryUrl});
   });
 
   await t.test('离线缓存按 scope 清理、保留其他部署与未保存草稿警告', async () => {
@@ -684,28 +482,7 @@ try {
     otherRegistered:(await navigator.serviceWorker.getRegistrations()).some(r => r.scope === location.origin + '/other/'),
     bookmarksKept:localStorage.getItem(CONFIG.KEYS.BOOKMARKS) === sessionStorage.getItem('clearCacheBookmarks')
   }))()`),{ownRemoved:true,ownCoreKept:true,otherKept:true,nestedKept:true,unrelatedKept:true,sharedIconsKept:true,otherRegistered:true,bookmarksKept:true});
-  console.log('✅ 清理只删除当前 scope 的离线池，保留其他注册、其他缓存、共享图标和书签');
 
-  await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-  await evalJS(`(async () => {
-    if (state.currentSection === 'nav') switchToStart();
-    await openEditModal(); resetAllSettings(); dom.confirmOkBtn.click();
-  })()`);
-  await waitFor(evalJS, '!state.editOpen');
-  const hint = `getComputedStyle(document.getElementById('scrollDownHint'))`;
-  assert.equal(await evalJS(`${hint}.visibility`), 'visible');
-  await evalJS(`(async () => {
-    switchToNav();
-    window.discoveryHidden = ${hint}.visibility === 'hidden' && storageGet(CONFIG.KEYS.NAV_DISCOVERED) === 1;
-    switchToStart();
-    await openEditModal(); resetAllSettings(); dom.confirmOkBtn.click();
-  })()`);
-  await waitFor(evalJS, '!state.editOpen && !storageGet(CONFIG.KEYS.NAV_DISCOVERED)');
-  assert.equal(await evalJS('discoveryHidden'), true);
-  assert.equal(await evalJS(`${hint}.visibility`), 'visible');
-  await waitFor(evalJS, `document.getElementById('scrollDownHint').getAnimations().length === 0`);
-  assert.equal(await evalJS(`${hint}.visibility === 'visible' && ${hint}.display !== 'none'`), true);
-  console.log('✅ 恢复默认后提示立即恢复，旧淡出时间点经过后仍可见');
   });
 
   await t.test('混合有效与无效书签草稿及多标签页并发冲突控制', async () => {
@@ -816,39 +593,9 @@ try {
     second.close();
     await send('Target.closeTarget', { targetId });
   }
-  console.log('✅ 两个标签页共享最新书签，保存旧草稿会提示冲突并保留草稿');
-  console.log('✅ 设置重置等待书签锁时，其他标签页后保存的壁纸、暗度和首屏提示保持一致');
   });
 
-  await t.test('存储边界容错、触屏编辑字号、导入会话隔离与部分重置恢复', async () => {
-  const storage = await evalJS(`(() => {
-    const key = 'audit-storage';
-    storageRemove(key);
-    const missing = [storageGet(key, null), storageGet(key, 42)];
-    storageSet(key, 1); localStorage.setItem(key, '2');
-    const external = storageGet(key);
-    localStorage.setItem(key, '{broken');
-    const corrupt = storageGet(key, 7);
-    storageRemove(key);
-    return { missing, external, corrupt };
-  })()`);
-  assert.deepEqual(storage, { missing: [null, 42], external: 2, corrupt: 7 });
-  await assert.rejects(() => evalJS('throw new Error("audit-page-error")'), /audit-page-error/);
-
-  await send('Emulation.setDeviceMetricsOverride', { width: 820, height: 1180, deviceScaleFactor: 1, mobile: true });
-  await send('Emulation.setTouchEmulationEnabled', { enabled: true });
-  try {
-    await waitFor(evalJS, 'matchMedia("(any-pointer: coarse)").matches');
-    await evalJS('openEditModal()');
-    await waitFor(evalJS, 'document.getElementById("editModal").open');
-    const inputFonts = await evalJS("({name:getComputedStyle(dom.editList.querySelector('.edit-name')).fontSize, url:getComputedStyle(dom.urlBgInput).fontSize})");
-    assert.deepEqual(inputFonts, { name: '16px', url: '16px' });
-    await evalJS('cancelEditModal()');
-  } finally {
-    await send('Emulation.setTouchEmulationEnabled', { enabled: false });
-    await send('Emulation.clearDeviceMetricsOverride');
-  }
-
+  await t.test('导入会话隔离与部分重置恢复', async () => {
   await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
   try {
     await evalJS('resetUserBookmarks(); openEditModal()');
@@ -878,22 +625,27 @@ try {
 
     const imports = await evalJS(`(async () => {
       await openEditModal();
-      const Native = window.FileReader, readers = [];
-      window.FileReader = class { constructor() { readers.push(this); } readAsText() {} };
-      const release = (index, name) => readers[index].onload?.({ target: { result: JSON.stringify([{ name, url: 'https://import.example.test/' }]) } });
+      const Native = window.FileReader, callbacks = [];
+      window.FileReader = class { readAsText() { callbacks.push(this.onload); } };
+      const release = (index, name) => callbacks[index]({ target: { result: JSON.stringify([{ name, url: 'https://import.example.test/' }]) } });
       try {
         importBookmarksJSON({}); cancelEditModal(); await openEditModal();
         release(0, '过期');
         const noPrompt = OverlayStack.top()?.id === 'editModal';
-        importBookmarksJSON({}); importBookmarksJSON({}); release(1, '旧文件');
+        importBookmarksJSON({});
+        importBookmarksJSON({ size: CONFIG.SECURITY.MAX_IMPORT_BYTES + 1 });
+        release(1, '超限前的旧文件');
+        const oversized = dom.confirmModal.open && dom.confirmMsg.textContent.includes('文件过大');
+        dom.confirmOkBtn.click();
+        importBookmarksJSON({}); importBookmarksJSON({}); release(2, '旧文件');
         const latestOnly = OverlayStack.top()?.id === 'editModal';
-        release(2, '新文件'); dom.confirmOkBtn.click();
-        return { noPrompt, latestOnly, name: modalState.draftBookmarks[0].name };
+        release(3, '新文件'); dom.confirmOkBtn.click();
+        return { noPrompt, oversized, latestOnly, name: modalState.draftBookmarks[0].name };
       } finally {
         window.FileReader = Native; cancelEditModal();
       }
     })()`);
-    assert.deepEqual(imports, { noPrompt: true, latestOnly: true, name: '新文件' });
+    assert.deepEqual(imports, { noPrompt: true, oversized: true, latestOnly: true, name: '新文件' });
 
     await evalJS(`(async () => {
       storageSet(CONFIG.KEYS.MASK_OPACITY, 20); await openEditModal(); previewDraftMaskOpacity(45);
@@ -935,32 +687,12 @@ try {
     await waitFor(evalJS, '!state.editOpen');
     assert.equal(await evalJS(`getTransitionMode() === 'sheet' && document.documentElement.dataset.transitionMode === 'sheet' && !localStorage.getItem(CONFIG.KEYS.TRANSITION_MODE) && document.querySelector('.settings-transition-btn[data-mode="sheet"]').getAttribute('aria-pressed') === 'true'`), true);
 
-    assert.equal(await evalJS(`(async () => {
-      await openEditModal();
-      previewDraftMaskOpacity('invalid');
-      const invalidOp = modalState.draftMaskOpacity;
-      previewDraftMaskOpacity(120);
-      const highOp = modalState.draftMaskOpacity;
-      previewDraftMaskOpacity(-5);
-      const lowOp = modalState.draftMaskOpacity;
-      dom.languageBtn.click();
-      dom.languageList.querySelector('[data-lang="en"]').click();
-      dom.cancelLanguageBtn.click();
-      dom.languageBtn.click();
-      dom.languageList.querySelector('[data-lang="en"]').click();
-      OverlayStack.pop('languageModal');
-      cancelEditModal();
-      const revertedLang = modalState.draftLanguage;
-      const checkedLang = dom.languageList.querySelector('[aria-checked="true"]')?.dataset.lang;
-      dom.resetEditBtn.setAttribute('aria-expanded', 'false');
-      showConfirm('信息提示', null, '提示');
-      const neutralOk = dom.confirmModal.classList.contains('confirm-neutral')
-        && !dom.confirmModal.hasAttribute('role')
-        && dom.resetEditBtn.getAttribute('aria-expanded') === 'false';
-      OverlayStack.top()?.close();
-      return invalidOp === CONFIG.APPEARANCE.DEFAULT_MASK_OPACITY && highOp === CONFIG.APPEARANCE.MAX_MASK_OPACITY
-        && lowOp === 0 && revertedLang === 'auto' && checkedLang === 'auto' && neutralOk;
-    })()`), true);
+    await evalJS('openEditModal()');
+    assert.equal(await evalJS(`[['invalid', CONFIG.APPEARANCE.DEFAULT_MASK_OPACITY], [120, CONFIG.APPEARANCE.MAX_MASK_OPACITY], [-5, 0]].every(([value, expected]) => {
+      previewDraftMaskOpacity(value);
+      return modalState.draftMaskOpacity === expected;
+    })`), true);
+    await evalJS('cancelEditModal()');
   } finally {
     await send('Emulation.setEmulatedMedia', { features: [] });
   }

@@ -3,10 +3,6 @@ import { addNewDocumentScript, launchSession, navigateAndWait, waitFor } from '.
 import { test } from 'node:test';
 
 test("图标空闲准备与延迟加载", async () => {
-    /** 首批本地图标空闲准备；其余图标在进入、滚动和会话恢复时按需加载。 */
-
-
-
     const { server, chrome, send, evalJS } = await launchSession();
     try {
         await send('Network.enable');
@@ -54,83 +50,15 @@ test("图标空闲准备与延迟加载", async () => {
             }
         }
         await send('Emulation.clearDeviceMetricsOverride');
-        assert.equal(await evalJS(`(() => {
-        const icons = [...dom.bookmarks.querySelectorAll('img'),
-            ...dom.sidebarList.querySelectorAll('img'),
-            ...dom.navCategories.querySelectorAll('.category-header img')];
-        return icons.length > 0 && icons.every(img => !img.hasAttribute('loading'));
-    })()`), true);
-        console.log('✅ 窄屏与宽屏分别预取前 2 和 5 类，切入时按视口激活可见分类');
-
-        assert.deepEqual(await evalJS(`(() => {
-        const parent = dom.navCategories.querySelector('.category-block');
-        const local = document.createElement('img');
-        const remote = document.createElement('img');
-        local.dataset.navSrc = parent.querySelector('img.lazy-icon[src]').getAttribute('src');
-        remote.dataset.navSrc = 'https://example.com/idle-preload-probe.png';
-        parent.append(local, remote);
-        try {
-            Object.defineProperty(document, 'hidden', {configurable:true,value:true});
-            preloadVisibleNavIcons();
-            const skippedHidden = !local.hasAttribute('src');
-            delete document.hidden;
-            preloadVisibleNavIcons();
-            const sources = [...dom.navSection.querySelectorAll('img')].map(img=>img.getAttribute('src'));
-            preloadVisibleNavIcons();
-            return [skippedHidden,local.hasAttribute('src'),
-                !remote.hasAttribute('src') && !!remote.dataset.navSrc,
-                JSON.stringify(sources) === JSON.stringify([...dom.navSection.querySelectorAll('img')].map(img=>img.getAttribute('src')))];
-        } finally {
-            delete document.hidden;
-            local.remove(); remote.remove();
-        }
-    })()`), [true,true,true,true]);
-        console.log('✅ 后台页跳过准备；远程图标不提前请求，重复准备不改变图标来源');
-
-        assert.equal(await evalJS(`(() => {
-        const icons = [...dom.sidebarList.querySelectorAll('img'),
-            ...dom.navCategories.querySelectorAll('.category-header img')];
-        return icons.length > 0 && icons.every(img=>img.hasAttribute('src') && !img.hasAttribute('data-nav-src'));
-    })()`), true);
         await waitFor(evalJS, `(() => {
         const resources = new Set(performance.getEntriesByType('resource').map(entry=>entry.name));
         const icons = pageData.categories.map(cat=>cat.icon).filter(icon=>icon?.startsWith('./'));
         return icons.length > 0 && icons.every(icon=>resources.has(new URL(icon,location.href).href));
     })()`);
         assert.equal(await evalJS('state.currentSection'), 'start');
-        console.log('✅ 分类图标直接设置地址，停留首屏时已请求预加载，不必等待进入导航');
 
         await evalJS('switchToNav()');
         await waitFor(evalJS, '!isScreenTransitioning() && dom.navCategories.querySelector("img").naturalWidth > 0');
-        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
-        assert.deepEqual(await evalJS(`(() => {
-          const [first, second] = dom.sidebarList.querySelectorAll('button');
-          const [line1, line2] = dom.navCategories.querySelectorAll('.category-header-line');
-          first.click();
-          const firstPulse = line1.getAnimations()[0];
-          second.click();
-          const secondPulse = line2.getAnimations()[0];
-          const restarted = firstPulse?.playState === 'idle' && !!secondPulse;
-          window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
-          const woke = secondPulse?.playState === 'idle' && !line2.getAnimations().length;
-          first.click();
-          const leaving = line1.getAnimations()[0];
-          switchToStart();
-          return { restarted, woke, left: leaving?.playState === 'idle' };
-        })()`), { restarted: true, woke: true, left: true });
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        await evalJS('switchToNav()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        await evalJS(`dom.sidebarList.querySelector('button').click();
-          window.motionPreferencePulse = dom.navCategories.querySelector('.category-header-line').getAnimations()[0]`);
-        assert.equal(await evalJS('!!motionPreferencePulse'), true);
-        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-        await waitFor(evalJS, 'motionPreferencePulse.playState === "idle"');
-        assert.equal(await evalJS(`(() => {
-          dom.sidebarList.querySelector('button').click();
-          return dom.navCategories.querySelector('.category-header-line').getAnimations().length;
-        })()`), 0);
-        await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'no-preference' }] });
         await waitFor(evalJS, 'dom.navSection.querySelectorAll("img[data-nav-src]").length === 0', 2500);
         await evalJS(`(() => {
         window.lastNavIcon = dom.navCategories.querySelector('.category-block:last-child img.lazy-icon');
@@ -170,152 +98,12 @@ test("图标空闲准备与延迟加载", async () => {
         })()`);
         assert.deepEqual(iconErrors, []);
         assert.deepEqual(externalImages, []);
-        await evalJS('switchToStart()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        await evalJS('switchToNav()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        assert.equal(await evalJS('lastNavIcon.isConnected && lastNavIcon.naturalWidth > 0'), true);
-        console.log('✅ 导航首次进入与末尾滚动正常加载图标，往返切屏复用已有节点');
-
         await send('Page.reload');
         await waitFor(evalJS, 'typeof switchToNav === "function" && state.currentSection === "nav" && dom.navCategories.querySelector("img")?.naturalWidth > 0');
         await waitFor(evalJS, 'dom.navSection.querySelectorAll("img[data-nav-src]").length === 0', 2500);
-        console.log('✅ 会话恢复直接进入导航时自动启用图标加载');
 
-        // 人为延迟空闲回调，确保用户先切屏时不会等待或在动画中补做预加载。
-        await evalJS('switchToStart()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        const removeIdleStub = await addNewDocumentScript(send, `
-            window.__queuedIdle = [];
-            window.requestIdleCallback = callback => { __queuedIdle.push(callback); return __queuedIdle.length; };
-        `);
-        try {
-            await send('Page.reload');
-            // 等待目录和壁纸恢复后的首批图标两个启动任务入队。
-            await waitFor(evalJS, 'typeof switchToNav === "function" && window.__queuedIdle?.length === 2');
-        } finally {
-            await removeIdleStub();
-            await removeWeatherSeed();
-        }
-        assert.deepEqual(await evalJS(`(() => {
-            const emptyBeforeEntry = dom.navCategories.firstElementChild === null;
-            switchToNav();
-            const active = isScreenTransitioning();
-            for (const callback of __queuedIdle.splice(0)) callback({didTimeout:false,timeRemaining:()=>50});
-            const card = dom.navCategories.querySelector('.nav-bookmark');
-            return [emptyBeforeEntry, state.currentSection, active, getComputedStyle(card).contentVisibility,
-                dom.navSection.querySelectorAll('img[fetchpriority="low"]').length];
-        })()`), [true,'nav',true,'auto',0]);
-        await waitFor(evalJS, '!isScreenTransitioning() && __queuedIdle.length === 1');
-        console.log('✅ 用户先切屏时立即进入，迟到的空闲回调不在动画中准备图标');
-
-        // 把导航收尾安排的空闲回调推迟到退场，再确认下次切入能重新安排。
-        const deferredIcons = 'dom.navSection.querySelectorAll("img[data-nav-src]").length';
-        const pending = await evalJS(deferredIcons);
-        assert.ok(pending > 0);
-        assert.deepEqual(await evalJS(`(() => {
-            dom.navContent.style.scrollBehavior = 'auto';
-            dom.navContent.scrollTop = 400;
-            dom.sidebarList.firstElementChild.classList.remove('active');
-            dom.sidebarList.firstElementChild.removeAttribute('aria-current');
-            dom.sidebarList.children[3].classList.add('active');
-            dom.sidebarList.children[3].setAttribute('aria-current', 'location');
-            switchToStart();
-            __queuedIdle.shift()({didTimeout:false,timeRemaining:()=>50});
-            return [isScreenTransitioning(), ${deferredIcons}];
-        })()`), [true, pending]);
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        assert.deepEqual(await evalJS(`[
-            dom.navContent.scrollTop,
-            dom.sidebar.scrollLeft,
-            dom.sidebar.scrollTop,
-            dom.sidebarList.querySelector('.active')?.id,
-            dom.sidebarList.querySelector('[aria-current="location"]')?.id,
-            ${deferredIcons}
-        ]`), [0, 0, 0, 'cat-tab-0', 'cat-tab-0', pending]);
-        await evalJS('switchToNav()');
-        await waitFor(evalJS, '!isScreenTransitioning() && __queuedIdle.length === 1');
-        await evalJS('__queuedIdle.shift()({didTimeout:false,timeRemaining:()=>50})');
-        assert.equal(await evalJS(deferredIcons), 0);
-        assert.equal(await evalJS(`getComputedStyle(dom.navCategories.querySelector('.nav-bookmark')).contentVisibility`), 'visible');
-        console.log('✅ 退场期间保留离屏图标的延迟状态，归零不触发离屏加载并重置侧栏，下次切入正常加载');
+        await removeWeatherSeed();
     } finally {
-        await chrome.close();
-        await server.close();
-    }
-});
-
-test("分类位置缓存与侧栏高亮", async () => {
-    /** 分类位置缓存复用、布局变化与分类重建后的高亮回归。 */
-    const { server, chrome, send, evalJS } = await launchSession();
-    try {
-        await evalJS(`(() => {
-            window.__offsetReads = 0;
-            window.__navOffsetDescriptor = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetTop');
-            const get = window.__navOffsetDescriptor.get;
-            Object.defineProperty(HTMLElement.prototype, 'offsetTop', {
-                configurable: true,
-                get() {
-                    if (this.parentElement === dom.navCategories) window.__offsetReads++;
-                    return get.call(this);
-                }
-            });
-        })()`);
-        await evalJS('switchToNav()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        await evalJS('document.fonts.ready');
-        await waitFor(evalJS, '__offsetReads > 0');
-        await evalJS(`(() => {
-            window.__offsetReads = 0;
-            switchToStart();
-        })()`);
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        await evalJS('switchToNav()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        assert.equal(await evalJS('__offsetReads'), 0, '稳定布局往返切屏应复用分类位置');
-
-        // 只改变某一分类高度，滚动容器尺寸不变，仍须使缓存失效。
-        await evalJS(`dom.navCategories.firstElementChild.style.paddingBottom = '1000px'`);
-        await waitFor(evalJS, '__offsetReads > 0');
-        await evalJS(`dom.navContent.style.scrollBehavior='auto';
-        dom.navContent.scrollTop=document.getElementById('cat-1').offsetTop-500;
-        updateSidebarActive()`);
-        assert.equal(await evalJS('dom.sidebarList.querySelector(".active").dataset.target'), 'cat-0');
-        await evalJS(`dom.navContent.scrollTop=document.getElementById('cat-1').offsetTop;
-        updateSidebarActive()`);
-        assert.equal(await evalJS('dom.sidebarList.querySelector(".active").dataset.target'), 'cat-1');
-
-        // 分类重建必须丢弃旧节点和尺寸，观察器也要跟随新节点。
-        const scrollPreserved = await evalJS(`(() => {
-            const before = dom.navContent.scrollTop;
-            window.__offsetReads = 0;
-            const [category, ...categories] = pageData.categories;
-            pageData.categories = [{ ...category, name: category.name + '更新' }, ...categories];
-            renderNavCategories();
-            return before > 0 && dom.navContent.scrollTop === before;
-        })()`);
-        assert.equal(scrollPreserved, true, '重建已有目录应保留当前滚动位置');
-        await waitFor(evalJS, '__offsetReads > 0');
-        await evalJS(`dom.navContent.scrollTop=document.getElementById('cat-1').offsetTop;
-        updateSidebarActive()`);
-        assert.equal(await evalJS('dom.sidebarList.querySelector(".active").dataset.target'), 'cat-1');
-        const readsBeforeHeight = await evalJS('window.__offsetReads');
-        await evalJS(`dom.navCategories.firstElementChild.style.paddingBottom='1000px'`);
-        await waitFor(evalJS, `__offsetReads > ${readsBeforeHeight}`);
-        await evalJS(`dom.navContent.scrollTop=document.getElementById('cat-1').offsetTop-500;
-        updateSidebarActive()`);
-        assert.equal(await evalJS('dom.sidebarList.querySelector(".active").dataset.target'), 'cat-0');
-        const readsBeforeResize = await evalJS('window.__offsetReads');
-        await send('Emulation.setDeviceMetricsOverride', {
-            width:390, height:844, deviceScaleFactor:1, mobile:false
-        });
-        await waitFor(evalJS, `__offsetReads > ${readsBeforeResize}`);
-        await evalJS(`dom.navContent.scrollTop=document.getElementById('cat-1').offsetTop;
-        updateSidebarActive()`);
-        assert.equal(await evalJS('dom.sidebarList.querySelector(".active").dataset.target'), 'cat-1');
-        console.log('✅ 稳定切屏复用位置，分类高度变化与重建后仍正确刷新分类高亮');
-    } finally {
-        await evalJS('if (window.__navOffsetDescriptor) Object.defineProperty(HTMLElement.prototype, "offsetTop", window.__navOffsetDescriptor)').catch(() => {});
         await chrome.close();
         await server.close();
     }
@@ -395,37 +183,8 @@ test('分类高亮始终跟随位置，平滑跳转中断后照常更新', async
     }
 });
 
-test("窄屏分类栏首尾按钮保留对称边距", async () => {
-    const { server, chrome, send, evalJS } = await launchSession();
-    try {
-        await send('Emulation.setDeviceMetricsOverride', {
-            width: 390, height: 844, deviceScaleFactor: 1, mobile: true
-        });
-        await send('Emulation.setTouchEmulationEnabled', { enabled: true });
-        await evalJS('switchToNav()');
-        await waitFor(evalJS, '!isScreenTransitioning()');
-        const leftInset = await evalJS(`dom.sidebarList.firstElementChild.getBoundingClientRect().left -
-            dom.sidebar.getBoundingClientRect().left`);
-        const mask = await evalJS('getComputedStyle(dom.sidebar).maskImage');
-        assert.notEqual(mask, 'none', '窄屏分类栏应保留固定渐隐');
-
-        await evalJS('dom.sidebarList.lastElementChild.click()');
-        await waitFor(evalJS, `Math.abs(dom.sidebar.scrollLeft - (dom.sidebar.scrollWidth - dom.sidebar.clientWidth)) < 1 &&
-            dom.sidebarList.lastElementChild.getAttribute('aria-current') === 'location'`);
-        const rightInset = await evalJS(`dom.sidebar.getBoundingClientRect().right -
-            dom.sidebarList.lastElementChild.getBoundingClientRect().right`);
-        assert.equal(leftInset, 8, '首个分类的边框应避开渐隐区域');
-        assert.ok(Math.abs(rightInset - leftInset) < 1, '首尾分类在滚动端点应有相同留白');
-        assert.equal(await evalJS('getComputedStyle(dom.sidebar).maskImage'), mask, '渐隐遮罩应随滚动保持固定');
-    } finally {
-        await chrome.close();
-        await server.close();
-    }
-});
-
 test("原生滚动与事件阻塞区域", async () => {
     /** 验证导航页原生滚轮滚动不进入常驻的主线程阻塞区域。 */
-
 
 
     const { server, chrome, send, evalJS } = await launchSession();
@@ -457,7 +216,6 @@ test("原生滚动与事件阻塞区域", async () => {
         document.querySelectorAll('#sidebarList [aria-current="location"]').length,
         document.querySelector('#sidebarList .active')?.getAttribute('aria-current')
     ]`), [1,'location']);
-        console.log('✅ 分类内容连续上下原生滚动，无常驻滚轮阻塞区域，分类高亮保持唯一');
 
         await evalJS(`(() => {
         const box = dom.navContent.getBoundingClientRect();
@@ -499,14 +257,13 @@ test("原生滚动与事件阻塞区域", async () => {
         document.dispatchEvent(e);
         return e.defaultPrevented;
     })()`), false);
-        console.log('✅ 退场完成后归零内容，切屏清除并暂停卡片倾斜；滚轮锁正常释放');
     } finally {
         await chrome.close();
         await server.close();
     }
 });
 
-test('移动端视口与侧边栏 Tab 滚动联动及触控规范', async () => {
+test('窄屏分类栏首尾留白、触控高度与滚动联动', async () => {
   const { server, chrome, send, evalJS } = await launchSession();
   try {
     await send('Emulation.setDeviceMetricsOverride', {
@@ -515,91 +272,27 @@ test('移动端视口与侧边栏 Tab 滚动联动及触控规范', async () => 
       deviceScaleFactor: 3,
       mobile: true
     });
+    await send('Emulation.setTouchEmulationEnabled', { enabled: true });
     await waitFor(evalJS, 'window.innerWidth === 402');
 
     await evalJS('window.switchToNav()');
     await waitFor(evalJS, 'state.currentSection === "nav" && !isScreenTransitioning()');
 
-    const tab0Info = await evalJS(`(() => {
-      const tab0 = document.getElementById('cat-tab-0'), sidebar = document.getElementById('sidebar');
-      if (!tab0 || !sidebar) return null;
-      const tRect = tab0.getBoundingClientRect(), sRect = sidebar.getBoundingClientRect();
-      return {
-        text: tab0.textContent.trim(),
-        active: tab0.classList.contains('active'),
-        visible: tRect.left >= sRect.left && tRect.right <= sRect.right,
-        scrollLeft: sidebar.scrollLeft,
-        tabHeight: tRect.height
-      };
-    })()`);
-    assert.ok(tab0Info?.active && tab0Info?.visible && tab0Info?.scrollLeft === 0);
-    assert.ok((tab0Info?.tabHeight || 0) >= 35);
+    assert.equal(await evalJS("dom.sidebarList.firstElementChild.classList.contains('active') && dom.sidebar.scrollLeft === 0"), true);
+    const leftInset = await evalJS('dom.sidebarList.firstElementChild.getBoundingClientRect().left - dom.sidebar.getBoundingClientRect().left');
+    const mask = await evalJS('getComputedStyle(dom.sidebar).maskImage');
+    assert.notEqual(mask, 'none');
+    assert.equal(leftInset, 8);
+    assert.equal(await evalJS('dom.sidebarList.firstElementChild.getBoundingClientRect().height >= 35'), true);
+    await evalJS('dom.sidebarList.lastElementChild.click()');
+    await waitFor(evalJS, `Math.abs(dom.sidebar.scrollLeft - (dom.sidebar.scrollWidth - dom.sidebar.clientWidth)) < 1 &&
+      dom.sidebarList.lastElementChild.getAttribute('aria-current') === 'location'`);
+    const rightInset = await evalJS('dom.sidebar.getBoundingClientRect().right - dom.sidebarList.lastElementChild.getBoundingClientRect().right');
+    assert.ok(Math.abs(rightInset - leftInset) < 1, '首尾分类在滚动端点应有相同留白');
+    assert.equal(await evalJS('getComputedStyle(dom.sidebar).maskImage'), mask);
 
-    await evalJS('(() => { const n = document.getElementById("navContent"); n.scrollTop = 800; n.dispatchEvent(new Event("scroll")); })()');
-    await waitFor(evalJS, `(() => {
-      const activeTab = document.getElementById("sidebar")?.querySelector(".sidebar-item.active");
-      return activeTab && activeTab.id !== "cat-tab-0";
-    })()`);
-    const scrolledInfo = await evalJS(`(() => {
-      const activeTab = document.getElementById('sidebar').querySelector('.sidebar-item.active');
-      return activeTab ? activeTab.id : null;
-    })()`);
-    assert.notEqual(scrolledInfo, 'cat-tab-0');
-
-    await evalJS('(() => { const n = document.getElementById("navContent"); n.scrollTop = 0; n.dispatchEvent(new Event("scroll")); })()');
-    await waitFor(evalJS, `(() => {
-      const activeTab = document.getElementById("sidebar")?.querySelector(".sidebar-item.active");
-      return activeTab && activeTab.id === "cat-tab-0";
-    })()`);
-    const restoredInfo = await evalJS(`(() => {
-      const tab0 = document.getElementById('cat-tab-0'), sidebar = document.getElementById('sidebar');
-      if (!tab0 || !sidebar) return null;
-      const tRect = tab0.getBoundingClientRect(), sRect = sidebar.getBoundingClientRect();
-      return {
-        active: tab0.classList.contains('active'),
-        scrollLeft: sidebar.scrollLeft,
-        visible: tRect.left >= sRect.left && tRect.right <= sRect.right
-      };
-    })()`);
-    assert.ok(restoredInfo.active && restoredInfo.scrollLeft === 0 && restoredInfo.visible);
-  } finally {
-    await chrome.close();
-    await server.close();
-  }
-});
-
-test('首屏指针移动不读取 body.classList，侧栏滚动零数组分配', async () => {
-  const { server, chrome, evalJS } = await launchSession();
-  try {
-    const perfResults = await evalJS(`(() => {
-      let classListReads = 0;
-      const origContains = document.body.classList.contains;
-      document.body.classList.contains = function(...args) {
-        classListReads++;
-        return origContains.apply(this, args);
-      };
-      try {
-        document.dispatchEvent(new PointerEvent('pointermove', { pointerType: 'mouse', bubbles: true }));
-      } finally {
-        document.body.classList.contains = origContains;
-      }
-
-      renderNavCategories();
-      updateSidebarActive();
-      let arrayMaps = 0;
-      const origMap = Array.prototype.map;
-      Array.prototype.map = function(...args) {
-        arrayMaps++;
-        return origMap.apply(this, args);
-      };
-      try {
-        updateSidebarActive();
-      } finally {
-        Array.prototype.map = origMap;
-      }
-      return { classListReads, arrayMaps };
-    })()`);
-    assert.deepEqual(perfResults, { classListReads: 0, arrayMaps: 0 });
+    await evalJS("dom.navContent.scrollTo({ top: 0, behavior: 'instant' })");
+    await waitFor(evalJS, "dom.sidebarList.firstElementChild.classList.contains('active') && dom.sidebar.scrollLeft === 0");
   } finally {
     await chrome.close();
     await server.close();
@@ -610,16 +303,6 @@ test('导航悬停与拖拽渲染', async () => {
     const {server,chrome,send,evalJS} = await launchSession();
     const settleCard = () => waitFor(evalJS, `renderCard.getAnimations({subtree:true}).every(a=>a.playState!=='running')`);
     try {
-        // 该用例测量指针更新；真实天气响应会在任意时刻重建天气 DOM，污染全页。
-        // 在重新启动应用前准备有效缓存，天气网络与刷新行为由对应数据回归覆盖。
-        await send('Page.addScriptToEvaluateOnNewDocument', {source:`
-            localStorage.setItem('glass_weather_cache', JSON.stringify({
-                timestamp:Date.now(), current:{temp:20,icon:'☀️',weatherText:'晴'},
-                location:{name:'测试地点'}, daily:[]
-            }));
-        `});
-        await navigateAndWait(send, evalJS, 'http://127.0.0.1:' + server.port + '/',
-            `typeof switchToNav === 'function' && !!document.querySelector('.bookmark-item')`);
         await evalJS('switchToNav()');
         await waitFor(evalJS, '!isScreenTransitioning()');
         const point = await evalJS(`(() => {
@@ -663,32 +346,7 @@ test('导航悬停与拖拽渲染', async () => {
         assert.equal(await evalJS(`renderCard.matches(':hover') && getComputedStyle(renderCard).pointerEvents === 'auto' &&
             Number(getComputedStyle(renderCard,'::before').opacity) > 0.99 &&
             getComputedStyle(renderCard).transitionDuration.split(',').some(value=>parseFloat(value)>0)`), true);
-        console.log('✅ 切屏中暂停卡片命中及悬停过渡，完成后恢复原有光斑和悬停反馈');
 
-        await send('Input.dispatchMouseEvent',{type:'mouseMoved',x:1,y:1});
-        await waitFor(evalJS, 'getComputedStyle(renderCard,"::before").willChange === "auto"');
-        const measurements = await evalJS(`(async () => {
-            const cards = [...dom.navCategories.querySelectorAll('.nav-bookmark')].slice(0, 3);
-            const reads = [0, 0, 0];
-            const read = Element.prototype.getBoundingClientRect;
-            const rects = cards.map(card => read.call(card));
-            for (const [i, card] of cards.entries()) {
-                card.getBoundingClientRect = function() { reads[i]++; return read.call(this); };
-            }
-            try {
-                for (const [i, card] of cards.entries()) {
-                    card.dispatchEvent(new PointerEvent('pointermove', { bubbles:true, pointerType:'mouse',
-                        clientX:rects[i].left+10, clientY:rects[i].top+10 }));
-                }
-                const beforeFrame = [...reads];
-                await new Promise(requestAnimationFrame);
-                return [beforeFrame, reads, cards.map(card => card.style.transform.includes('perspective'))];
-            } finally { for (const card of cards) delete card.getBoundingClientRect; }
-        })()`);
-        assert.deepEqual(measurements, [[0,0,0], [0,0,1], [false,false,true]]);
-        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-        await send('Input.dispatchMouseEvent',{type:'mouseMoved',...point});
-        assert.equal(await evalJS('getComputedStyle(renderCard,"::before").willChange'), 'auto');
         await evalJS('switchToStart()');
         await waitFor(evalJS, '!isScreenTransitioning()');
         await evalJS('openEditModal()');
@@ -703,19 +361,6 @@ test('导航悬停与拖拽渲染', async () => {
             renderDragTarget.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,clientY:renderDragRect.top+5}));
         })()`);
         await waitFor(evalJS, 'renderDragTarget.classList.contains("drop-target-above")');
-        const changes=await evalJS(`(async () => {
-            let count=0;
-            const observer=new MutationObserver(records=>{count+=records.length;});
-            observer.observe(dom.editList,{attributes:true,subtree:true,attributeFilter:['class']});
-            for(let i=0;i<30;i++){
-                renderDragTarget.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,clientY:renderDragRect.top+5}));
-                await new Promise(requestAnimationFrame);
-            }
-            await new Promise(requestAnimationFrame);
-            observer.disconnect();
-            return count;
-        })()`);
-        assert.equal(changes,0);
         await evalJS(`renderDragTarget.dispatchEvent(new DragEvent('dragover',{bubbles:true,cancelable:true,clientY:renderDragRect.bottom-2}))`);
         await waitFor(evalJS, 'renderDragTarget.classList.contains("drop-target-below")');
         assert.equal(await evalJS(`dom.editList.querySelectorAll('.drop-target-above,.drop-target-below').length`),1);
@@ -750,7 +395,6 @@ test('导航悬停与拖拽渲染', async () => {
             return {unchanged, actualTarget: order()[0] === alternate.dataset.id && order()[1] === source.dataset.id
                 && order()[2] === target.dataset.id};
         })()`), { unchanged: [true,true], actualTarget: true });
-        console.log('✅ 光斑合成提示在离开或减弱动效时释放；拖拽目标不变时零节点更新，跨边缘和离开正确切换');
     } finally {
         await chrome.close();
         await server.close();

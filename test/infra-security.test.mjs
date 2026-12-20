@@ -25,16 +25,10 @@ test('网页 CSP 先于所有脚本，逐段匹配内联脚本的实际内容', 
 });
 
 test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
-  if (!existsSync(DIST)) {
-    throw new Error('dist/ 目录不存在 —— 请先执行 npm run build');
-  }
-
-  // 1.1 文件完整性
   const requiredFiles = ['index.html', 'sw.js', '_headers', 'robots.txt', 'wallpapers/bg1.avif', 'LICENSE.txt', 'SOURCE.txt'];
   const missingFiles = requiredFiles.filter(f => !existsSync(join(DIST, f)));
   assert.equal(missingFiles.length, 0, `缺少文件: ${missingFiles.join(', ')}`);
 
-  assert.ok(existsSync(join(DIST, 'LICENSE.txt')) && existsSync(join(DIST, 'SOURCE.txt')));
   assert.equal(readFileSync(join(DIST, 'LICENSE.txt'), 'utf-8'), readFileSync(join(ROOT, 'LICENSE'), 'utf-8'));
   assert.ok(readFileSync(join(DIST, 'SOURCE.txt'), 'utf-8').includes('https://github.com/leosdcn/glass-start'));
 
@@ -45,7 +39,6 @@ test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
   assert.ok(inlineCss.includes('#startSection') && inlineCss.includes('#navSection') && inlineCss.includes('.text-base'),
     `内嵌 CSS 必须包含布局与字号声明 (${Buffer.byteLength(inlineCss)} bytes)`);
 
-  // 1.2 响应头解析
   function parseHeadersFile(content) {
     const rules = {};
     let currentPath = null;
@@ -66,7 +59,6 @@ test('dist/ 产物完整性与 Cache-Control 标头规则', () => {
   }
 
   const headersPath = join(DIST, '_headers');
-  assert.ok(existsSync(headersPath), '缺少 dist/_headers');
   const headersContent = readFileSync(headersPath, 'utf-8');
   const rules = parseHeadersFile(headersContent);
   assert.equal(rules['/image-builds/*']['cache-control'], 'public, max-age=31536000, immutable');

@@ -60,6 +60,7 @@ test('书签文本转义、URL 规范化及图标备用地址', () => {
     assert.equal(model.faviconFallbackFromUrl(url), 'https://www.google.com/s2/favicons?domain=' + host + '&sz=128');
   }
   assert.equal(model.faviconFallbackFromUrl(''), '');
+  assert.equal(model.safeUrl('javascript:alert(1)', false), '#');
   assert.equal(model.safeUrl('icons/../../secret.png'), '#');
   assert.equal(model.safeUrl('./icons/test.png'), './icons/test.png');
   assert.equal(model.stripAdminSuffix('镶黄旗'), '镶黄');

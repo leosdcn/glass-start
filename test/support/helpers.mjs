@@ -51,12 +51,6 @@ export const withJsonpStub = body => `(() => {
 // 状态轮询超时统一为 10 秒，与 Chrome 启动和导航上限保持一致；轮询在条件满足时即刻返回，不增加开销。
 const defaultWaitTimeout = 10000;
 
-/** @param {string} m */
-export const tyOf = (m) => {
-  const r = /matrix\(1, 0, 0, 1, 0, (-?\d+(?:\.\d+)?)\)/.exec(m);
-  return r ? parseFloat(r[1]) : null;
-};
-
 /** 响应式状态轮询器：等待表达式求值为真即刻放行，彻底消除盲等 sleep
  * @param {EvalJS | (() => any)} evalJS
  * @param {string} [predicateJs]

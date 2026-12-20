@@ -59,7 +59,7 @@
 | 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings/settings.js`、`modules/settings/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
 | 时钟、日期与圣诞装饰 | `clock`、`date`、`christmasSnow`、`christmasGreeting` | `modules/clock.js`、`modules/christmas.js`、`config/christmas.js` | `page.css`、`animations.css` | `lifecycle.test`、`infra-module-boundaries` |
 | 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings/settings-static-modals.js`（内容、开关）、`modules/settings/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
-| 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmarks/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-nav-rendering`、`ui-screen-gestures`、`data-animation-cleanup-unit` |
+| 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmarks/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-nav-rendering`、`ui-screen-gestures`、`ui-rendered-contracts` |
 | 网页离线缓存、升级与清理 | `ACTIVATE_UPDATE`、`updateNotice`、`clearCacheBtn` | 根目录 `sw.js`；`core/service-worker-updates.js`；清理流程在 `modules/settings/settings-data.js`，按钮绑定在 `modules/settings/settings-events.js` | `page.css` | `infra-sw-`、`data-settings-save` |
 | 网页构建、并发发布、首帧与扩展差异 | 构建插槽、`publishWebBuild`、`__GLASS_EXTENSION__` | 根目录 `scripts/build.cjs`、`scripts/publish-build.cjs`、`scripts/html-template.cjs`、`scripts/build-extension.cjs`、`src/extension/manifest.json` | `main.css` 为唯一编译入口 | `infra-build-pipeline`、`infra-security`、`infra-chrome-extension`、`infra-theme-favicon`、`infra-tooling` |
 

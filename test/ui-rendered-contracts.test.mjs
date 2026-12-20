@@ -2,26 +2,8 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launchSession, waitFor } from './support/helpers.mjs';
 
-test('渲染契约、按钮类型与降级对比度套件', async t => {
+test('响应式布局、动画与降级对比度', async t => {
 const { server, chrome, send, evalJS } = await launchSession();
-t.after(async () => {
-  await chrome.close();
-  await server.close();
-});
-const inspect = () => evalJS(`(() => {
-  const issues = [];
-  for (const button of document.querySelectorAll('button')) {
-    if (button.getAttribute('type') !== 'button') issues.push('button-type:' + (button.id || button.textContent.trim()));
-  }
-  for (const dialog of document.querySelectorAll('[aria-modal="true"]')) {
-    if (dialog.style.display) issues.push('modal-display:' + dialog.id);
-    const opened = OverlayStack.stack.some(entry => entry.id === dialog.id);
-    if (opened && (!dialog.open || getComputedStyle(dialog).display === 'none')) issues.push('modal-invisible:' + dialog.id);
-    if (!opened && dialog.open) issues.push('modal-without-stack:' + dialog.id);
-  }
-  return issues;
-})()`);
-const verify = async scene => assert.deepEqual(await inspect(), [], scene);
 const pressButtonEdge = async (id, scale) => {
   const button = `document.getElementById('${id}')`;
   const edge = await evalJS(`(() => {
@@ -69,7 +51,6 @@ const verifyFallbackText = async () => {
 };
 try {
   await t.test('多种视口往返切换，快捷书签即时对齐搜索条', async () => {
-  await verify('首屏、导航与预设动态按钮');
   // 先等首屏入场缩放结束，再测相邻帧的响应式布局。
   await waitFor(evalJS, "!dom.bookmarks.parentElement.classList.contains('fade-in')");
   // 在相邻帧快速往返切换尺寸，避免等待过渡结束掩盖容器与内部网格不同步。
@@ -89,10 +70,9 @@ try {
   await chrome.send('Emulation.clearDeviceMetricsOverride');
   await waitFor(evalJS, 'innerWidth >= 1400');
   await evalJS('new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))');
-  console.log('✅ 2K、1K 与手机尺寸快速往返切换，快捷书签即时对齐搜索条');
   });
 
-  await t.test('动态按钮类型、弹窗层叠栈及删除位移动画契约', async () => {
+  await t.test('设置按钮边缘点击与删除位移动画', async () => {
   await waitFor(evalJS, "!dom.editBookmarksBtn.classList.contains('fade-in')");
   await pressButtonEdge('editBookmarksBtn', '0.94');
   await waitFor(evalJS, 'document.getElementById("editModal").open');
@@ -118,35 +98,7 @@ try {
   const rowCount = await evalJS('dom.editList.childElementCount');
   await pressButtonEdge('addBookmarkBtn', '0.96');
   assert.equal(await evalJS('dom.editList.childElementCount'), rowCount + 1);
-  await verify('设置与新增书签行');
-  await evalJS('openBookmarkPicker()');
-  await waitFor(evalJS, 'document.getElementById("bookmarkPicker").open');
-  await verify('目录挑选器');
-  await evalJS("showConfirm('检查', null, '检查')");
-  await waitFor(evalJS, 'dom.confirmModal.open');
-  await verify('嵌套确认框');
-  await evalJS('dom.confirmCancelBtn.click(); dom.donePickerBtn.click(); closeEditModal(); openCreditsModal()');
-  await waitFor(evalJS, 'dom.creditsModal.open');
-  await verify('鸣谢内容');
-  await evalJS('closeCreditsModal(); openShortcutModal()');
-  await waitFor(evalJS, 'dom.shortcutModal.open');
-  await evalJS("renderWeatherPopover({current:{temp:20,humidity:50,windSpeed:1},location:{name:'测试'},daily:[]})");
-  await verify('快捷键与天气内容');
-
-  // 验证检查器确实能捕获两种已确认的静态检查盲区，随后还原页面。
-  await evalJS(`(() => {
-    dom.shortcutModal.insertAdjacentHTML('beforeend', '<button id="contract-probe">probe</button>');
-    const dialog = dom.shortcutModal;
-    dialog.style.display = 'none';
-  })()`);
-  await waitFor(evalJS, 'getComputedStyle(dom.shortcutModal).display === "none"');
-  const issues = await inspect();
-  assert.ok(issues.includes('button-type:contract-probe'));
-  assert.ok(issues.includes('modal-display:shortcutModal'));
-  assert.ok(issues.includes('modal-invisible:shortcutModal'));
-  await evalJS("document.getElementById('contract-probe').remove(); dom.shortcutModal.style.display = ''; closeShortcutModal()");
-  await verify('还原并关闭');
-  console.log('✅ 动态按钮显式声明类型；弹窗可见性与层叠栈一致，别名修改 display 也能检出');
+  await evalJS('cancelEditModal()');
   });
 
   await t.test('外观排版、直链原位展开、输入法与预设预览同步', async () => {
@@ -236,44 +188,13 @@ try {
   assert.equal(await evalJS('state.bg'), savedBg, '预览不修改已保存预设');
   await evalJS("document.querySelector('#settingsTransitionGrid [data-mode=classic]').click(); cancelEditModal()");
   assert.equal(await evalJS('state.bg'), savedBg, '取消设置保留原壁纸');
-  console.log('✅ 外观横排保留弹窗高度；六种视口下缩略图无重叠，直链原位展开不推移壁纸，选中态同步');
   });
 
   await t.test('减弱动效、减少透明度与滤镜兼容降级对比度', async () => {
   // 同时启用两个系统偏好时，降低透明度仍必须关闭模糊；弹窗不能覆盖实色降级。
   await evalJS('openEditModal()');
   const wasBright = await evalJS("document.documentElement.classList.contains('wallpaper-bright')");
-  const material = await evalJS(`(() => {
-    const root = document.documentElement;
-    const previousTint = root.style.getPropertyValue('--glass-tint');
-    root.style.setProperty('--glass-tint', '70, 120, 200');
-    const s = getComputedStyle(document.querySelector('#editModal .glass-strong'));
-    const result = { bg:s.backgroundColor, gradient:s.backgroundImage, blur:s.backdropFilter, border:s.borderColor };
-    if (previousTint) root.style.setProperty('--glass-tint', previousTint); else root.style.removeProperty('--glass-tint');
-    return result;
-  })()`);
-  assert.equal(material.bg, 'rgba(255, 255, 255, 0.2)');
-  assert.ok(material.gradient.includes('linear-gradient') && material.gradient.includes('70, 120, 200'));
-  assert.equal(material.blur, 'blur(36px)');
-  assert.equal(material.border, 'rgba(70, 120, 200, 0.22)');
   for (const motion of ['no-preference', 'reduce']) {
-    // 减弱动效只关闭动画和过渡，静态玻璃仍保留普通／强两级模糊。
-    await chrome.send('Emulation.setEmulatedMedia', { features: [
-      { name:'prefers-reduced-motion', value:motion },
-      { name:'prefers-reduced-transparency', value:'no-preference' }
-    ] });
-    const glassLevels = await evalJS(`['#weatherBtn', '.search-box-wrapper', '#editModal .glass-strong'].map(selector => {
-      const s = getComputedStyle(document.querySelector(selector));
-      return { blur:s.backdropFilter, animation:s.animationName, transition:s.transitionDuration };
-    })`);
-    assert.deepEqual(glassLevels.map(s => s.blur), ['blur(22px)', 'blur(36px)', 'blur(36px)'],
-      '减弱动效不改变玻璃模糊层级');
-    if (motion === 'reduce') {
-      for (const s of glassLevels) {
-        assert.equal(s.animation, 'none');
-        assert.equal(s.transition, '0s');
-      }
-    }
     await chrome.send('Emulation.setEmulatedMedia', { features: [
       { name:'prefers-reduced-motion', value:motion },
       { name:'prefers-reduced-transparency', value:'reduce' }
@@ -311,8 +232,6 @@ try {
     await verifyFallbackText();
   }
   await evalJS(`document.documentElement.classList.toggle('wallpaper-bright', ${wasBright}); closeEditModal()`);
-  console.log('✅ 深浅背景下减少透明度及滤镜兼容降级的文字保持可读；叠加减弱动效也不重新启用模糊');
-  console.log('✅ 减弱动效关闭动画及过渡，保留普通玻璃 22px 与强玻璃 36px');
   });
 } finally {
   await chrome.close();

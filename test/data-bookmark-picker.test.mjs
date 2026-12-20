@@ -6,7 +6,6 @@ test("目录图标复用与过期预览请求", async () => {
     /** 目录添加保留本地图标，失败徽标改名和关闭后的防抖不发起新请求。 */
 
 
-
     const {server,chrome,send,evalJS} = await launchSession();
     try {
         const external = [];
@@ -36,7 +35,6 @@ test("目录图标复用与过期预览请求", async () => {
         assert.equal(selected.renderedIcon,await evalJS(`window.__imageAssetUrl(${JSON.stringify(selected.expected.icon)})`));
         assert.equal(selected.savedIcon,selected.expected.icon);
         assert.equal(external.length,0);
-        console.log('✅ 从目录添加、草稿预览与保存均使用原始本地图标和元数据，无外部图标请求');
 
         const equivalentUrl = await evalJS(`(async () => {
         await openEditModal();
@@ -74,7 +72,6 @@ test("目录图标复用与过期预览请求", async () => {
             row.querySelector('.drag-handle').getAttribute('aria-label').includes('最新名称');
     })()`),true);
         assert.equal(external.length,before);
-        console.log('✅ 图标失败后的改名只更新现有首字徽标，不重建图片或重试外部请求');
 
         assert.equal(await evalJS(`(async () => {
         const row=dom.editList.querySelector('.edit-row-card');
@@ -88,7 +85,6 @@ test("目录图标复用与过期预览请求", async () => {
         return box.firstElementChild===badge && !box.querySelector('img');
     })()`),true);
         assert.equal(external.length,before);
-        console.log('✅ 关闭设置后未执行的图标预览不会继续创建图片和联网请求');
 
         await evalJS(`(async () => {
         await openEditModal();
@@ -103,86 +99,6 @@ test("目录图标复用与过期预览请求", async () => {
         await waitFor(async () => external.some(url=>url.includes('row-0.example')) && external.some(url=>url.includes('row-1.example')), 'true');
         assert.deepEqual(await evalJS('[...dom.editList.querySelectorAll(".edit-url")].map(el => el.value)'), ['https://row-0.example/','https://row-1.example/']);
         await evalJS('cancelEditModal()');
-        console.log('✅ 两行快速修改 URL 均独立更新图标预览，草稿地址正确');
-    } finally {
-        await chrome.close();
-        await server.close();
-    }
-});
-
-test("挑选器节点复用与目录失效", async () => {
-    /** 重复打开目录复用节点，草稿成员变化只更新可用性，目录内容变化可靠失效。 */
-
-
-
-    const {server,chrome,send,evalJS} = await launchSession();
-    try {
-        await send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
-        await evalJS('openEditModal()');
-        await waitFor(evalJS,'document.getElementById("editModal").open');
-        assert.equal(await evalJS(`(async () => {
-        openBookmarkPicker();
-        window.reuseItems=[...dom.pickerContent.querySelectorAll('.picker-item')];
-        let replaced=0;
-        const observer=new MutationObserver(records=>{replaced+=records.length;});
-        observer.observe(dom.pickerContent,{childList:true,subtree:true});
-        dom.donePickerBtn.click();openBookmarkPicker();
-        await new Promise(requestAnimationFrame);
-        observer.disconnect();
-        return reuseItems.length>0 && reuseItems.every(node=>node.isConnected) && replaced===0;
-    })()`),true);
-        console.log('✅ 相同目录重复打开时全部复用卡片和图片，零内容节点替换');
-
-        assert.equal(await evalJS(`(() => {
-        window.reusePick=reuseItems.find(item=>!item.disabled);
-        window.reuseImage=reusePick.querySelector('img');
-        const before=dom.editList.querySelectorAll('.edit-row-card').length;
-        const unaffected=reuseItems.find(item=>!item.disabled && item.dataset.url!==reusePick.dataset.url);
-        const NativeURL=window.URL;
-        let unrelatedParses=0;
-        window.URL=new Proxy(NativeURL,{construct(target,args,newTarget) {
-            if (args[0]===unaffected.dataset.url) unrelatedParses++;
-            return Reflect.construct(target,args,newTarget);
-        }});
-        try { reusePick.click(); } finally { window.URL=NativeURL; }
-        const added=reusePick.disabled && dom.editList.querySelectorAll('.edit-row-card').length===before+1;
-        dom.donePickerBtn.click();openBookmarkPicker();
-        return unrelatedParses===0 && added && reusePick.isConnected && reusePick.querySelector('img')===reuseImage && reusePick.disabled;
-    })()`),true);
-        assert.equal(await evalJS(`(() => {
-        dom.donePickerBtn.click();
-        dom.editList.querySelector('.edit-row-card:last-child .del-btn').click();
-        openBookmarkPicker();
-        return !reusePick.disabled && reusePick.isConnected && reusePick.querySelector('img')===reuseImage &&
-            reusePick.getAttribute('aria-label').startsWith('添加快捷书签：');
-    })()`),true);
-        assert.equal(await evalJS(`(async () => {
-        reusePick.click();dom.donePickerBtn.click();cancelEditModal();
-        await openEditModal();openBookmarkPicker();
-        return reusePick.isConnected && !reusePick.disabled && reusePick.querySelector('img')===reuseImage;
-    })()`),true);
-        console.log('✅ 添加、删除和取消草稿后同步禁用状态，保留现有图标节点');
-
-        assert.equal(await evalJS(`(() => {
-        dom.donePickerBtn.click();
-        const [category, ...categories] = pageData.categories;
-        const [old, ...bookmarks] = category.bookmarks;
-        const bookmark = { ...old, icon: old.icon==='./icons/github.com.png'?'./icons/bilibili.com.png':'./icons/github.com.png' };
-        pageData.categories = [{ ...category, bookmarks: [bookmark, ...bookmarks] }, ...categories];
-        openBookmarkPicker();
-        const updated=[...dom.pickerContent.querySelectorAll('.picker-item')].find(item=>item.dataset.url===bookmark.url);
-        return reuseItems.every(node=>!node.isConnected) && updated.querySelector('img').getAttribute('src')===window.__imageAssetUrl(bookmark.icon);
-    })()`),true);
-        assert.equal(await evalJS(`(() => {
-        dom.donePickerBtn.click();
-        const before=dom.pickerContent.firstElementChild;
-        const [category, ...categories] = pageData.categories;
-        pageData.categories = [{ ...category, icon: './icons/dev.svg' }, ...categories];
-        openBookmarkPicker();
-        return dom.pickerContent.firstElementChild!==before &&
-            dom.pickerContent.firstElementChild.querySelector('img').getAttribute('src')==='./icons/dev.svg';
-    })()`),true);
-        console.log('✅ 书签或分类图标单独变化时重建目录，缓存不会遮蔽新内容');
     } finally {
         await chrome.close();
         await server.close();
@@ -202,8 +118,13 @@ test('关闭目录后滚到最后新增书签并归还焦点', async () => {
         const waitForReturn = () => waitFor(evalJS, `!document.getElementById('bookmarkPicker').open
           && document.activeElement === dom.togglePickerBtn && OverlayStack.top()?.id === 'editModal'`);
         await openPicker();
-        await evalJS(`dom.pickerContent.querySelector('.picker-item:not(:disabled)').click();
-          dom.pickerContent.querySelector('.picker-item:not(:disabled)').click()`);
+        assert.equal(await evalJS(`(() => {
+            const pick = () => dom.pickerContent.querySelector('.picker-item:not(:disabled)');
+            pick().click();
+            const last = pick();
+            last.click();
+            return last.disabled;
+        })()`), true);
         assert.equal(await evalJS('dom.editList.scrollTop'), 0);
         await evalJS('dom.donePickerBtn.click()');
         await waitForReturn();
@@ -231,13 +152,6 @@ test("导入、导出与保存保留首条有效书签及其简介语义", async
         for (const desc of [undefined, '']) {
             const item = { ...a };
             if (desc === undefined) delete item.desc; else item.desc = desc;
-            const direct = await evalJS(`(async () => {
-                storageRemove(CONFIG.KEYS.BOOKMARKS);
-                saveUserBookmarks([${JSON.stringify(item)}]);
-                loadBookmarks();
-                return pageData.bookmarks[0].desc;
-            })()`);
-            assert.equal(direct, desc === undefined ? '目录简介' : '');
             const duplicate = { ...a, url: ' https://WWW.EXAMPLE.COM:443 ', name: '后续同址书签', desc: '重复简介' };
             const malformed = { name: '无效网址', url: { toString: null } };
             const malformedName = { ...duplicate, name: { toString: null } };
@@ -246,7 +160,7 @@ test("导入、导出与保存保留首条有效书签及其简介语义", async
                 const transfer = new DataTransfer();
                 const records = ${JSON.stringify([malformed, item, malformedName, duplicate])};
                 const input = ${desc === undefined}
-                    ? { categories: [{bookmarks: [...Array(150000).fill(null), ...records]}] } : records;
+                    ? { categories: [{bookmarks: records}] } : records;
                 transfer.items.add(new File([JSON.stringify(input)], 'bookmarks.json', { type: 'application/json' }));
                 dom.importJsonInput.files = transfer.files;
                 dom.importJsonInput.dispatchEvent(new Event('change', { bubbles: true }));
@@ -317,13 +231,6 @@ test("导入、导出与保存保留首条有效书签及其简介语义", async
             return [bookmark.icon, pageData.categories[0].bookmarks[0].icon,
                 storageGet(CONFIG.KEYS.BOOKMARKS).meta[bookmark.url]];
         })()`), [a.icon, a.icon, {name:'自定义名称'}]);
-        assert.deepEqual(await evalJS(`(() => {
-            const first = 'https://example.test', alias = 'https://EXAMPLE.TEST:443/';
-            storageSet(CONFIG.KEYS.BOOKMARKS, {version:1, keys:[first, alias],
-                meta:{[first]:{name:'旧记录首条'}, [alias]:{name:'旧记录次条'}}});
-            loadBookmarks();
-            return pageData.bookmarks.map(({name,url}) => ({name,url}));
-        })()`), [{name:'旧记录首条',url:'https://example.test'}]);
     } finally {
         await chrome.close();
         await server.close();

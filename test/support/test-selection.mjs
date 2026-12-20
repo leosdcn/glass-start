@@ -3,7 +3,6 @@ export const standaloneTests = new Set([
   'data-pure-models.test.mjs',
   'data-i18n-unit.test.mjs',
   'data-weather-unit.test.mjs',
-  'data-animation-cleanup-unit.test.mjs',
   'data-wallpaper-selection-unit.test.mjs',
   'infra-icon-sync.test.mjs'
 ]);

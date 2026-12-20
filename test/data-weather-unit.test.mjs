@@ -371,6 +371,18 @@ test('有效天气缓存时间字段直接渲染，不发起网络请求', async
     assert.equal(app.isFetchingWeather(), false);
 });
 
+test('湿度、风速和降水概率变化时更新对应图标', () => {
+    const f = fixture();
+    for (const [humidity, windSpeed, pop, icons] of /** @type {const} */ ([
+        [20, 2.3, 10, /🌵.*🍃.*🌂/s],
+        [55, 22, 35, /💧.*🎏.*☂️/s],
+        [85, 55, 80, /💦.*🌪️.*☔️/s]
+    ])) {
+        f.app.renderWeatherPopover({ current: { temp: 22, humidity, windSpeed, pop }, daily: [] });
+        assert.match(f.html, icons);
+    }
+});
+
 test('预报图标或描述独立变化更新界面，相同内容仍复用', () => {
     const f = fixture();
     const data = { current: { temp: 20, icon: '☀️' }, location: { name: '测试' },

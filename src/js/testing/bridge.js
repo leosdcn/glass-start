@@ -1,13 +1,10 @@
 /** 仅暴露当前回归测试使用的接口，正常页面不挂载。 */
 import * as wallpaper_renderer from '../core/wallpaper-renderer.js';
 import * as clock from '../modules/clock.js';
-import * as gestures from '../core/gestures.js';
 import * as constants from '../config/constants.js';
 import * as themes from '../config/themes.js';
-import * as helpers from '../utils/helpers.js';
 import * as bookmarkModel from '../utils/bookmark-model.js';
 import * as storage from '../utils/storage.js';
-import * as favicon from '../utils/favicon.js';
 import * as idb from '../utils/idb.js';
 import * as store from '../state/store.js';
 import * as domState from '../state/dom.js';
@@ -17,7 +14,6 @@ import * as wallpaper from '../modules/wallpaper/wallpaper.js';
 import * as wallpaperStore from '../modules/wallpaper/wallpaper-store.js';
 import * as searchSuggestions from '../modules/search/search-suggestions.js';
 import * as weather from '../modules/weather/weather.js';
-import * as weatherService from '../modules/weather/weather-service.js';
 import * as bookmarks from '../modules/bookmarks/bookmarks.js';
 import * as bookmarksNav from '../modules/bookmarks/bookmarks-nav.js';
 import * as settings from '../modules/settings/settings.js';
@@ -41,13 +37,11 @@ Object.assign(window, {
     importBookmarksJSON: settingsData.importBookmarksJSON,
     previewDraftMaskOpacity: settings.previewDraftMaskOpacity,
     saveEditModal: settings.saveEditModal,
-    uploadWallpaper: wallpaper.uploadWallpaper,
     flushWallpaperSelection: wallpaper.flushWallpaperSelection,
     CONFIG: constants.CONFIG,
     backgrounds: constants.backgrounds,
     PRESET_TINTS: themes.PRESET_TINTS,
     PRESET_THEMES: themes.PRESET_THEMES,
-    safeUrl: helpers.safeUrl,
     normalizeUrl: bookmarkModel.normalizeUrl,
     storageGet: storage.storageGet,
     storageSet: storage.storageSet,
@@ -65,7 +59,6 @@ Object.assign(window, {
     applyWallpaper: wallpaper_renderer.applyWallpaper,
     getPreparedWallpaperImage: wallpaper_renderer.getPreparedWallpaperImage,
     getCommittedWallpaperUrl: wallpaperStore.getCommittedWallpaperUrl,
-    selectWallpaper: wallpaper.selectWallpaper,
     commitWallpaperSelection: wallpaperStore.commitWallpaperSelection,
     previewDraftWallpaper: wallpaper.previewDraftWallpaper,
     resetDraftWallpaper: wallpaper.resetDraftWallpaper,
@@ -73,7 +66,6 @@ Object.assign(window, {
     hideSuggestions: searchSuggestions.hideSuggestions,
     fetchSuggestions: searchSuggestions.fetchSuggestions,
     openWeatherPopover: weather.openWeatherPopover,
-    fetchWeatherForecast: weatherService.fetchWeatherForecast,
     updateWeather: weather.updateWeather,
     renderWeatherCapsule: weather.renderWeatherCapsule,
     renderWeatherPopover: weather.renderWeatherPopover,
@@ -81,13 +73,9 @@ Object.assign(window, {
     saveUserBookmarks: bookmarks.saveUserBookmarks,
     loadBookmarks: bookmarks.loadBookmarks,
     restoreWallpaper: wallpaperStore.restoreWallpaper,
-    handleIconError: favicon.handleIconError,
     renderBookmarks: bookmarks.renderBookmarks,
-    renderNavCategories: bookmarksNav.renderNavCategories,
-    preloadVisibleNavIcons: bookmarksNav.preloadVisibleNavIcons,
     updateSidebarActive: bookmarksNav.updateSidebarActive,
     updateClock: clock.updateClock,
-    handleEditIconError: editor.handleEditIconError,
     renderEditList: editor.renderEditList,
     collectEditData: editor.collectEditData,
     openEditModal: settings.openEditModal,
@@ -99,7 +87,6 @@ Object.assign(window, {
     closeCreditsModal: settingsStaticModals.closeCreditsModal,
     showConfirm: dialogs.showConfirm,
     openBookmarkPicker: bookmarkPicker.openBookmarkPicker,
-    exportBookmarksJSON: settingsData.exportBookmarksJSON,
     resetAllSettings: settingsData.resetAllSettings,
     init: app.init,
 });
@@ -119,4 +106,3 @@ Object.defineProperties(window, {
         configurable: true
     },
 });
-window.resetActiveTiltCard = gestures.resetActiveCard;

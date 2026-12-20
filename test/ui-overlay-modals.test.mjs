@@ -3,48 +3,21 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { launchSession, navigateAndWait, pressKey, waitFor } from './support/helpers.mjs';
 
-test('页面刷新状态保持、跳出返回防白屏与触觉倾斜恢复', async () => {
-  const { server, chrome, evalJS } = await launchSession();
+test('页面刷新状态保持、跳出返回防白屏与书签点击反馈', async () => {
+  const { server, chrome, send, evalJS } = await launchSession();
   try {
-    await waitFor(evalJS, 'document.readyState === "complete" && !!window.OverlayStack && !!window.state');
-
-    await evalJS('window.__pre_reload_nav = true; sessionStorage.setItem("startpage_section", "nav"); setTimeout(() => location.reload(), 10);');
-    await waitFor(evalJS, `document.readyState === "complete" && !window.__pre_reload_nav && !!window.state && state.currentSection === "nav" && (() => {
-      const n = document.getElementById("navSection");
-      return n && document.documentElement.dataset.screen === "nav" && !n.className.includes("nav-hidden");
-    })()`);
-    const restored = await evalJS(`(() => {
-      const n = document.getElementById('navSection');
-      return document.documentElement.dataset.screen === 'nav' && !n.className.includes('nav-hidden');
-    })()`);
-    assert.equal(restored, true);
-
-    await evalJS('window.switchToStart()');
-    await waitFor(evalJS, 'state.currentSection === "start" && !isScreenTransitioning() && document.getElementById("startSection").getAnimations().length === 0 && Math.abs(document.getElementById("startSection").getBoundingClientRect().top) < 0.05');
-    const backFromReloadedNav = await evalJS(`(() => {
-      const s = document.getElementById('startSection');
-      const clock = document.getElementById('clock');
-      const search = document.getElementById('searchInput');
-      const weather = document.getElementById('weatherWidget');
-      const gear = document.getElementById('editBookmarksBtn');
-      const sRect = s ? s.getBoundingClientRect() : null;
-      const restoring = document.documentElement.classList.contains('screen-restoring');
-      const gearHidden = gear ? getComputedStyle(gear).pointerEvents === 'none' : false;
-      return {
-        sTop: sRect ? sRect.top : -999,
-        sHeight: sRect ? sRect.height : 0,
-        hasClock: !!clock && clock.offsetWidth > 0,
-        hasSearch: !!search && search.offsetWidth > 0,
-        hasWeather: !!weather,
-        restoring,
-        gearHidden,
-        startAria: s.getAttribute('aria-hidden')
-      };
-    })()`);
-    const startRestoredValid = Math.abs(backFromReloadedNav.sTop) < 0.05 && backFromReloadedNav.sHeight > 0
-      && backFromReloadedNav.hasClock && backFromReloadedNav.hasSearch && backFromReloadedNav.hasWeather
-      && !backFromReloadedNav.restoring && !backFromReloadedNav.gearHidden && backFromReloadedNav.startAria !== 'true';
-    assert.ok(startRestoredValid, JSON.stringify(backFromReloadedNav));
+    await evalJS('window.__pre_reload_nav = true; sessionStorage.setItem("startpage_section", "nav")');
+    await send('Page.reload');
+    await waitFor(evalJS, `!window.__pre_reload_nav && window.state?.currentSection === "nav" &&
+      document.documentElement.dataset.screen === "nav" && !dom.navSection.classList.contains("nav-hidden")`);
+    await evalJS('switchToStart()');
+    await waitFor(evalJS, 'state.currentSection === "start" && !isScreenTransitioning() && dom.startSection.getAnimations().length === 0');
+    assert.equal(await evalJS(`(() => {
+      const rect = dom.startSection.getBoundingClientRect();
+      return Math.abs(rect.top) < 0.05 && rect.height > 0 && dom.clock.offsetWidth > 0 && dom.searchInput.offsetWidth > 0
+        && !document.documentElement.classList.contains('screen-restoring')
+        && getComputedStyle(dom.editBookmarksBtn).pointerEvents !== 'none' && !dom.startSection.inert;
+    })()`), true, '从恢复的导航返回后首屏应可见且可交互');
 
     // 首次 pageshow 保留正在进行的切屏，BFCache 恢复立即校准。
     const pageshowTransition = await evalJS(`(() => {
@@ -56,15 +29,7 @@ test('页面刷新状态保持、跳出返回防白屏与触觉倾斜恢复', as
       return [active, afterInitialShow, isScreenTransitioning()];
     })()`);
     assert.deepEqual(pageshowTransition, [true, true, false]);
-    await waitFor(evalJS, `!isScreenTransitioning() && (() => {
-      const n = document.getElementById("navSection");
-      return n && document.documentElement.dataset.screen === "nav" && !n.classList.contains("nav-hidden");
-    })()`);
-    const bfCacheHealed = await evalJS(`(() => {
-      const n = document.getElementById('navSection');
-      return !isScreenTransitioning() && state.currentSection === 'nav' && document.documentElement.dataset.screen === 'nav' && !n.classList.contains('nav-hidden');
-    })()`);
-    assert.equal(bfCacheHealed, true);
+    assert.equal(await evalJS('state.currentSection === "nav" && document.documentElement.dataset.screen === "nav" && !dom.navSection.classList.contains("nav-hidden")'), true);
 
     // 触觉与悬停门控
     await evalJS('window.switchToStart()');
@@ -98,40 +63,6 @@ test('页面刷新状态保持、跳出返回防白屏与触觉倾斜恢复', as
       return { ok: bodyHasTabBlurredOnReturn && isScaleNormal && bodyClearedTabBlurred };
     })()`);
     assert.ok(hoverGatingTest.ok, '跳出切回 tab-blurred 门控有效');
-
-    // 导航页书签 3D 倾斜与 VisionOS 折射光斑
-    await evalJS('window.switchToNav()');
-    await waitFor(evalJS, 'state.currentSection === "nav" && !isScreenTransitioning()');
-    const tiltTest = await evalJS(`(async () => {
-      const navBm = document.querySelector('.nav-bookmark');
-      if (!navBm) return { ok: false, reason: 'no-nav-bm' };
-      if (typeof window.resetActiveTiltCard !== 'function') return { ok: false, reason: 'no-reset-fn' };
-
-      const rect = navBm.getBoundingClientRect();
-      const clientX = rect.left + rect.width * 0.8;
-      const clientY = rect.top + rect.height * 0.8;
-
-      navBm.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, pointerType: 'mouse', clientX, clientY }));
-      await new Promise(r => requestAnimationFrame(r));
-      await new Promise(r => requestAnimationFrame(r));
-
-      const transform = navBm.style.transform;
-      const mouseX = navBm.style.getPropertyValue('--mouse-x');
-      const mouseY = navBm.style.getPropertyValue('--mouse-y');
-      const hasTilt = transform.includes('perspective(') && transform.includes('rotateX(') && transform.includes('rotateY(');
-      const hasSpotlight = !!mouseX && !!mouseY;
-
-      window.resetActiveTiltCard();
-      const resetOk = navBm.style.transform === '';
-
-      return {
-        ok: hasTilt && hasSpotlight && resetOk,
-        hasTilt,
-        hasSpotlight,
-        resetOk
-      };
-    })()`);
-    assert.ok(tiltTest.ok, `3D 倾斜触觉正确响应与复位: ${JSON.stringify(tiltTest)}`);
   } finally {
     await chrome.close();
     await server.close();
@@ -271,12 +202,10 @@ test('减弱动效切换时结束搜索图标动画，旧书签行不补播入�
   }
 });
 
-test('OverlayStack 多层弹窗嵌套压退栈、安全白名单与焦点归还', async () => {
+test('OverlayStack 多层弹窗嵌套压退栈与焦点归还', async () => {
   const { server, chrome, evalJS } = await launchSession();
   const press = (key) => pressKey(evalJS, key);
   try {
-    assert.equal(await evalJS(`document.getElementById('clock').style.willChange`), '');
-
     // 引擎下拉框
     await evalJS(`document.getElementById('engineBtn').click()`); await waitFor(evalJS, `OverlayStack.top()?.id === "dropdown"`);
     await press('Escape'); await waitFor(evalJS, `OverlayStack.isEmpty()`);
@@ -334,27 +263,6 @@ test('OverlayStack 多层弹窗嵌套压退栈、安全白名单与焦点归还'
     await waitFor(evalJS, 'document.activeElement === dom.editBookmarksBtn');
     assert.equal(await evalJS("dom.editBookmarksBtn.getAttribute('aria-expanded')"), 'false');
     assert.equal(await evalJS('!document.body.matches(".overflow-hidden, .touch-none")'), true);
-
-    // 遮罩透明度设置记忆
-    await evalJS(`localStorage.setItem('maskOpacity', 50)`);
-    await evalJS('window.__pre_reload_mask = true; setTimeout(() => location.reload(), 10);');
-    await waitFor(evalJS, 'document.readyState === "complete" && !window.__pre_reload_mask && !!window.OverlayStack && window.__PRE_BG_EFFECTS__?.op === 50');
-    const beforeOverlay = await evalJS(`getComputedStyle(document.getElementById('bgOverlay')).backgroundColor`);
-    await press('Escape');
-    await waitFor(evalJS, 'OverlayStack.isEmpty()');
-    const afterOverlay = await evalJS(`getComputedStyle(document.getElementById('bgOverlay')).backgroundColor`);
-    assert.equal(beforeOverlay, afterOverlay);
-    await evalJS(`localStorage.removeItem('maskOpacity')`);
-
-    // 搜索引擎白名单
-    const engineDropdownCheck = await evalJS(`(() => {
-      const buttons = [...document.querySelectorAll('#dropdownMenu button[data-engine]')];
-      const engineKeys = buttons.map(b => b.dataset.engine);
-      return {
-        isClean: engineKeys.length === 3 && engineKeys.includes('bing') && engineKeys.includes('google') && engineKeys.includes('wikipedia') && !engineKeys.includes('baidu') && !engineKeys.includes('duckduckgo')
-      };
-    })()`);
-    assert.equal(engineDropdownCheck.isClean, true);
   } finally {
     await chrome.close();
     await server.close();

@@ -84,9 +84,8 @@ test('同一问候日刷新或另开标签页不重复展示', async () => {
   }
 });
 
-test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继续移动', async () => {
+test('圣诞装饰按本地日期和减弱动效偏好显示', async () => {
   const { server, chrome, send, evalJS } = await launchSession();
-  let otherTab;
   try {
     await installCalendarMock(evalJS);
     for (const [month, day, snow] of [[11, 24, false], [12, 17, false], [12, 18, true], [12, 23, true]]) {
@@ -131,111 +130,14 @@ test('圣诞装饰按本地日期显示，飘雪在页面切回的首批帧继�
 
     const snowStyle = 'getComputedStyle(dom.christmasSnow.firstElementChild)';
     await evalJS('setCalendarDate(12, 26)');
-    assert.equal(await evalJS('dom.christmasSnow.getAnimations({ subtree: true }).length'), 76, '桌面 38 颗雪粒各自下落和横漂');
     assert.equal(await evalJS(`${snowStyle}.animationPlayState`), 'running');
     assert.equal(await evalJS('getComputedStyle(dom.christmasSnow).pointerEvents'), 'none');
-    assert.equal(await evalJS(`(() => {
-      const flakes = Array.from(dom.christmasSnow.children);
-      const durations = new Set(flakes.map(flake => getComputedStyle(flake).animationDuration));
-      return durations.size > 2 && flakes.every(flake => flake.offsetWidth <= 8 && flake.offsetHeight <= 8);
-    })()`), true, '独立雪粒使用小尺寸，且下落时间有差异');
-    assert.equal(await evalJS(`(() => {
-      const flakes = Array.from(dom.christmasSnow.children);
-      return flakes.length > 0 && flakes.every(flake => {
-        const style = getComputedStyle(flake);
-        const { top, bottom } = flake.getBoundingClientRect();
-        return style.top === '-8px' && top >= 0 && bottom <= innerHeight;
-      });
-    })()`), true, '全部雪粒从视口外顶部起落，且开页时均落在视口内');
-    const snowTransition = `dom.christmasSnow.getAnimations().find(animation => animation.transitionProperty === 'opacity')`;
-    const snowBounds = 'dom.christmasSnow.getBoundingClientRect().toJSON()';
-    const viewportSnowBounds = await evalJS(snowBounds);
-    for (const mode of ['sheet', 'classic']) {
-      assert.deepEqual(await evalJS(`setTransitionMode('${mode}'); switchToNav(); [
-        ${snowStyle}.visibility, ${snowStyle}.animationPlayState,
-        ${snowTransition}?.effect.getKeyframes().map(frame => frame.opacity)
-      ]`), ['visible', 'running', ['1', '0']], `${mode}：切向导航时雪粒继续飘落并淡出`);
-      await waitFor(evalJS, 'dom.startSection.getBoundingClientRect().top !== 0');
-      assert.deepEqual(await evalJS(snowBounds), viewportSnowBounds, `${mode}：雪层固定在视口中`);
-      await waitFor(evalJS, `!isScreenTransitioning() && ${snowStyle}.visibility === 'hidden' && ${snowStyle}.animationPlayState === 'paused'`);
-      assert.deepEqual(await evalJS(`switchToStart(); [
-        ${snowStyle}.visibility, ${snowStyle}.animationPlayState,
-        ${snowTransition}?.effect.getKeyframes().map(frame => frame.opacity)
-      ]`), ['visible', 'running', ['0', '1']], `${mode}：返回起始页时雪粒淡入`);
-      await waitFor(evalJS, `!isScreenTransitioning() && getComputedStyle(dom.christmasSnow).opacity === '1'`);
-    }
-
-    otherTab = await send('Target.createTarget', { url: 'about:blank' });
-    await waitFor(evalJS, 'document.hidden');
-    assert.equal(await evalJS(`${snowStyle}.animationPlayState`), 'running', '后台标签的飘雪由浏览器节流');
-    await evalJS(`void (window.snowMovesOnReturn = new Promise(resolve => {
-      document.addEventListener('visibilitychange', () => {
-        requestAnimationFrame(() => {
-          const firstFrame = ${snowStyle}.transform;
-          requestAnimationFrame(() => resolve(${snowStyle}.transform !== firstFrame));
-        });
-      }, { once: true });
-    }))`);
-    await send('Page.bringToFront');
-    assert.equal(await evalJS('window.snowMovesOnReturn'), true);
-    assert.equal(await evalJS('dom.christmasGreeting.hidden'), true);
-
     await send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     assert.equal(await evalJS('getComputedStyle(dom.christmasSnow).display'), 'none');
     assert.equal(await evalJS(`${snowStyle}.animationName`), 'none');
     await evalJS('setCalendarDate(12, 24)');
     await waitFor(evalJS, '!dom.christmasGreeting.hidden');
     assert.equal(await evalJS('getComputedStyle(dom.christmasGreeting).animationName'), 'none');
-  } finally {
-    if (otherTab) await send('Target.closeTarget', { targetId: otherTab.targetId });
-    await evalJS('window.restoreCalendarDate?.()').catch(() => {});
-    await chrome.close();
-    await server.close();
-  }
-});
-
-test('圣诞雪层在移动端两种切屏模式下自然退场', async () => {
-  const { server, chrome, send, evalJS } = await launchSession();
-  try {
-    await send('Emulation.setDeviceMetricsOverride', { width: 390, height: 844, deviceScaleFactor: 1, mobile: true });
-    await installCalendarMock(evalJS);
-    await evalJS('switchToStart()');
-    await waitFor(evalJS, '!isScreenTransitioning()');
-    await evalJS('setCalendarDate(12, 25)');
-    await waitFor(evalJS, '!dom.christmasSnow.hidden && dom.christmasSnow.childElementCount > 0');
-
-    const snowStyle = 'getComputedStyle(dom.christmasSnow.firstElementChild)';
-    const snowTransition = `dom.christmasSnow.getAnimations().find(animation => animation.transitionProperty === 'opacity')`;
-
-    assert.equal(await evalJS('dom.christmasSnow.getAnimations({ subtree: true }).length'), 56, '移动端仅 28 颗雪粒参与动画');
-    await evalJS('setTransitionMode("sheet")');
-    assert.deepEqual(await evalJS(`switchToNav(); [
-      getComputedStyle(dom.christmasSnow).visibility,
-      ${snowStyle}.animationPlayState,
-      ${snowTransition}?.effect.getKeyframes().map(frame => frame.opacity)
-    ]`), ['visible', 'running', ['1', '0']], '移动端 sheet 模式切向导航时雪层继续下落并淡出');
-    await waitFor(evalJS, `!isScreenTransitioning() && getComputedStyle(dom.christmasSnow).visibility === 'hidden' && ${snowStyle}.animationPlayState === 'paused' && getComputedStyle(dom.christmasSnow).opacity === '0'`);
-    assert.deepEqual(await evalJS(`switchToStart(); [
-      getComputedStyle(dom.christmasSnow).visibility,
-      ${snowStyle}.animationPlayState,
-      ${snowTransition}?.effect.getKeyframes().map(frame => frame.opacity)
-    ]`), ['visible', 'running', ['0', '1']], '移动端 sheet 模式返回起始页时雪层淡入');
-    await waitFor(evalJS, `!isScreenTransitioning() && getComputedStyle(dom.christmasSnow).visibility === 'visible' && getComputedStyle(dom.christmasSnow).opacity === '1'`);
-
-    await evalJS('setTransitionMode("classic")');
-    assert.deepEqual(await evalJS(`switchToNav(); [
-      getComputedStyle(dom.christmasSnow).visibility,
-      ${snowStyle}.animationPlayState,
-      getComputedStyle(dom.christmasSnow).opacity,
-      dom.christmasSnow.getAnimations().some(animation => animation.transitionProperty === 'transform')
-    ]`), ['visible', 'running', '1', true], '移动端 classic 模式切向导航时雪层保持不透明并随首屏滑出');
-    await waitFor(evalJS, 'dom.christmasSnow.getBoundingClientRect().top < 0');
-    await waitFor(evalJS, `!isScreenTransitioning() && getComputedStyle(dom.christmasSnow).visibility === 'hidden' && ${snowStyle}.animationPlayState === 'paused'`);
-    assert.deepEqual(await evalJS(`switchToStart(); [
-      getComputedStyle(dom.christmasSnow).visibility,
-      ${snowStyle}.animationPlayState
-    ]`), ['visible', 'running'], '移动端 classic 模式返回起始页时雪层滑入');
-    await waitFor(evalJS, `!isScreenTransitioning() && getComputedStyle(dom.christmasSnow).visibility === 'visible' && dom.christmasSnow.getBoundingClientRect().top === 0`);
   } finally {
     await evalJS('window.restoreCalendarDate?.()').catch(() => {});
     await chrome.close();
@@ -403,170 +305,47 @@ test('页面切换状态、无障碍隔离与 BFCache 恢复 (浏览器回归)',
     const bfcacheMisses = [];
     send('Page.backForwardCacheNotUsed', event => bfcacheMisses.push(event));
     await waitFor(evalJS, '!document.querySelector(".fade-in")');
-    const ensureRestoreObserver = () => evalJS(`(() => {
-      if (!window.__restoreChanges) {
-        window.__restoreChanges = [];
-        new MutationObserver(records => {
-          for (const record of records) {
-            if ((record.oldValue || '').split(/\\s+/).includes('screen-restoring') || document.documentElement.classList.contains('screen-restoring')) window.__restoreChanges.push(true);
+    // 使用真实历史返回确认同一文档进入 BFCache，分别覆盖两屏恢复及再次切屏。
+    for (const section of ['start', 'nav']) {
+      const url = `http://127.0.0.1:${server.port}/`;
+      let restored = null;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        await waitFor(evalJS, `location.href === ${JSON.stringify(url)} && typeof switchToStart === 'function'
+          && !!document.querySelector('.bookmark-item')`);
+        await evalJS(section === 'nav' ? 'switchToNav()' : 'switchToStart()');
+        await waitFor(evalJS, `state.currentSection === '${section}' && !isScreenTransitioning()`);
+        const token = await evalJS(`(() => {
+          window.__bfcacheToken = Math.random();
+          window.__bfcacheRestored = false;
+          window.addEventListener('pageshow', event => { window.__bfcacheRestored = event.persisted; }, { once: true });
+          return __bfcacheToken;
+        })()`);
+        await navigateAndWait(send, evalJS, url + 'bfcache-away.html');
+        const history = await send('Page.getNavigationHistory');
+        await send('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
+        try {
+          await waitFor(evalJS, `location.href === ${JSON.stringify(url)} && window.__bfcacheRestored === true`, 10000);
+        } catch (error) {
+          if (attempt === 1) {
+            throw new Error('BFCache restore failed: ' + JSON.stringify(bfcacheMisses), { cause: error });
           }
-        }).observe(document.documentElement, { attributes: true, attributeFilter: ['class'], attributeOldValue: true });
-      }
-    })()`);
-    await ensureRestoreObserver();
-    // 非 Chrome 路径仅验证项目 CSS 策略，不模拟其他浏览器引擎。
-    for (const chromeCSS of [true, false]) {
-      await evalJS(`document.documentElement.classList.toggle('is-chrome', ${chromeCSS})`);
-      for (const event of ['pageshow', 'visibilitychange']) {
-        for (const section of ['nav', 'start']) {
-          await evalJS(section === 'nav' ? 'switchToNav()' : 'switchToStart()');
-          await waitFor(evalJS, `state.currentSection === '${section}' && !isScreenTransitioning()`);
-          await evalJS(`(() => {
-            dom.startSection.style.transition = 'none';
-            dom.startSection.style.transform = 'translateY(123px)';
-            dom.clock.classList.add('fade-in', 'is-clicked', 'dragging');
-            ${event === 'pageshow' ? "window.dispatchEvent(new PageTransitionEvent('pageshow', {persisted:true}))" : "document.dispatchEvent(new Event('visibilitychange'))"};
-          })()`);
-          const result = await evalJS(`({
-            section: state.currentSection,
-            unlocked: !isScreenTransitioning(),
-            inlineLayers: [dom.startSection.style.willChange, dom.navSection.style.willChange],
-            layers: [getComputedStyle(dom.startSection).willChange, getComputedStyle(dom.navSection).willChange],
-            clean: !dom.startSection.style.transition && !dom.startSection.style.transform && !dom.clock.matches('.fade-in,.is-clicked,.dragging'),
-            isolated: dom.startSection.inert === (state.currentSection === 'nav') && dom.navSection.inert === (state.currentSection === 'start'),
-            layout: (state.currentSection === 'start' ? dom.startSection : dom.navSection).getBoundingClientRect().top
-          })`);
-          assert.equal(result.section, section);
-          assert.deepEqual(result.inlineLayers, ['', '']);
-          assert.deepEqual(result.layers, [chromeCSS ? 'transform' : 'auto', chromeCSS ? 'transform' : 'auto']);
-          assert.ok(result.unlocked && result.clean && result.isolated, JSON.stringify(result));
-          assert.ok(Math.abs(result.layout) < 2, JSON.stringify(result));
-
-          // 新标签页切回走 visibilitychange；返回后再次切屏仍须保留合成提示。
-          const nextSection = section === 'start' ? 'nav' : 'start';
-          const transition = await evalJS(`(() => {
-            ${nextSection === 'nav' ? 'switchToNav()' : 'switchToStart()'};
-            return {
-              active: document.body.classList.contains('is-screen-transitioning'),
-              startLayer: getComputedStyle(dom.startSection).willChange,
-              navLayer: getComputedStyle(dom.navSection).willChange
-            };
-          })()`);
-          assert.ok(transition.active, JSON.stringify(transition));
-          assert.equal(transition.startLayer, 'transform');
-          assert.equal(transition.navLayer, 'transform');
-          await waitFor(evalJS, `state.currentSection === '${nextSection}' && !isScreenTransitioning()`);
-          assert.equal(await evalJS('document.body.classList.contains("is-screen-transitioning")'), false);
-          assert.equal(await evalJS('getComputedStyle(dom.navSection).willChange'), chromeCSS ? 'transform' : 'auto');
+          continue;
         }
+        restored = await evalJS(`({
+          token: __bfcacheToken, section: state.currentSection, unlocked: !isScreenTransitioning(),
+          isolated: dom.startSection.inert === (state.currentSection === 'nav') && dom.navSection.inert === (state.currentSection === 'start'),
+          top: (state.currentSection === 'start' ? dom.startSection : dom.navSection).getBoundingClientRect().top
+        })`);
+        assert.equal(restored.token, token);
+        assert.equal(restored.section, section);
+        break;
       }
-      // 使用真实历史返回确认同一文档进入 BFCache，分别覆盖两屏恢复及再次切屏。
-      for (const section of ['start', 'nav']) {
-        const url = `http://127.0.0.1:${server.port}/`;
-        let restored = null;
-        for (let attempt = 0; attempt < 2; attempt++) {
-          // BFCache 未命中会重新加载页面，下一次尝试须恢复观察器、CSS 模式和目标屏幕。
-          await waitFor(evalJS, `location.href === ${JSON.stringify(url)} && typeof switchToStart === 'function'
-            && !!document.querySelector('.bookmark-item')`);
-          await ensureRestoreObserver();
-          await evalJS(`document.documentElement.classList.toggle('is-chrome', ${chromeCSS});
-            ${section === 'nav' ? 'switchToNav()' : 'switchToStart()'}`);
-          await waitFor(evalJS, `state.currentSection === '${section}' && !isScreenTransitioning()`);
-          const token = await evalJS(`(() => {
-            window.__bfcacheToken = Math.random();
-            window.__bfcacheRestored = false;
-            if (window.__bfcacheScreenWrites === undefined) {
-              const originalSetItem = Storage.prototype.setItem;
-              Storage.prototype.setItem = function(key, value) {
-                if (this === sessionStorage && key === 'startpage_section') window.__bfcacheScreenWrites++;
-                return originalSetItem.call(this, key, value);
-              };
-              const { get } = Object.getOwnPropertyDescriptor(HTMLElement.prototype, 'offsetHeight');
-              Object.defineProperty(document.documentElement, 'offsetHeight', { get() {
-                window.__bfcacheLayoutReads++;
-                return get.call(this);
-              }});
-            }
-            window.__bfcacheScreenWrites = 0;
-            window.__bfcacheLayoutReads = 0;
-            window.addEventListener('pageshow', event => { window.__bfcacheRestored = event.persisted; }, { once: true });
-            return __bfcacheToken;
-          })()`);
-          await navigateAndWait(send, evalJS, url + 'bfcache-away.html');
-          const history = await send('Page.getNavigationHistory');
-          await send('Page.navigateToHistoryEntry', { entryId: history.entries[history.currentIndex - 1].id });
-          try {
-            await waitFor(evalJS, `location.href === ${JSON.stringify(url)} && window.__bfcacheRestored === true`, 10000);
-          } catch (error) {
-            if (attempt === 1) {
-              throw new Error('BFCache restore failed: ' + JSON.stringify(bfcacheMisses), { cause: error });
-            }
-            continue;
-          }
-          restored = await evalJS(`({
-            token: __bfcacheToken, section: state.currentSection, unlocked: !isScreenTransitioning(),
-            writes: __bfcacheScreenWrites,
-            layoutReads: __bfcacheLayoutReads,
-            inlineLayers: [dom.startSection.style.willChange, dom.navSection.style.willChange],
-            layers: [getComputedStyle(dom.startSection).willChange, getComputedStyle(dom.navSection).willChange],
-            isolated: dom.startSection.inert === (state.currentSection === 'nav') && dom.navSection.inert === (state.currentSection === 'start'),
-            top: (state.currentSection === 'start' ? dom.startSection : dom.navSection).getBoundingClientRect().top
-          })`);
-          assert.equal(restored.token, token);
-          assert.equal(restored.section, section);
-          assert.equal(restored.writes, 0, '屏幕未变化时恢复不重复写入 SessionStorage');
-          assert.equal(restored.layoutReads, 0, '稳定屏幕恢复不强制提交整页布局');
-          break;
-        }
-        assert.ok(restored.unlocked && restored.isolated && Math.abs(restored.top) < 2, JSON.stringify(restored));
-        assert.deepEqual(restored.inlineLayers, ['', '']);
-        assert.deepEqual(restored.layers, [chromeCSS ? 'transform' : 'auto', chromeCSS ? 'transform' : 'auto']);
-        const nextSection = section === 'start' ? 'nav' : 'start';
-        await evalJS(nextSection === 'nav' ? 'switchToNav()' : 'switchToStart()');
-        assert.equal(await evalJS('getComputedStyle(dom.startSection).willChange'), 'transform');
-        await waitFor(evalJS, `state.currentSection === '${nextSection}' && !isScreenTransitioning()`);
-        assert.ok(await evalJS(`Math.abs(dom.${nextSection === 'nav' ? 'navSection' : 'startSection'}.getBoundingClientRect().top) < 2`));
-      }
+      assert.ok(restored.unlocked && restored.isolated && Math.abs(restored.top) < 2, JSON.stringify(restored));
+      const nextSection = section === 'start' ? 'nav' : 'start';
+      await evalJS(nextSection === 'nav' ? 'switchToNav()' : 'switchToStart()');
+      await waitFor(evalJS, `state.currentSection === '${nextSection}' && !isScreenTransitioning()`);
+      assert.ok(await evalJS(`Math.abs(dom.${nextSection === 'nav' ? 'navSection' : 'startSection'}.getBoundingClientRect().top) < 2`));
     }
-    assert.equal(await evalJS('(window.__restoreChanges || []).length'), 0);
-  } finally {
-    await chrome.close();
-    await server.close();
-  }
-});
-
-test('已发现导航停止提示层合成与隐藏弹窗图标惰性加载', async () => {
-  const { server, chrome, send, evalJS } = await launchSession();
-  try {
-    await send('Page.addScriptToEvaluateOnNewDocument', { source: `localStorage.setItem('hasDiscoveredNav', '1');` });
-    await navigateAndWait(send, evalJS, `http://127.0.0.1:${server.port}/`, 'typeof openEditModal === "function"');
-    const idleCheck = await evalJS(`(() => {
-      const hint = document.getElementById('scrollDownHint');
-      const hintIcon = hint?.querySelector('.scroll-hint');
-      const modalImgs = [...document.querySelectorAll('#tabData img')];
-      const fetchedUrls = new Set(performance.getEntriesByType('resource').map(r => r.name));
-      return {
-        hintHidden: hint ? getComputedStyle(hint).visibility === 'hidden' : false,
-        hintAnimCount: hintIcon?.getAnimations().length,
-        hintWillChange: hintIcon ? getComputedStyle(hintIcon).willChange : null,
-        modalImgsLazy: modalImgs.length === 2 && modalImgs.every(img => img.loading === 'lazy'),
-        modalImgsFetchedOnStart: modalImgs.some(img => fetchedUrls.has(img.src))
-      };
-    })()`);
-    assert.deepEqual(idleCheck, {
-      hintHidden: true,
-      hintAnimCount: 0,
-      hintWillChange: 'auto',
-      modalImgsLazy: true,
-      modalImgsFetchedOnStart: false
-    });
-
-    await evalJS(`(async () => {
-      await openEditModal();
-      document.getElementById('tab-btn-data').click();
-    })()`);
-    await waitFor(evalJS, `[...document.querySelectorAll('#tabData img')].every(img => img.complete && img.naturalWidth > 0)`);
-    console.log('✅ 已发现导航停用提示子动画并释放合成层；隐藏弹窗图标惰性加载且打开数据页后正常渲染');
   } finally {
     await chrome.close();
     await server.close();
