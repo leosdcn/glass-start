@@ -1,6 +1,6 @@
 {
   "name": "glass-start",
-  "version": "5.7.2",
+  "version": "5.7.3",
   "description": "Glass Start — 极简纯净的毛玻璃浏览器起始页。",
   "type": "module",
   "main": "dist/index.html",
