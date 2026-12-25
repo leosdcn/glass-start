@@ -57,7 +57,7 @@
 | 天气、定位与缓存显示 | `weatherBtn`、`weatherPopover`、`weatherNum` | `modules/weather/weather.js`、`modules/weather/weather-service.js`；`utils/weather-model.js`、`utils/weather-data.js`、`utils/weather-view.js`、`utils/weather-head.js`；`config/weather-icons.js` | `page.css`、`glass.css` | `data-weather-features`、`data-weather-unit`、`data-pure-models` |
 | 语言、目录翻译与旧链接兼容 | `data-i18n`、`languageModal`、`canonicalBookmarkUrl` | `modules/settings/settings-controls.js`、`core/i18n.js`；`utils/bookmark-model.js`、`utils/category-catalog.js`；`config/language.js`、`config/locales/` | `page.css`；语言选项在 `settings.css` | `data-i18n` |
 | 模态层叠、焦点、确认框 | `OverlayStack`、`confirmModal`、`inert` | `core/overlay-stack.js`、`core/dialogs.js`；具体弹窗入口在 `modules/settings/settings.js`、`modules/settings/settings-static-modals.js` | `settings.css`、`glass.css`、`animations.css` | `ui-modal-accessibility`、`ui-overlay-modals` |
-| 时钟、日期与圣诞装饰 | `clock`、`date`、`christmasSnow`、`christmasGreeting` | `modules/clock.js`、`modules/christmas.js`、`config/christmas.js` | `page.css`、`animations.css` | `lifecycle.test`、`infra-module-boundaries` |
+| 时钟、日期与圣诞/元旦装饰 | `clock`、`date`、`christmasSnow`、`christmasGreeting` | `modules/clock.js`、`modules/christmas.js`、`config/christmas.js` | `page.css`、`animations.css` | `lifecycle.test`、`infra-module-boundaries` |
 | 快捷键速查与开源致谢 | `shortcutModal`、`creditsModal` | `modules/settings/settings-static-modals.js`（内容、开关）、`modules/settings/settings-events.js`（控件事件） | `settings.css`、`glass.css` | `ui-overlay-modals` |
 | 指针倾斜、卡片高光与书签行位移 | `pointermove`、`--mouse-x`、`animateBookmarkLayout` | `core/gestures.js`、`core/motion.js`；`modules/bookmarks/bookmark-motion.js` | `glass.css`、`animations.css` | `ui-nav-rendering`、`ui-screen-gestures`、`ui-rendered-contracts` |
 | 网页离线缓存、升级与清理 | `ACTIVATE_UPDATE`、`updateNotice`、`clearCacheBtn` | 根目录 `sw.js`；`core/service-worker-updates.js`；清理流程在 `modules/settings/settings-data.js`，按钮绑定在 `modules/settings/settings-events.js` | `page.css` | `infra-sw-`、`data-settings-save` |
@@ -127,7 +127,7 @@ CSS 通过 `main.css` 按 `@import` 顺序编译为内联样式。`scripts/lint.
 
 ## 模块与构建
 
-应用使用原生 ES 模块与 Web API，无 npm 运行时依赖；Tailwind CSS v4、esbuild、TypeScript、Acorn、PostCSS 和 Stylelint 仅参与开发、检查与构建。`.github/workflows/ci.yml` 在工作流指定的 Node 24 LTS 下默认运行 lint、typecheck、`npm run test:unit`、生产构建及本地 Nu/Stylelint 校验（手动启用 `run_full_tests` 时运行全量 Chrome 测试），main 推送通过后自动发布 GitHub Pages 并通过 `scripts/retain-deployed.cjs` 保留当前线上版本化脚本。
+应用使用原生 ES 模块与 Web API，无 npm 运行时依赖；Tailwind CSS v4、esbuild、TypeScript、Acorn、PostCSS 和 Stylelint 仅参与开发、检查与构建。`.github/workflows/ci.yml` 在工作流指定的 Node 24 LTS 下默认运行 lint、typecheck、`npm run test:unit`、Chrome 冒烟测试（`lifecycle.test`、`infra-sw-upgrade`、`data-settings-save`、`infra-chrome-extension`）、生产构建及本地 Nu/Stylelint 校验（手动启用 `run_full_tests` 时将冒烟测试替换为全量 Chrome 测试），main 推送通过后自动发布 GitHub Pages 并通过 `scripts/retain-deployed.cjs` 保留当前线上版本化脚本。
 
 ```mermaid
 flowchart TD
@@ -215,8 +215,8 @@ flowchart LR
 ## 浮层与无障碍
 
 - `core/overlay-stack.js` 维护 LIFO 浮层栈，覆盖非模态面板与原生 `<dialog>` 模态弹窗；Escape 由 `events.js` 交栈顶关闭，遮罩点击由对应浮层处理。
-- 模态弹窗通过 `showModal()` / `close()` 与业务栈同步（由浏览器处理顶层显示、背景隔离与 Tab 导航，栈负责锁定 body 滚动），开启模态时收起背景浮层并拒绝期间背景浮层入栈；退栈立即归还焦点（触发元素失效时选择可用回退焦点），CSS 仅保留退场画面。
-- 非模态浮层入栈时由栈同步可见态、`inert`、`aria-expanded`（按 `aria-controls`）及外部点击关闭；指针操作触发的非模态打开/关闭仅对当前非输入焦点暂隐焦点环。
+- 模态弹窗通过 `showModal()` / `close()` 与业务栈同步（由浏览器处理顶层显示、背景隔离与 Tab 导航，栈负责锁定 body 滚动），开启模态时收起背景浮层并拒绝期间背景浮层入栈；退栈立即归还焦点（触发元素失效时选择可用回退焦点），CSS 仅保留退场画面；指针操作触发的模态弹窗打开/关闭仅对当前非输入焦点暂隐焦点环。
+- 非模态浮层入栈时由栈同步可见态、`inert`、`aria-expanded`（按 `aria-controls`）及外部点击关闭。
 
 ## 离线缓存与更新
 
@@ -280,5 +280,5 @@ flowchart LR
 - **测试边界与生产隔离**：生产构建裁除 `testing/bridge.js`，测试仅在开启 `window.__GLASS_TEST__ = true` 的测试会话快照中挂载。
 - **扩展回归范围**：`infra-chrome-extension.test.mjs` 在会话目录构建扩展并通过 CDP 在独立配置中加载验证，联想使用固定数据，不替代真实第三方接口联网走查。
 - **HTML / CSS 静态校验**：`npm run test:w3c`（`scripts/validate-w3c.mjs`）读取根目录 `dist/`，通过 Nu（默认 W3C 公共服务，CI 通过 `W3C_VALIDATOR_URL` 使用本地服务）校验 HTML，并用 Stylelint 18 校验内嵌样式块；退出码 `0` 通过、`1` 阻断错误、`2` 校验未完成（需重试）。
-- **类型检查范围**：`npm run typecheck` 通过 JSDoc 与 `types.d.ts` 覆盖 `tsconfig.json`（页面源码与 `test/types/contracts.js`）、`tsconfig.sw.json`（`sw.js`）、`tsconfig.scripts.json`（`scripts/` 与 `test/support/`）与 `tsconfig.tests.json`（`test/*.mjs` 宽松配置）；`npm test` 默认只执行前两套配置。
+- **类型检查范围**：`npm run typecheck` 通过 JSDoc 与 `types.d.ts` 覆盖 `tsconfig.json`（页面源码与 `test/types/contracts.js`）、`tsconfig.sw.json`（`sw.js`）、`tsconfig.scripts.json`（`scripts/`、`test/support/` 与 `test/run.mjs`）与 `tsconfig.tests.json`（`test/*.mjs` 宽松配置）；`npm test` 默认只执行前两套配置。
 - **其他专项**：生命周期约束通过页面行为测试验证；Service Worker 测试执行真实构建后的 `dist/sw.js` 升级与并发流程。

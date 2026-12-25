@@ -248,7 +248,7 @@ npm ci
 # Refresh the browser manually after changes.
 npm run dev
 
-# Or start with local HTTPS (for PWA debugging or avoiding HSTS conflicts; requires mkcert certs):
+# Local HTTPS uses HTTP/2 with HTTP/1.1 fallback. Provide local certificates (for example, issued by mkcert).
 npm run dev:https
 
 # 3. Only after adding bookmarks or changing URLs or icon sources:
@@ -274,7 +274,9 @@ The test server reads the web snapshot and matching test script from the session
 
 When upgrading development tools, update both `package.json` and `package-lock.json`. `npm ci` reproduces the locked versions; a `^` range permits updates but does not make each `npm ci` upgrade packages automatically. Keep Tailwind and its CLI on the same version. These development dependencies can affect the generated CSS, so rebuild and verify affected website and extension layouts after upgrading them. For Stylelint upgrades, check rule migrations and the corresponding validation regressions.
 
-Before a release, run `npm run build` and then `npm run test:w3c` to check the newly generated `dist/`. This uses Nu to check HTML and Stylelint to check embedded CSS. The request supplies the page's canonical URL as `Content-Location` to avoid false same-origin CSP warnings. Override the document address with `W3C_DOCUMENT_URL=https://example.com/start/ npm run test:w3c`; the submitted document is still the local build. Real errors exit with code 1, while service or tool failures exit with code 2. This check does not replace browser testing or verification of deployed response headers.
+Before a release, run `npm run build` and then `npm run test:w3c` to check the newly generated `dist/`. This uses Nu to check HTML and Stylelint to check embedded CSS. By default it uses the public W3C service; run `W3C_VALIDATOR_URL='http://127.0.0.1:8888/?out=json' npm run test:w3c` to use a running local Nu instance. CI validates each build against a pinned local Nu image.
+
+The request supplies the page's canonical URL as `Content-Location` to avoid false same-origin CSP warnings. Override the document address with `W3C_DOCUMENT_URL=https://example.com/start/ npm run test:w3c`; the submitted document is still the local build. Real errors exit with code 1, while service or tool failures exit with code 2. This check does not replace browser testing or verification of deployed response headers.
 
 `npm run typecheck` covers the page, Service Worker, tooling scripts and top-level test files. `npm run test:unit` needs neither a build nor Chrome. The architecture index lists test filters by feature. [Type-checking scope](./docs/ARCHITECTURE.md#安全与验证边界) · [Feature index](./docs/ARCHITECTURE.md#按问题定位)
 
