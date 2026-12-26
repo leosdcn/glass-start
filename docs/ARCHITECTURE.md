@@ -276,7 +276,7 @@ flowchart LR
 
 ## 安全与验证边界
 
-- **内容安全与 CSP**：动态 HTML 文本经 `escapeHtml()` 转义；`safeUrl(url, forHtmlAttr)` 校验 HTTP(S)、图片 Data URL 及本地图标路径（原生 DOM 属性赋值传 `false`，拒绝返回 `#`）。网页与扩展的 CSP 及扩展 `host_permissions` 统一由 `scripts/content-security-policy.cjs` 生成（网页将可执行内联脚本 SHA-256 哈希写入 `script-src`，写入产物 HTML 与 `public/_headers`；扩展仅允许本地脚本，主机权限仅授予 Bing 与 Google 联想服务，具体路径由 `connect-src` 限制）。
+- **内容安全与 CSP**：动态 HTML 文本经 `escapeHtml()` 转义；`safeUrl(url, forHtmlAttr)` 校验 HTTP(S)、图片 Data URL 及本地图标路径（原生 DOM 属性赋值传 `false`，拒绝返回 `#`）。网页与扩展的 CSP 及扩展 `host_permissions` 统一由 `scripts/content-security-policy.cjs` 生成（网页将内联脚本及 JSON-LD 的 SHA-256 哈希加入 `script-src`，策略同步写入产物 HTML 与 `_headers`；扩展仅允许本地脚本，主机权限仅授予 Bing 与 Google 联想服务，具体路径由 `connect-src` 限制）。
 - **测试边界与生产隔离**：生产构建裁除 `testing/bridge.js`，测试仅在开启 `window.__GLASS_TEST__ = true` 的测试会话快照中挂载。
 - **扩展回归范围**：`infra-chrome-extension.test.mjs` 在会话目录构建扩展并通过 CDP 在独立配置中加载验证，联想使用固定数据，不替代真实第三方接口联网走查。
 - **HTML / CSS 静态校验**：`npm run test:w3c`（`scripts/validate-w3c.mjs`）读取根目录 `dist/`，通过 Nu（默认 W3C 公共服务，CI 通过 `W3C_VALIDATOR_URL` 使用本地服务）校验 HTML，并用 Stylelint 18 校验内嵌样式块；退出码 `0` 通过、`1` 阻断错误、`2` 校验未完成（需重试）。

@@ -292,7 +292,8 @@ function collectInlineScriptHashes(html) {
     /** @type {Set<string>} */
     const hashes = new Set();
     for (const [, attrs, content] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)) {
-        if (/\bsrc\s*=|\btype=["']application\/ld\+json["']/i.test(attrs)) continue;
+        // Nu 也检查 JSON-LD 的 CSP，按最终输出内容计算哈希。
+        if (/\bsrc\s*=/i.test(attrs)) continue;
         hashes.add(`'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`);
     }
     return [...hashes];

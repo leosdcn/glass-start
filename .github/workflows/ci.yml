@@ -27,8 +27,8 @@ jobs:
     timeout-minutes: 20
     services:
       nu:
-        # 官方 Nu 26.11.9.2。校验待发布产物规范。
-        image: ghcr.io/validator/validator@sha256:292cef9f3367a6d52447c617e65c94bca04cd3399abb37bd5d17c1c7d430525a
+        # 官方 Nu 26.12.22。校验待发布产物规范。
+        image: ghcr.io/validator/validator@sha256:4bf1a4d1f44dc2cd5efc1ac7c411c701e7dc60f44d6bb36f2e05162128cddc3a
         ports:
           - 8888/tcp
     permissions:
@@ -41,7 +41,7 @@ jobs:
       - name: Setup Node.js
         uses: actions/setup-node@v7
         with:
-          node-version: '24.23.0'
+          node-version: '24.24.0'
           cache: 'npm'
 
       - name: Install dependencies
@@ -73,7 +73,7 @@ jobs:
       - name: Setup GitHub Pages
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
         id: pages
-        uses: actions/configure-pages@v5
+        uses: actions/configure-pages@v6
 
       - name: Retain the currently deployed app script
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
@@ -83,7 +83,7 @@ jobs:
 
       - name: Upload verified Pages artifact
         if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v3
+        uses: actions/upload-pages-artifact@v5
         with:
           path: dist/.
 
@@ -105,4 +105,4 @@ jobs:
     steps:
       - name: Deploy verified artifact
         id: deployment
-        uses: actions/deploy-pages@v4
+        uses: actions/deploy-pages@v5

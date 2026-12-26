@@ -11,7 +11,7 @@ import { DIST_DIR as DIST } from './support/server.mjs';
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
 
-test('网页 CSP 先于所有脚本，逐段匹配内联脚本的实际内容', () => {
+test('网页 CSP 先于所有脚本，逐段匹配内联脚本和 JSON-LD 的实际内容', () => {
   const html = readFileSync(join(DIST, 'index.html'), 'utf8');
   const policy = html.match(/<meta http-equiv="Content-Security-Policy" content="([^"]+)">/);
   assert.ok(policy && policy.index < html.indexOf('<script'));
@@ -20,10 +20,6 @@ test('网页 CSP 先于所有脚本，逐段匹配内联脚本的实际内容', 
   for (const [, attrs, content] of html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)) {
     if (/\bsrc\s*=/i.test(attrs)) continue;
     const hash = createHash('sha256').update(content).digest('base64');
-    if (/application\/ld\+json/i.test(attrs)) {
-      assert.ok(!sources.includes(hash));
-      continue;
-    }
     assert.ok(sources.includes(`'sha256-${hash}'`), `缺少内联脚本哈希 ${hash}`);
   }
 });
