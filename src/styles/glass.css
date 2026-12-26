@@ -271,27 +271,20 @@
     }
 }
 
-/* 降级统一使用深色实底，与组件内显式声明的白色文字及控件保持一致。 */
-/* 无障碍：降低透明度 (Prefers Reduced Transparency) */
+/* 不支持模糊或要求降低透明度时，交互态也保留深色实底。 */
 @media (prefers-reduced-transparency: reduce) {
-    .glass {
-        background: rgba(15, 23, 42, 0.92);
-        -webkit-backdrop-filter: none;
-        backdrop-filter: none;
-    }
-    .glass-strong {
-        background: rgba(15, 23, 42, 0.96);
+    .glass, .glass-strong {
+        --glass-hover: #263449;
+        --glass-pressed: #334155;
+        background: #0f172a;
         -webkit-backdrop-filter: none;
         backdrop-filter: none;
     }
 }
-
-/* 不支持 backdrop-filter 时使用高不透明度底色。 */
 @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-    .glass {
-        background: rgba(15, 23, 42, 0.88);
-    }
-    .glass-strong {
-        background: rgba(15, 23, 42, 0.94);
+    .glass, .glass-strong {
+        --glass-hover: #263449;
+        --glass-pressed: #334155;
+        background: #0f172a;
     }
 }

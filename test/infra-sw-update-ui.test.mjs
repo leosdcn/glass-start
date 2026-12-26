@@ -266,8 +266,7 @@ try {
   assert.equal(await evalJS('dom.updateReloadBtn.disabled'), false);
   assert.equal(await evalJS('window.__GLASS_BUILD_APP__'), 'app-core-v206');
   assert.equal(await evalJS(installed), true);
-  await evalJS(`dom.updateReloadBtn.click()`);
-  await waitFor(evalJS, `OverlayStack.top()?.id === 'confirmModal'`);
+  await waitFor(evalJS, `OverlayStack.top()?.id === 'confirmModal' && dom.confirmTitle.textContent.includes('重新确认')`);
   await evalJS(`dom.confirmOkBtn.click()`);
   await waitFor(evalJS, `window.__GLASS_BUILD_APP__ === 'app-core-v208' && document.readyState === 'complete'`, 15000);
   assert.match(await evalJS(`fetch('/app-builds/app-core-v206.js').then(r => r.text())`), /__GLASS_BUILD_APP__="app-core-v206"/);

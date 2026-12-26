@@ -56,7 +56,10 @@ function shareImageResponse(event, loadResponse) {
         pending = Promise.resolve().then(() => loadResponse(waitForCache));
         pendingImageResponses.set(key, pending);
         // 响应可以先返回；写缓存完成前继续合并请求，避免写入窗口重复下载。
-        event.waitUntil(pending.then(() => Promise.allSettled(cacheTasks), () => {}).finally(() => {
+        event.waitUntil(pending.catch(() => {}).then(async () => {
+            // 写入完成后可能再排入淘汰任务。
+            while (cacheTasks.length) await Promise.allSettled(cacheTasks.splice(0));
+        }).finally(() => {
             if (pendingImageResponses.get(key) === pending) pendingImageResponses.delete(key);
         }));
     }

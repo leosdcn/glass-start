@@ -51,6 +51,14 @@ function showModal(modal) {
             const top = OverlayStack.top();
             if (top?.id === id) top.close();
         });
+        modal.addEventListener('close', () => {
+            // 原生关闭可能绕过 cancel。忽略已出栈或已重开的旧事件。
+            if (modal.open || !OverlayStack.has(id)) return;
+            const top = OverlayStack.top();
+            if (top?.id === id) top.close();
+            // 提交等阶段可以拒绝关闭。
+            if (OverlayStack.top()?.id === id && !modal.open) showModal(modal);
+        });
         let isPointerDownOnBackdrop = false;
         modal.addEventListener('pointerdown', e => {
             isPointerDownOnBackdrop = e.target === modal;
@@ -66,7 +74,7 @@ function showModal(modal) {
         boundDialogs.add(modal);
     }
     modal.inert = false;
-    modal.showModal();
+    if (!modal.open) modal.showModal();
     hidePointerFocusRing();
 }
 
@@ -119,7 +127,10 @@ export const OverlayStack = {
         if (isModal ? !(modal instanceof HTMLDialogElement) : this.topModal()) return false;
         if (modal) {
             for (const item of this.stack.slice().reverse()) {
-                if (!MODAL_OVERLAY_IDS.has(item.id)) item.close();
+                if (MODAL_OVERLAY_IDS.has(item.id)) continue;
+                const restoreTrigger = item.panel?.contains(trigger);
+                item.close();
+                if (restoreTrigger) trigger = document.activeElement;
             }
         }
         const existing = this.stack.find(item => item.id === id);
@@ -154,6 +165,7 @@ export const OverlayStack = {
                 modal.inert = true;
             }
             const remainingModal = this.topModal();
+            if (remainingModal instanceof HTMLDialogElement && !remainingModal.open) showModal(remainingModal);
             if (!remainingModal) document.body.classList.remove('overflow-hidden', 'touch-none');
             restoreFocus(removed.trigger, remainingModal);
             if (document.activeElement !== previousFocus) hidePointerFocusRing();

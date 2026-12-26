@@ -137,7 +137,7 @@ function copyPublicAssets(targetDir, extension) {
         });
         const iconCount = fs.existsSync(path.join(PATHS.public, 'icons')) ? fs.readdirSync(path.join(PATHS.public, 'icons')).filter(f => f.endsWith('.png')).length : 0;
         const wpCount = fs.existsSync(path.join(PATHS.public, 'wallpapers')) ? fs.readdirSync(path.join(PATHS.public, 'wallpapers')).length : 0;
-        logItem(`纯静态资源目录 public/ 已全量镜像同步至 dist/ (包含 ${iconCount} 个本地图标, ${wpCount} 个壁纸与 PWA/安全元数据)`);
+        logItem(`已同步 public/ 静态资源 (包含 ${iconCount} 个本地图标, ${wpCount} 个壁纸)`);
     }
 
     /** @type {Record<string, string>} */
@@ -165,7 +165,7 @@ function copyPublicAssets(targetDir, extension) {
  * @param {{ extension: boolean, version: string, webHeader: string, hashes: Record<string, string> }} options
  */
 function buildServiceWorkerAndAssets(targetDir, { extension, version, webHeader, hashes }) {
-    logSection('4/4', '📑 构建 Service Worker 与静态资产 (sw.js & assets)');
+    logSection('4/4', extension ? '📑 生成扩展资源' : '📑 构建 Service Worker 与静态资产 (sw.js & assets)');
     const assetsStart = Date.now();
     
     // Service Worker
@@ -292,7 +292,7 @@ function collectInlineScriptHashes(html) {
     /** @type {Set<string>} */
     const hashes = new Set();
     for (const [, attrs, content] of html.matchAll(/<script([^>]*)>([\s\S]*?)<\/script>/gi)) {
-        if (/\bsrc\s*=/i.test(attrs)) continue;
+        if (/\bsrc\s*=|\btype=["']application\/ld\+json["']/i.test(attrs)) continue;
         hashes.add(`'sha256-${createHash('sha256').update(content, 'utf8').digest('base64')}'`);
     }
     return [...hashes];
@@ -305,7 +305,7 @@ function collectInlineScriptHashes(html) {
  * @param {{ version: string, appVersion: string, extension: boolean, hashes: Record<string, string>, uploads: ReturnType<typeof readImageSearchUploads> }} options
  */
 function processProductionHtml(compiledCss, targetDir, { version: buildVersion, appVersion, extension, uploads, hashes }) {
-    logSection('3/4', '🔧 处理生产环境页面 (dist/index.html)');
+    logSection('3/4', '🔧 处理生产环境页面 (index.html)');
     const htmlStart = Date.now();
     let prodHtmlContent = fs.readFileSync(PATHS.srcIndexHtml, 'utf-8');
     prodHtmlContent = replaceOnce(prodHtmlContent, '/* INJECT_IMAGE_HASHES */ {}', JSON.stringify(hashes));
@@ -380,12 +380,11 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
     // 压缩 HTML 注释与空白，保留 style / script 内容边界。
     /** @param {string} htmlStr */
     function minifyHtml(htmlStr) {
-        htmlStr = htmlStr.replace(/<!--(?!\[if)[\s\S]*?-->/g, '');
         const parts = htmlStr.split(/(<(style|script)\b[\s\S]*?<\/\2>)/i);
         const minified = parts.map((part, index) => {
             if (!part || index % 3 === 2) return '';
             if (/^<(?:style|script)\b/i.test(part)) return part;
-            return part.replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim();
+            return part.replace(/<!--(?!\[if)[\s\S]*?-->/g, '').replace(/\s+/g, ' ').replace(/>\s+</g, '><').trim();
         }).join('');
         return minified.trim();
     }
@@ -401,7 +400,7 @@ function processProductionHtml(compiledCss, targetDir, { version: buildVersion, 
     const htmlKb = (Buffer.byteLength(prodHtmlContent, 'utf-8') / 1024).toFixed(2);
     buildMetrics.stages.html = htmlDuration;
     buildMetrics.sizes.htmlKb = htmlKb;
-    logItem(`生产环境 dist/index.html 零依赖压缩完成 (${htmlKb} KB, 耗时 ${htmlDuration}ms)`);
+    if (!extension) logItem(`生产环境 dist/index.html 零依赖压缩完成 (${htmlKb} KB, 耗时 ${htmlDuration}ms)`);
 
     // 🛡️ 构建断言（最终产物写盘前）：严禁残留任何 jsdelivr CDN 引用 ——
     // 生产 CSP 已剔除该域名，脚本或 CSP 白名单任一残留都会导致线上样式全挂且难以察觉，必须 fail build 阻断部署

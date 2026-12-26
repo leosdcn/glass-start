@@ -219,7 +219,10 @@ try {
         while (!release) await new Promise(resolve => setTimeout(resolve, 5));
         const locked = dom.saveEditBtn.disabled && dom.cancelEditBtn.disabled && dom.languageBtn.disabled;
         document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}));
-        const stayedOpen = state.editOpen && OverlayStack.top()?.id === 'editModal';
+        const closed = new Promise(resolve => dom.editModal.addEventListener('close', resolve, { once: true }));
+        dom.editModal.close();
+        await closed;
+        const stayedOpen = dom.editModal.open && state.editOpen && OverlayStack.top()?.id === 'editModal';
         release(); await saving;
         const persistedBg = (await getWallpaperSelectionDB()).bg;
         const result = {locked, stayedOpen, persistedBg, runtimeBg:state.bg,
@@ -541,12 +544,24 @@ try {
       await saveEditModal();
     })()`);
     await second.send('Page.bringToFront');
-    await tab(`(async () => {
+    const partial = await tab(`(async () => {
       document.querySelector('#tab-btn-appearance').click();
       dom.maskOpacityInput.value = '42';
       dom.maskOpacityInput.dispatchEvent(new Event('input', {bubbles:true}));
-      await saveEditModal();
+      dom.settingsTransitionGrid.querySelector('[data-mode="classic"]').click();
+      const setItem = Storage.prototype.setItem;
+      Storage.prototype.setItem = function(key, value) {
+        if (key === CONFIG.KEYS.TRANSITION_MODE) throw new DOMException('full', 'QuotaExceededError');
+        return setItem.call(this, key, value);
+      };
+      try { await saveEditModal(); }
+      finally { Storage.prototype.setItem = setItem; }
+      return { wallpaper: modalState.draftWallpaper, message: dom.confirmMsg.textContent };
     })()`);
+    assert.equal(partial.wallpaper, './wallpapers/bg2.avif');
+    assert.match(partial.message, /背景暗度/);
+    assert.doesNotMatch(partial.message, /壁纸/);
+    await tab('dom.confirmOkBtn.click(); saveEditModal()');
     assert.deepEqual(await evalJS(`(async()=>({selection:await getWallpaperSelectionDB(),
       hint:storageGet(CONFIG.KEYS.WALLPAPER_META), mask:storageGet(CONFIG.KEYS.MASK_OPACITY)}))()`),
       {selection:{wallpaper:null,bg:1},hint:{custom:false,bg:1},mask:42});

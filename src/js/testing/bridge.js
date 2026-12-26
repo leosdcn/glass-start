@@ -47,7 +47,6 @@ Object.assign(window, {
     storageSet: storage.storageSet,
     storageRemove: storage.storageRemove,
     setWallpaperSelectionDB: idb.setWallpaperSelectionDB,
-    removeWallpaperDB: idb.removeWallpaperDB,
     state: store.state,
     modalState: store.modalState,
     pageData: store.pageData,

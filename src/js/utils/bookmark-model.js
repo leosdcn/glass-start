@@ -16,7 +16,7 @@ function safeUrlHref(url) {
 /** @type {WeakMap<object, Map<string, string>>} */
 const canonicalMapCache = new WeakMap();
 
-/** 将旧中文预设链接映射回共享书签标识。
+/** 将各语言预设链接映射回共享书签标识。
  * @param {string} url
  */
 export function canonicalBookmarkUrl(url) {
@@ -26,13 +26,12 @@ export function canonicalBookmarkUrl(url) {
     let map = canonicalMapCache.get(catalogs);
     if (!map) {
         map = new Map();
-        for (const canonical of Object.keys(catalogs.en?.bookmarks ?? {})) {
-            map.set(safeUrlHref(canonical), canonical);
-        }
-        for (const [canonical, bookmark] of Object.entries(catalogs['zh-CN']?.bookmarks ?? {})) {
-            map.set(safeUrlHref(canonical), canonical);
-            if (bookmark.url) map.set(safeUrlHref(bookmark.url), canonical);
-            if (bookmark.legacyUrl) map.set(safeUrlHref(bookmark.legacyUrl), canonical);
+        for (const catalog of Object.values(catalogs)) {
+            for (const [canonical, bookmark] of Object.entries(catalog.bookmarks ?? {})) {
+                map.set(safeUrlHref(canonical), canonical);
+                if (bookmark.url) map.set(safeUrlHref(bookmark.url), canonical);
+                if (bookmark.legacyUrl) map.set(safeUrlHref(bookmark.legacyUrl), canonical);
+            }
         }
         canonicalMapCache.set(catalogs, map);
     }

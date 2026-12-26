@@ -320,7 +320,7 @@ try {
 runCheck('Chrome 扩展权限一致性检查失败', () => {
     const domainCount = inspectExtensionManifestPermissions(root, parsedJsSources);
     passCount++;
-    logItem(`Chrome 扩展 Manifest 已覆盖静态提取的 ${domainCount} 个 API 域名，host_permissions 与 connect-src 域名集合一致`);
+    logItem(`Chrome 扩展 Manifest 已覆盖静态提取的 ${domainCount} 个 API 域名，host_permissions 域名均在 connect-src 中`);
 });
 
 const elapsed = Date.now() - startTime;

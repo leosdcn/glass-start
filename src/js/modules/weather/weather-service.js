@@ -37,7 +37,7 @@ async function fetchJsonWithTimeout(url, timeoutMs, signal) {
     requestSignal.throwIfAborted();
     const timer = setTimeout(() => { try { controller.abort(); } catch {} }, timeoutMs);
     try {
-        const response = await fetch(url, { signal: requestSignal });
+        const response = await fetch(url, { signal: requestSignal, credentials: 'omit' });
         if (!response.ok) throw new Error(`Weather request failed: HTTP ${response.status}`);
         // 超时覆盖正文读取；收到响应头后仍可能停在 json()。
         const data = await response.json();
@@ -61,11 +61,13 @@ export function hasWeatherCoordinates(location) {
 
 export function readWeatherLocation() {
     const location = storageGet(CONFIG.KEYS.WEATHER_LOC, null);
-    if (location?.isFallback) {
+    if (!location) return null;
+    if (location.isFallback || !hasWeatherCoordinates(location)
+        || [location.name, location.fullName].some(value => value !== undefined && typeof value !== 'string')) {
         storageRemove(CONFIG.KEYS.WEATHER_LOC);
         return null;
     }
-    return hasWeatherCoordinates(location) ? location : null;
+    return location;
 }
 
 export function readWeatherCache() {
@@ -145,7 +147,7 @@ async function resolveZhIpLocation(now, signal) {
         }
 
         if (!matched && results.length > 0) matched = results[0];
-        if (!matched) return null;
+        if (!matched || (matched.name != null && typeof matched.name !== 'string')) return null;
 
         const dispName = stripAdminSuffix(matched.name || cleanCity) || matched.name || cleanCity;
         const fullName = formatLocationFullName([matched.country || country, matched.admin1 || province, matched.admin2, matched.name || cleanCity]);
@@ -178,8 +180,8 @@ async function executeResolveWeatherLocation(now, signal) {
     try {
         const data = await fetchJsonWithTimeout(`https://ipwho.is/?lang=${getLocale() === 'en' ? 'en' : 'zh-CN'}`, CONFIG.WEATHER.TIMEOUT_IP, signal);
         if (data?.success && Number.isFinite(data.latitude) && Number.isFinite(data.longitude)) {
-            const rawCity = data.city || '';
-            const rawRegion = data.region || '';
+            const rawCity = typeof data.city === 'string' ? data.city : '';
+            const rawRegion = typeof data.region === 'string' ? data.region : '';
             const city = rawCity || rawRegion || t('ui.local');
             const dispName = getLocale() === 'zh-CN' ? stripAdminSuffix(city) || city : city;
             const fullName = formatLocationFullName([data.country, data.region, data.city]);

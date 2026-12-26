@@ -167,7 +167,7 @@ export function initDragSort() {
             if (!target) return;
             commitReorder(src, target, nextIndex < index);
             /** @type {HTMLElement} */ (handle).focus();
-            const status = currentEditList.querySelector('.bookmark-sort-status');
+            const status = dom.tabBookmarks?.querySelector('.bookmark-sort-status');
             if (status) status.textContent = t('bookmark.moved', { name: modalState.draftBookmarks[nextIndex].name, position: nextIndex + 1, count: modalState.draftBookmarks.length });
         });
     }

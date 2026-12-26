@@ -50,7 +50,9 @@ async function buildExtension(output = path.join(PATHS.root, 'extension')) {
             return `<script${attrs} src="./${filename}"></script>`;
         });
         fs.writeFileSync(path.join(staging, 'index.html'), html);
-        for (const name of ['_headers', 'robots.txt', 'apple-touch-icon.png']) {
+        console.log('扩展 index.html (' + (Buffer.byteLength(html) / 1024).toFixed(2) + ' KB)，外置脚本 ' + scriptIndex + ' 个');
+        for (const name of ['_headers', 'robots.txt', 'apple-touch-icon.png', 'icons/app/favicon-maskable.svg',
+            'icons/app/icon-192.png', 'icons/app/icon-512.png']) {
             fs.rmSync(path.join(staging, name), { force: true });
         }
     });

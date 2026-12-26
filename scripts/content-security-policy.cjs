@@ -2,7 +2,7 @@
 const { readFileSync } = require('node:fs');
 const { join } = require('node:path');
 
-const suggestions = ['https://api.bing.com', 'https://suggestqueries.google.com'];
+const suggestions = ['https://api.bing.com/osjson.aspx', 'https://suggestqueries.google.com/complete/search'];
 const sharedConnections = [
     'https://api.open-meteo.com', 'https://geocoding-api.open-meteo.com',
     'https://myip.ipip.net', 'https://ipwho.is', 'https://zh.wikipedia.org', 'https://en.wikipedia.org'
@@ -36,19 +36,18 @@ function getContentSecurityPolicy(uploads = readImageSearchUploads(), scriptHash
         return endpoint.origin + endpoint.pathname;
     });
     const shared = { ...common, 'form-action': ["'self'", ...uploadPaths, 'https://www.google.com/search'].join(' ') };
-    const inlineScriptPolicy = scriptHashes.length ? scriptHashes : ["'unsafe-inline'"];
     const web = {
         ...shared,
-        'script-src': ["'self'", ...inlineScriptPolicy, ...suggestions, 'https://static.cloudflareinsights.com'].join(' '),
+        'script-src': ["'self'", ...scriptHashes, ...suggestions, 'https://static.cloudflareinsights.com/beacon.min.js'].join(' '),
         'connect-src': ["'self'", ...sharedConnections, 'https://a.favicon.im', 'https://www.google.com',
             'https://*.gstatic.com', 'https://cloudflareinsights.com'].join(' '),
-        'worker-src': "'self' blob:"
+        'worker-src': "'self'"
     };
     return {
         webMeta: serialize(web),
         webHeader: serialize({ ...web, 'frame-ancestors': "'self'", 'upgrade-insecure-requests': '' }),
         extensionPolicy: {
-            host_permissions: extensionConnections.map(origin => origin + '/*'),
+            host_permissions: suggestions.map(endpoint => endpoint + '*'),
             content_security_policy: {
                 extension_pages: serialize({
                     ...shared,

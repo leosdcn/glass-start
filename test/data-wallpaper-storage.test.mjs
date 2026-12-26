@@ -16,7 +16,6 @@ test("选择提交、事务失败与会话隔离", async () => {
     await commitWallpaperSelection(old);
     await openEditModal();
     const put = IDBObjectStore.prototype.put;
-    const remove = IDBObjectStore.prototype.delete;
     IDBObjectStore.prototype.put = function(...args) {
       const request = put.apply(this, args);
       request.addEventListener('success', () => request.transaction.abort());
@@ -32,14 +31,6 @@ test("选择提交、事务失败与会话隔离", async () => {
       blocked = state.editOpen && OverlayStack.top()?.id === 'editModal' && !!dom.wallpaperError.textContent
         && ((await getWallpaperSelectionDB())?.wallpaper ?? null) === old;
     } finally { IDBObjectStore.prototype.put = put; }
-    IDBObjectStore.prototype.delete = function(...args) {
-      const request = remove.apply(this, args);
-      request.addEventListener('success', () => request.transaction.abort());
-      return request;
-    };
-    let deleteFalse;
-    try { deleteFalse = await removeWallpaperDB() === false && ((await getWallpaperSelectionDB())?.wallpaper ?? null) === old; }
-    finally { IDBObjectStore.prototype.delete = remove; }
     const setItem = Storage.prototype.setItem;
     Storage.prototype.setItem = function() { throw new DOMException('quota', 'QuotaExceededError'); };
     let saved, restored;
@@ -66,7 +57,7 @@ test("选择提交、事务失败与会话隔离", async () => {
     await commitWallpaperSelection(next);
     const savedSelection = (await getWallpaperSelectionDB())?.wallpaper === next;
     cancelEditModal();
-    return {empty, restoredLegacy, writeFalse, commitFalse, unchanged, previewOnly, blocked, deleteFalse, saved, restored, resetCancelsPending, savedSelection};
+    return {empty, restoredLegacy, writeFalse, commitFalse, unchanged, previewOnly, blocked, saved, restored, resetCancelsPending, savedSelection};
   })()`);
       assert.equal(Object.values(result).every(Boolean), true, JSON.stringify(result));
       await send('Page.enable');

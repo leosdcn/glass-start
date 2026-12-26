@@ -161,7 +161,8 @@ export function bindEvents() {
             return;
         }
 
-        if ((e.key === '/' || e.code === 'Slash') && (e.metaKey || e.ctrlKey)) {
+        const command = (e.metaKey || e.ctrlKey) && !e.shiftKey && !e.altKey;
+        if ((e.key === '/' || e.code === 'Slash') && command) {
             if (OverlayStack.top()?.id === 'shortcutModal') {
                 e.preventDefault();
                 closeShortcutModal();
@@ -181,7 +182,7 @@ export function bindEvents() {
         const isInputActive = activeTag === 'INPUT' || activeTag === 'TEXTAREA' || !!activeEl?.isContentEditable;
         const isSearchActive = activeEl === searchInput;
 
-        if ((e.key === 'b' || e.key === 'B') && (e.metaKey || e.ctrlKey) && !isInputActive) {
+        if ((e.key === 'b' || e.key === 'B') && command && !isInputActive) {
             e.preventDefault();
             switchBg().catch(() => {});
             return;

@@ -11,6 +11,8 @@ let registration = null;
 let initialized = false;
 let checking = false;
 let lastCheckAt = 0;
+/** @type {ReturnType<typeof setTimeout> | undefined} */
+let checkTimer;
 /** @type {{ worker: ServiceWorker, search: string, timer: ReturnType<typeof setTimeout> } | null} */
 let activation = null;
 
@@ -106,10 +108,15 @@ export async function checkServiceWorkerUpdate(force = false) {
     if (!registration || checking || document.hidden) return;
     if (registration.waiting && navigator.serviceWorker.controller) showUpdateNotice();
     if (!force && Date.now() - lastCheckAt < CONFIG.TIMERS.SW_UPDATE_CHECK_INTERVAL) return;
+    clearTimeout(checkTimer);
     checking = true;
     lastCheckAt = Date.now();
     try { await registration.update(); } catch {}
-    finally { checking = false; }
+    finally {
+        checking = false;
+        const remaining = CONFIG.TIMERS.SW_UPDATE_CHECK_INTERVAL - (Date.now() - lastCheckAt);
+        checkTimer = setTimeout(() => checkServiceWorkerUpdate(true), Math.max(0, remaining));
+    }
 }
 
 export function initServiceWorkerUpdates() {
@@ -130,24 +137,32 @@ export function initServiceWorkerUpdates() {
             showUpdateNotice();
         }
     });
-    dom.updateReloadBtn?.addEventListener('click', () => {
-        // 弹窗开启时不打断草稿；背景按钮同时受 OverlayStack 的 inert 保护。
-        if (activation || !canReloadPage()) return;
+    function currentTarget() {
         const controller = navigator.serviceWorker.controller;
-        const target = registration?.waiting ?? (controller !== initialController ? controller : null);
+        return registration?.waiting ?? (controller !== initialController ? controller : null);
+    }
+
+    function confirmUpdate(replaced = false) {
+        if (activation || !canReloadPage()) return;
+        const target = currentTarget();
         if (!target) return;
         const search = currentSearch();
         const sep = getLocale() === 'zh-CN' ? '' : ' ';
         const message = t('ui.reload.to.use.the.new.version') +
             (search ? sep + t('ui.your.current.search.will.be.cleared') : '');
-        showConfirm(message, () => applyUpdate(target, search), t('ui.new.version.ready'), {
+        showConfirm(message, () => {
+            const latest = currentTarget();
+            if (!latest) showUpdateNotice(t('ui.update.incomplete.please.retry'));
+            else if (latest !== target) confirmUpdate(true);
+            else applyUpdate(target, search);
+        }, replaced ? t('ui.update.replaced') : t('ui.new.version.ready'), {
             triggerEl: dom.updateReloadBtn, okText: t('ui.update.now'), tone: 'neutral', cancelText: t('ui.later')
         });
-    });
+    }
+    dom.updateReloadBtn?.addEventListener('click', () => confirmUpdate());
     navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(reg => {
         watchRegistration(reg);
         checkServiceWorkerUpdate(true);
     }).catch(() => {});
     window.addEventListener('online', () => checkServiceWorkerUpdate(true));
-    setInterval(checkServiceWorkerUpdate, CONFIG.TIMERS.SW_UPDATE_CHECK_INTERVAL);
 }

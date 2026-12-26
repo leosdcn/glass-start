@@ -110,6 +110,10 @@ export async function uploadImageSearch(engine, input, file, isCurrent) {
         }
         // 与 Bing 网页端一样缩小大图并用白底 JPEG 编码。
         const { naturalWidth, naturalHeight } = image;
+        if (!naturalWidth || !naturalHeight) {
+            reportError();
+            return;
+        }
         const { maxPixels, jpegQuality } = IMAGE_SEARCH_UPLOADS.bing;
         const scale = Math.min(1, Math.sqrt(maxPixels / (naturalWidth * naturalHeight)));
         const canvas = document.createElement('canvas');

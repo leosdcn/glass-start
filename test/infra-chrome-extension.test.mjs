@@ -33,6 +33,9 @@ await t.test('扩展构建产物与 CSP/清单安全契约', () => {
     assert.equal(manifest.manifest_version, 3);
     assert.equal(manifest.background, undefined);
     assert.equal(manifest.permissions, undefined);
+    assert.deepEqual(manifest.host_permissions.sort(), [
+        'https://api.bing.com/osjson.aspx*', 'https://suggestqueries.google.com/complete/search*'
+    ]);
     assert.equal(manifest.default_locale, 'en');
     assert.equal(manifest.name, '__MSG_extensionName__');
     for (const icon of Object.values(manifest.icons)) assert.ok(existsSync(join(output, icon)), `缺少清单图标 ${icon}`);

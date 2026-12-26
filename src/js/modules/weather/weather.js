@@ -74,7 +74,7 @@ function mountWeatherView(popover) {
                 <div class="flex items-center gap-3 min-w-0">
                     <span data-weather-icon class="text-3xl sm:text-4xl leading-none select-none shrink-0 flex items-center justify-center"></span>
                     <div class="min-w-0">
-                        <button type="button" id="tempUnitToggleBtn" class="text-2xl font-normal tracking-tight text-white leading-none cursor-pointer select-none rounded hover:opacity-85 transition-opacity inline-block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="${escapeHtml(t('weather.toggle.unit'))}" aria-label="${escapeHtml(t('weather.toggle.unit'))}"><span class="font-bold">--</span><span class="text-base font-normal text-white/70">°C</span></button>
+                        <button type="button" id="tempUnitToggleBtn" class="text-2xl font-normal tracking-tight text-white leading-none cursor-pointer select-none rounded hover:opacity-85 transition-opacity inline-block focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60" title="${escapeHtml(t('weather.toggle.unit'))}"><span class="font-bold">--</span><span class="text-base font-normal text-white/70">°C</span></button>
                         <div data-weather-current class="text-xs text-white/75 mt-1${getLocale() === 'zh-CN' ? ' flex flex-wrap items-baseline gap-x-1' : ''}"></div>
                     </div>
                 </div>

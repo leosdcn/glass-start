@@ -13,7 +13,7 @@ import { replaceBookmarkDraft } from '../../state/bookmark-draft.js';
 import { dom } from '../../state/dom.js';
 import { OverlayStack } from '../../core/overlay-stack.js';
 import { applyBgEffects } from '../../core/wallpaper-renderer.js';
-import { flushWallpaperSelection, prepareWallpaperDraft, closeWallpaperDraft, updateWallpaperStatusUI, showWallpaperError, discardWallpaperDraftSelection } from '../wallpaper/wallpaper.js';
+import { flushWallpaperSelection, prepareWallpaperDraft, closeWallpaperDraft, updatePresetBgCardsUI, updateWallpaperStatusUI, showWallpaperError, discardWallpaperDraftSelection } from '../wallpaper/wallpaper.js';
 import { commitWallpaperDimming, commitWallpaperSelection, getCommittedWallpaperUrl, getSavedMaskOpacity } from '../wallpaper/wallpaper-store.js';
 import { loadBookmarks, saveUserBookmarks, getBookmarkRevision } from '../bookmarks/bookmarks.js';
 import { cancelSearchSubmission, closeDropdown } from '../search/search.js';
@@ -160,6 +160,14 @@ export async function saveEditModal() {
                     showConfirm(message, null, t('ui.could.not.save'));
                 }
                 return;
+            }
+            if (field === 'draftMaskOpacity' && draftWallpaper === baseline.draftWallpaper && draftWallpaper !== getCommittedWallpaperUrl()) {
+                // 暗度提交可能读到其他标签页的新壁纸，未编辑的字段随之重基。
+                saved.draftWallpaper = modalState.draftWallpaper = getCommittedWallpaperUrl();
+                // 其他标签页保存的壁纸不计入本次部分保存提示。
+                initial.draftWallpaper = saved.draftWallpaper;
+                updateWallpaperStatusUI(saved.draftWallpaper);
+                updatePresetBgCardsUI(saved.draftWallpaper);
             }
             session.baseline = { ...session.baseline, ...saved };
             if (saved.bookmarks) {

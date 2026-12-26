@@ -93,9 +93,14 @@ function renderPickerCategories() {
 function updatePickerAvailability(urls = getExistingUrls()) {
     if (urls.size === pickerSelection.size && [...urls].every(key => pickerSelection.has(key))) return;
     pickerSelection = urls;
-    for (const { button, key, name } of pickerEntries) {
+    for (const [index, { button, key, name }] of pickerEntries.entries()) {
         const exists = urls.has(key);
         if (button.disabled === exists) continue;
+        if (exists && button === document.activeElement) {
+            const next = pickerEntries.slice(index + 1).find(entry => !urls.has(entry.key))
+                ?? pickerEntries.slice(0, index).reverse().find(entry => !urls.has(entry.key));
+            (next?.button ?? dom.donePickerBtn)?.focus();
+        }
         button.disabled = exists;
         button.classList.toggle('opacity-55', exists);
         button.classList.toggle('cursor-not-allowed', exists);

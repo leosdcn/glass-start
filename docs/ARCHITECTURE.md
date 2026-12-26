@@ -127,7 +127,7 @@ CSS 通过 `main.css` 按 `@import` 顺序编译为内联样式。`scripts/lint.
 
 ## 模块与构建
 
-应用使用原生 ES 模块与 Web API，无 npm 运行时依赖；Tailwind CSS v4、esbuild、TypeScript、Acorn、PostCSS 和 Stylelint 仅参与开发、检查与构建。`.github/workflows/ci.yml` 在工作流指定的 Node 24 LTS 下默认运行 lint、typecheck、`npm run test:unit`、Chrome 冒烟测试（`lifecycle.test`、`infra-sw-upgrade`、`data-settings-save`、`infra-chrome-extension`）、生产构建及本地 Nu/Stylelint 校验（手动启用 `run_full_tests` 时将冒烟测试替换为全量 Chrome 测试），main 推送通过后自动发布 GitHub Pages 并通过 `scripts/retain-deployed.cjs` 保留当前线上版本化脚本。
+应用使用原生 ES 模块与 Web API，无 npm 运行时依赖；Tailwind CSS v4、esbuild、TypeScript、Acorn、PostCSS 和 Stylelint 仅参与开发、检查与构建。`.github/workflows/ci.yml` 在工作流指定的 Node 24 LTS 下默认运行 lint、typecheck、纯单元测试、基础契约测试（`infra-security`、`infra-module-boundaries`、`infra-build-pipeline`）、Chrome 冒烟测试（`lifecycle.test`、`infra-sw-upgrade`、`data-settings-save`、`infra-chrome-extension`）及本地 Nu/Stylelint 校验，测试快照与部署产物共用一次生产构建（手动启用 `run_full_tests` 时将冒烟测试替换为全量 Chrome 测试），main 推送通过后自动发布 GitHub Pages 并通过 `scripts/retain-deployed.cjs` 保留当前线上版本化脚本。
 
 ```mermaid
 flowchart TD
@@ -179,7 +179,7 @@ flowchart LR
     Draft -->|取消| Discard["丢弃书签草稿"]
 ```
 
-- **书签存储与索引**：`bookmarks.json` 经 `config/constants.js` 载入，`init()` 完成目录本地化；`modules/bookmarks/bookmarks.js` 负责派生、保存与渲染快捷书签。LocalStorage 的 `glass_bookmarks` 一次写入版本、URL 顺序及名称/简介/图标的稀疏覆盖（缺省继承目录，显式空串表示清空）；读取时通过 `canonicalBookmarkUrl()` 与 `normalizeBookmark()` 兼容旧版 `userBookmarkKeys` / `userCustomMeta` 并按 `bookmarkUrlKey()` 去重，恢复默认先写默认标记再尽力清理旧键。`utils/category-catalog.js` 在目录或语言变化时重建索引；导出备份格式 `1.1` 携带 `overrides`。
+- **书签存储与索引**：`bookmarks.json` 经 `config/constants.js` 载入，`init()` 完成目录本地化；`modules/bookmarks/bookmarks.js` 负责派生、保存与渲染快捷书签。LocalStorage 的 `glass_bookmarks` 一次写入版本、URL 顺序及名称/简介/图标的稀疏覆盖（缺省继承目录，显式空串表示清空，改换网址时只保留名称覆盖）；读取时通过 `canonicalBookmarkUrl()` 与 `normalizeBookmark()` 兼容旧版 `userBookmarkKeys` / `userCustomMeta` 并按 `bookmarkUrlKey()` 去重，恢复默认先写默认标记再尽力清理旧键。`utils/category-catalog.js` 在目录或语言变化时重建索引；导出备份格式 `1.1` 携带 `overrides`。
 - **导航预热与延迟图标**：导航书签图片先以 `data-nav-src` 占位，由壁纸恢复后的空闲任务按视口上限预取前几类本地图标，切入导航或滚动时按需激活；冷切入通过 `.nav-initial-entry` 与 `.nav-bookmark-with-desc` 配合 `content-visibility: auto` 延后离屏卡片内部绘制。`bookmarks-nav.js` 持有单一高亮动画并在退出/唤醒/减弱动效时清理；离开导航归零滚动位置后静默重置侧栏状态。
 - **草稿、编辑器与挑选器**：`state/bookmark-draft.js` 集中维护 `modalState.draftBookmarks` 的增删改排，保存与导出只读内存草稿（`bookmark-drag.js` 统一鼠/触拖拽与 `bookmark-motion.js` 的 FLIP）。挑选器 `bookmark-picker.js` 复用目录卡片与图片节点，仅在目录变化时重建。
 - **设置会话与提交顺序**：`modules/settings/settings.js` 协调保存，`settings-session.js` 负责阶段切换。点击「完成」先等待当前壁纸预览完成，再按**书签 → 暗度 → 切屏动效 → 壁纸 → 语言**顺序提交。提交使用会话基线，支持 Web Locks 串行比较与写入；冲突或部分失败时保留草稿并推进已成功项基线。语言变化在其余设置落盘后刷新生效；点击「取消」丢弃草稿并作废待完成的图片/导入任务。还原出厂设置与清缓存同样锁定会话（清缓存前明确提示刷新会丢弃草稿）。
@@ -230,7 +230,7 @@ flowchart LR
 | `IMG_CACHE` | 固定路径的同源图片按 worker scope 与构建分池，先查缓存再请求网络；保留上一版供网络失败或服务端错误时回退 |
 
 - **安装、回收与修复**：安装时以 `no-cache` 校验文档与构建指纹，残缺构建拒绝安装；默认壁纸可跨构建复用同指纹缓存。`activate` 仅回收记录清单内的旧版池，保留当前与最新已激活池（及迁移期旧 `app.js` 池）与跨版本指纹图片池；同源图片/图标的并发请求共享未完成任务。核心资源在运行期发现缺失或指纹失配时尝试补齐，失败返回独立恢复页。设置中的「清理离线图片缓存」按当前部署 scope 删除图片池，保留版本化核心池与共享图标池。
-- **更新流程**：`core/service-worker-updates.js` 在启动、唤醒、联网及前台定时以 `updateViaCache: 'none'` 检查更新；新版默认保持 waiting 并显示“有新版本”，用户确认后发送 `ACTIVATE_UPDATE` 由 Worker 校验资源并 `skipWaiting()`；接管前若发起页出现新草稿、弹窗或搜索输入，则暂缓刷新等待再次确认。
+- **更新流程**：`core/service-worker-updates.js` 在启动、唤醒、联网及前台定时以 `updateViaCache: 'none'` 检查更新；新版默认保持 waiting 并显示“有新版本”，确认期间版本被替换时自动请求重新确认，用户确认后发送 `ACTIVATE_UPDATE` 由 Worker 校验资源并 `skipWaiting()`；接管前若发起页出现新草稿、弹窗或搜索输入，则暂缓刷新等待再次确认。
 - **本地图标与同步**：预设书签图标使用同源 `./icons/<host>.png`。`scripts/sync-icons.mjs` 校验并补齐缺失/损坏项（`--check-only` 只校验不下载，可配合 `sips` 转换），与 `lint` 共用 `scripts/icon-png.mjs` 检查尺寸、块校验和与压缩图像数据；前端加载失败由捕获阶段监听尝试 Google S2 并最终回退首字母徽标。
 
 ## 搜索与天气
@@ -276,7 +276,7 @@ flowchart LR
 
 ## 安全与验证边界
 
-- **内容安全与 CSP**：动态 HTML 文本经 `escapeHtml()` 转义；`safeUrl(url, forHtmlAttr)` 校验 HTTP(S)、图片 Data URL 及本地图标路径（原生 DOM 属性赋值传 `false`，拒绝返回 `#`）。网页与扩展的 CSP 及扩展 `host_permissions` 统一由 `scripts/content-security-policy.cjs` 生成（网页将内联脚本 SHA-256 哈希写入 `script-src`，写入产物 HTML 与 `public/_headers`；扩展仅允许本地脚本）。
+- **内容安全与 CSP**：动态 HTML 文本经 `escapeHtml()` 转义；`safeUrl(url, forHtmlAttr)` 校验 HTTP(S)、图片 Data URL 及本地图标路径（原生 DOM 属性赋值传 `false`，拒绝返回 `#`）。网页与扩展的 CSP 及扩展 `host_permissions` 统一由 `scripts/content-security-policy.cjs` 生成（网页将可执行内联脚本 SHA-256 哈希写入 `script-src`，写入产物 HTML 与 `public/_headers`；扩展仅允许本地脚本，主机权限仅授予 Bing 与 Google 联想服务，具体路径由 `connect-src` 限制）。
 - **测试边界与生产隔离**：生产构建裁除 `testing/bridge.js`，测试仅在开启 `window.__GLASS_TEST__ = true` 的测试会话快照中挂载。
 - **扩展回归范围**：`infra-chrome-extension.test.mjs` 在会话目录构建扩展并通过 CDP 在独立配置中加载验证，联想使用固定数据，不替代真实第三方接口联网走查。
 - **HTML / CSS 静态校验**：`npm run test:w3c`（`scripts/validate-w3c.mjs`）读取根目录 `dist/`，通过 Nu（默认 W3C 公共服务，CI 通过 `W3C_VALIDATOR_URL` 使用本地服务）校验 HTML，并用 Stylelint 18 校验内嵌样式块；退出码 `0` 通过、`1` 阻断错误、`2` 校验未完成（需重试）。

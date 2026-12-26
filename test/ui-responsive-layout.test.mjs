@@ -8,14 +8,22 @@ test('320px 触屏的暗度与动效控件分行，滑块可点按轨道周围',
   try {
     await send('Emulation.setDeviceMetricsOverride', { width:320, height:568, deviceScaleFactor:1, mobile:true });
     await send('Emulation.setTouchEmulationEnabled', { enabled:true });
+    await send('Emulation.setSafeAreaInsetsOverride', { insets: { top:47, bottom:34 } });
     await evalJS('openEditModal()');
     await waitFor(evalJS, 'dom.editModal.open && dom.editModal.getAnimations({subtree:true}).length === 0');
     await evalJS("document.getElementById('tab-btn-appearance').click()");
     const slider = await evalJS(`(() => {
       const { left, top, width, height, bottom } = dom.maskOpacityInput.getBoundingClientRect();
       const motion = dom.settingsTransitionGrid.getBoundingClientRect();
-      return { x:left + width * 0.7, y:top + height / 2 - 19, height, bottom, motionTop:motion.top };
+      const panel = dom.editModal.firstElementChild.getBoundingClientRect();
+      const contained = [...dom.settingsTransitionGrid.children].every(button => {
+        const rect = button.getBoundingClientRect();
+        return rect.top >= motion.top && rect.bottom <= motion.bottom;
+      });
+      return { x:left + width * 0.7, y:top + height / 2 - 19, height, bottom, motionTop:motion.top,
+        contained, safe:panel.top >= 47 && panel.bottom <= innerHeight - 34 };
     })()`);
+    assert.ok(slider.safe && slider.contained, JSON.stringify(slider));
     assert.ok(slider.motionTop >= slider.bottom);
     assert.ok(slider.height >= 44);
     await send('Input.dispatchTouchEvent', { type:'touchStart', touchPoints:[{ x:slider.x, y:slider.y }] });

@@ -187,9 +187,12 @@ holdPrune = keys => {
 };
 const firstWrite = dispatch('https://example.test/icons/new-1.png');
 assert.equal(await snapshot.promise, 201);
+let lifetimeEnded = false;
+firstWrite.settled().then(() => { lifetimeEnded = true; });
 const more = [2, 3, 4].map(i => dispatch('https://example.test/icons/new-' + i + '.png'));
 await Promise.all(more.map(task => task.response));
 await waitFor(() => images.size === 204, 'all new responses stored');
+assert.equal(lifetimeEnded, false, '缓存淘汰阻塞时，fetch 事件必须仍在等待');
 /** @type {PromiseWithResolvers<void>} */ (resumePrune).resolve();
 await Promise.all([firstWrite, ...more].map(task => task.settled()));
 assert.equal(images.size, 200, '淘汰扫描期间的写入必须触发再次扫描');

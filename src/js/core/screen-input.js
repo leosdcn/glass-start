@@ -164,7 +164,7 @@ function handleTouch(e, ending, cancelScroll = false) {
         clearTouchGesture();
         return;
     }
-    if (gesture.section === 'nav' && !isNavAtTop()) {
+    if (gesture.section === 'start' ? canScrollStartDown() : !isNavAtTop()) {
         clearTouchGesture();
         return;
     }

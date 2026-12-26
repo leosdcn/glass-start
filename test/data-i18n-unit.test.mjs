@@ -113,7 +113,7 @@ test('calendar formatters are reused across days and follow system time zone cha
 test('catalog translation uses stable identity without mutating original defaults', () => {
     const categories = [{ id: 'ai', name: '人工智能', icon: '', bookmarks: [{ name: '名字', url: 'https://example.test', icon: '', desc: '简介' }] }];
     scope.window = { __GLASS_I18N__: { locale: 'en', messages,
-        catalogs: { en: { categories: { ai: 'Artificial intelligence' }, bookmarks: { 'https://example.test': { name: 'Name', desc: 'Description', url: 'https://example.test/en' } } },
+        catalogs: { en: { categories: { ai: 'Artificial intelligence' }, bookmarks: { 'https://example.test': { name: 'Name', desc: 'Description', url: 'https://example.test/en', legacyUrl: 'https://example.test/old-en' } } },
             'zh-CN': { bookmarks: { 'https://example.test': { url: 'https://example.test/zh' },
                 'https://auto.test': { legacyUrl: 'https://auto.test/zh' } } } } } };
     try {
@@ -125,6 +125,8 @@ test('catalog translation uses stable identity without mutating original default
         assert.equal(localizeBookmarkUrl('https://custom.test'), 'https://custom.test');
         scope.window.__GLASS_I18N__.locale = 'zh-CN';
         assert.equal(localizeBookmarkUrl('https://example.test'), 'https://example.test/zh');
+        assert.equal(canonicalBookmarkUrl('https://example.test/en'), 'https://example.test');
+        assert.equal(canonicalBookmarkUrl('https://example.test/old-en'), 'https://example.test');
         assert.equal(canonicalBookmarkUrl('https://example.test/zh'), 'https://example.test');
         assert.equal(canonicalBookmarkUrl('https://EXAMPLE.TEST:443/zh'), 'https://example.test');
         assert.equal(canonicalBookmarkUrl('https://custom.test'), 'https://custom.test');

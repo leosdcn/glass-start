@@ -87,6 +87,7 @@
     "ui.updating": "Updating...",
     "ui.reload.to.use.the.new.version": "Reload to use the new version. Your bookmarks and preferences will be kept.",
     "ui.your.current.search.will.be.cleared": "Your current search will be cleared.",
+    "ui.update.replaced": "A newer version is available. Confirm again to update.",
     "ui.new.version.ready": "New version ready",
     "ui.update.now": "Update now",
     "ui.later": "Later",

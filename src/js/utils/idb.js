@@ -27,10 +27,8 @@ function getDB() {
             };
             req.onsuccess = () => {
                 const db = req.result;
-                if (cancelled || activeDb) {
+                if (cancelled) {
                     try { db.close(); } catch {}
-                    openingPromise = null;
-                    resolve(activeDb);
                     return;
                 }
                 activeDb = db;
@@ -44,14 +42,9 @@ function getDB() {
                 openingPromise = null;
                 resolve(db);
             };
-            req.onblocked = e => {
+            req.onblocked = req.onerror = e => {
                 e?.preventDefault?.();
-                cancelled = true;
-                openingPromise = null;
-                resolve(null);
-            };
-            req.onerror = e => {
-                e?.preventDefault?.();
+                if (cancelled) return;
                 cancelled = true;
                 openingPromise = null;
                 resolve(null);
@@ -96,9 +89,9 @@ export async function getWallpaperSelectionDB() {
     }
 }
 
-// 请求成功不等于事务提交成功；全部写入或删除均等待 complete。
-/** @param {(store: IDBObjectStore) => void} mutate */
-async function mutateWallpaperDB(mutate) {
+// 请求成功不等于事务提交成功，等待 complete。
+/** @param {{ wallpaper: string | null; bg: number }} selection */
+export async function setWallpaperSelectionDB(selection) {
     try {
         const db = await getDB();
         if (!db) return false;
@@ -111,28 +104,11 @@ async function mutateWallpaperDB(mutate) {
             };
             tx.onabort = handleFailure;
             tx.onerror = handleFailure;
-            try { mutate(tx.objectStore(CONFIG.IDB.STORES.WALLPAPERS)); }
+            try { tx.objectStore(CONFIG.IDB.STORES.WALLPAPERS).put(selection, CONFIG.IDB.KEYS.SELECTION); }
             catch { tx.abort(); resolve(false); }
         });
     } catch {
         resetDB();
         return false;
     }
-}
-
-/** 
- * 原子提交壁纸内容及预设索引；失败时两者均保持原值。
- * @param {{ wallpaper: string | null; bg: number }} selection
- */
-export function setWallpaperSelectionDB(selection) {
-    return mutateWallpaperDB(store => {
-        store.put(selection, CONFIG.IDB.KEYS.SELECTION);
-    });
-}
-
-/** @returns {Promise<boolean>} 删除事务提交成功返回 true。 */
-export function removeWallpaperDB() {
-    return mutateWallpaperDB(store => {
-        store.delete(CONFIG.IDB.KEYS.SELECTION);
-    });
 }

@@ -121,7 +121,9 @@ export function appendDraftBookmarkRow({ name = '', url = '', icon = '', desc, o
 export function renderEditList() {
     const editList = dom.editList;
     if (!editList) return;
-    editList.innerHTML = '<span class="bookmark-sort-status sr-only" role="status" aria-live="polite"></span>' + modalState.draftBookmarks.map(getEditRowHTML).join('');
+    const status = dom.tabBookmarks?.querySelector('.bookmark-sort-status');
+    if (status) status.textContent = '';
+    editList.innerHTML = modalState.draftBookmarks.map(getEditRowHTML).join('');
     updateAllBookmarkCounters();
 
     editList.querySelectorAll('img.edit-favicon-img').forEach(img => {
@@ -142,8 +144,9 @@ export function collectEditData(onInvalid) {
             return null;
         }
         if (item.origUrl && bookmarkUrlKey(item.origUrl) !== bookmarkUrlKey(bookmark.url)) {
-            // 改换目标时保留表单文字，原地址的图标随地址解绑。
-            bookmark.overrides = normalizeBookmarkOverrides({ name: bookmark.name, desc: bookmark.desc });
+            // 改换目标时保留表单文字，原地址的简介与图标随地址解绑。
+            delete bookmark.desc;
+            bookmark.overrides = normalizeBookmarkOverrides({ name: bookmark.name });
         }
         return bookmark;
     });

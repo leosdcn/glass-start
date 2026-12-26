@@ -12,7 +12,7 @@ import { FAVICON_CACHE } from './offline-cache.js';
  * @returns {string} HTML 字符串
  */
 export function createLetterBadgeHtml(initial, sizeClass = 'icon-box-sm', textClass = 'text-2xs font-semibold') {
-    return `<div class="icon-box ${escapeHtml(sizeClass)} bg-white/15 border border-white/20 text-white/90 ${escapeHtml(textClass)} pointer-events-none select-none">${escapeHtml(initial)}</div>`;
+    return `<div aria-hidden="true" class="icon-box ${escapeHtml(sizeClass)} bg-white/15 border border-white/20 text-white/90 ${escapeHtml(textClass)} pointer-events-none select-none">${escapeHtml(initial)}</div>`;
 }
 
 /**
@@ -97,7 +97,7 @@ export function getFaviconHTML(bm, sizeType = 'sm', deferLoad = false) {
         return createLetterBadgeHtml(initial, sizeClass, textClass);
     }
     const imgSize = isMd ? String(CONFIG.UI.ICON_SIZE_MD) : String(CONFIG.UI.ICON_SIZE_SM);
-    return `<div class="icon-box ${sizeClass}"><img ${deferLoad ? 'data-nav-src' : 'src'}="${safeIcon}" width="${imgSize}" height="${imgSize}" data-initial="${escapeHtml(initial)}" data-md="${isMd ? '1' : '0'}" data-url="${safeUrl(bm.url)}" class="lazy-icon pointer-events-none select-none" alt=""${isMd ? '' : ' loading="lazy"'} decoding="async" draggable="false"></div>`;
+    return `<div aria-hidden="true" class="icon-box ${sizeClass}"><img ${deferLoad ? 'data-nav-src' : 'src'}="${safeIcon}" width="${imgSize}" height="${imgSize}" data-initial="${escapeHtml(initial)}" data-md="${isMd ? '1' : '0'}" data-url="${safeUrl(bm.url)}" class="lazy-icon pointer-events-none select-none" alt=""${isMd ? '' : ' loading="lazy"'} decoding="async" draggable="false"></div>`;
 }
 
 /**

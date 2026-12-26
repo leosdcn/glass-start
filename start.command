@@ -30,7 +30,7 @@ echo ""
 if ! command -v node &> /dev/null; then
     echo -e "\033[31m❌ [错误] 未检测到 Node.js 环境，请先安装 Node.js (https://nodejs.org)\033[0m"
     echo ""
-    read -n 1 -s -r -p "按任意键退出..."
+    read -k 1 -s -r "?按任意键退出..."
     exit 1
 fi
 
@@ -39,7 +39,7 @@ echo -e "\033[36m📦 正在执行生产构建...\033[0m"
 npm run build
 if [ $? -ne 0 ]; then
     echo -e "\n\033[31m❌ 构建失败，请检查上方错误输出。\033[0m"
-    read -n 1 -s -r -p "按任意键退出..."
+    read -k 1 -s -r "?按任意键退出..."
     exit 1
 fi
 

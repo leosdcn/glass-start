@@ -93,7 +93,7 @@ function acquirePublishLock(lock, candidate) {
             fs.renameSync(candidate, lock);
             return owner;
         } catch (error) {
-            if (!['EEXIST', 'ENOTEMPTY', 'EPERM'].includes(/** @type {NodeJS.ErrnoException} */ (error).code || '')) throw error;
+            if (!['EEXIST', 'ENOTEMPTY', 'EPERM', 'EACCES'].includes(/** @type {NodeJS.ErrnoException} */ (error).code || '')) throw error;
             if (performance.now() >= deadline) {
                 throw new Error(`等待构建发布超时，请检查 ${lock}`, { cause: error });
             }
@@ -169,24 +169,22 @@ function publishWebBuild(output, populate, prepare = () => {}) {
         fs.symlinkSync(target, link, process.platform === 'win32' ? 'junction' : 'dir');
         const owner = acquirePublishLock(lock, candidate);
         try {
-            if (fs.existsSync(backup) && !fs.lstatSync(output, { throwIfNoEntry: false })) {
+            if (fs.lstatSync(backup, { throwIfNoEntry: false }) && !fs.lstatSync(output, { throwIfNoEntry: false })) {
                 fs.renameSync(backup, output);
             }
             const currentEntry = fs.lstatSync(output, { throwIfNoEntry: false });
             const previous = currentEntry?.isSymbolicLink() ? path.resolve(parent, fs.readlinkSync(output)) : null;
             prepare(release, currentEntry ? output : null);
-            if (currentEntry?.isDirectory()) {
+            const backupEntry = currentEntry?.isDirectory() || (process.platform === 'win32' && currentEntry?.isSymbolicLink());
+            if (backupEntry) {
                 fs.mkdirSync(migration, { recursive: true });
                 fs.renameSync(output, backup);
             }
             try {
-                if (process.platform === 'win32' && fs.existsSync(output)) {
-                    fs.rmSync(output, { recursive: true, force: true });
-                }
                 fs.renameSync(link, output);
                 published = true;
             } catch (error) {
-                if (currentEntry?.isDirectory()) {
+                if (backupEntry) {
                     try {
                         fs.renameSync(backup, output);
                     } catch (restoreError) {

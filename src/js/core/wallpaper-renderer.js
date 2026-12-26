@@ -217,16 +217,19 @@ export function restoreWallpaperFrame(frame) {
  */
 export function applyWallpaper(url, animate = true, preparedImage = null, onSample) {
     if (!dom.bgLayer || !dom.bgLayerNext || !url || typeof url !== 'string') return;
-    if (pendingWallpaper?.url === url && !preparedImage) {
-        pendingWallpaper.animate = animate;
-        pendingWallpaper.onSample = onSample;
-        return;
+    if (pendingWallpaper?.url === url) {
+        onSample ??= pendingWallpaper.onSample;
+        if (!preparedImage) {
+            pendingWallpaper.animate = animate;
+            pendingWallpaper.onSample = onSample;
+            return;
+        }
     }
 
     if (displayedWallpaper?.url === url) {
         pendingWallpaper = null;
         if (!animate) finishWallpaperFade?.(true);
-        displayedWallpaper.onSample = onSample;
+        if (onSample) displayedWallpaper.onSample = onSample;
         sampleWallpaperFrame(displayedWallpaper, !animate);
         return;
     }

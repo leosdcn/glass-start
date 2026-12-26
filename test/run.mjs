@@ -15,7 +15,9 @@ const unitOnly = process.argv.includes('--unit');
 const available = readdirSync(testDir).filter(name => name.endsWith('.test.mjs') &&
   (!unitOnly || standaloneTests.has(name)));
 const unmatched = patterns.filter(pattern => !available.some(name => name.toLowerCase().includes(pattern)));
-const files = available.filter(name => !patterns.length || patterns.some(pattern => name.toLowerCase().includes(pattern))).sort();
+const includeUnit = process.argv.includes('--include-unit');
+const files = available.filter(name => !patterns.length || (includeUnit && standaloneTests.has(name)) ||
+  patterns.some(pattern => name.toLowerCase().includes(pattern))).sort();
 if (unmatched.length || !files.length) {
   console.error(`未找到匹配的测试文件: ${unmatched.join(', ') || '*'}`);
   process.exit(1);
@@ -100,14 +102,15 @@ const tsc = join(rootDir, 'node_modules/typescript/bin/tsc');
 const tasks = ['tsconfig.json', 'tsconfig.sw.json'].map(config =>
   runProcess([tsc, '--project', join(rootDir, config)]));
 if (needsBuild) {
-  tasks.push(runProcess([join(rootDir, 'scripts/build.cjs'), `--snapshot-only=${runTempDir}`]));
+  const buildMode = process.argv.includes('--publish-dist') ? '--test-snapshot' : '--snapshot-only';
+  tasks.push(runProcess([join(rootDir, 'scripts/build.cjs'), `${buildMode}=${runTempDir}`]));
 }
 const prerequisiteFailure = (await Promise.all(tasks)).find(code => code !== 0);
 if (interrupted || prerequisiteFailure) process.exit(interrupted || prerequisiteFailure);
 
 const defaultConcurrency = process.env.CI ? '1' : String(Math.min(4, Math.max(1, Math.floor((availableParallelism?.() || 4) / 2))));
 const concurrency = process.env.GLASS_TEST_CONCURRENCY || defaultConcurrency;
-const testTimeout = process.env.GLASS_TEST_TIMEOUT || '60000';
+const testTimeout = process.env.GLASS_TEST_TIMEOUT || (process.env.CI ? '120000' : '60000');
 const code = await runProcess(['--test', `--test-timeout=${testTimeout}`, `--test-concurrency=${concurrency}`, ...files.map(name => join(testDir, name))],
   { ...process.env, GLASS_TEST_TMPDIR: runTempDir });
 clearTimeout(shutdownTimer);

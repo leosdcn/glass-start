@@ -214,6 +214,14 @@ html[data-transition-mode="sheet"] {
    ========================================================================== */
 
 /* 浅色壁纸下的文字对比度调整 */
+#imageSearchStatus:not(:empty) {
+    width: fit-content;
+    max-width: 100%;
+    margin-inline: auto;
+    padding-block: 0.25rem;
+    border-radius: var(--radius-control);
+    background: rgba(15, 23, 42, 0.85);
+}
 html.wallpaper-bright .bookmark-title,
 html.wallpaper-bright #weatherBtn,
 html.wallpaper-bright #updateReloadBtn,
@@ -522,7 +530,7 @@ textarea::placeholder {
 
 /* ===== 按压缩放反馈 ===== */
 :is(#editBookmarksBtn, #imageSearchBtn, #searchClearBtn, #weatherBtn, #updateReloadBtn, #navHint):enabled:active {
-    background-color: rgba(255, 255, 255, 0.22);
+    background-color: var(--glass-pressed, rgba(255, 255, 255, 0.22));
 }
 .json-dropzone:active {
     background-color: rgba(255, 255, 255, 0.12);
@@ -678,9 +686,9 @@ html[data-nav-discovered] #scrollDownHint .scroll-hint {
     transition: transform 0.45s var(--ease-overshoot);
 }
 @media (hover: hover) and (pointer: fine) {
-    body:not(.tab-blurred) #editBookmarksBtn:hover:not(:disabled) {
+    body:not(.tab-blurred) #editBookmarksBtn:hover:not(:disabled, :active) {
         opacity: 1;
-        --glass-strong-bg: rgba(255, 255, 255, 0.20);
+        background-color: var(--glass-hover, rgba(255, 255, 255, 0.20));
     }
     body:not(.tab-blurred) #editBookmarksBtn:hover:not(:disabled) svg {
         transform: rotate(90deg);
@@ -738,13 +746,13 @@ html[data-screen="nav"] #editBookmarksBtn {
 }
 @media (hover: hover) and (pointer: fine) {
     body:not(.tab-blurred) :is(#weatherBtn, #updateReloadBtn):enabled:hover:not(:active) {
-        background-color: rgba(255, 255, 255, 0.14);
+        background-color: var(--glass-hover, rgba(255, 255, 255, 0.14));
         border-color: rgba(255, 255, 255, 0.22);
     }
 }
 #updateReloadBtn[aria-expanded="true"],
 #weatherBtn[aria-expanded="true"] {
-    background-color: rgba(255, 255, 255, 0.18);
+    background-color: var(--glass-pressed, rgba(255, 255, 255, 0.18));
     border-color: rgba(255, 255, 255, 0.25);
     box-shadow: inset 0 1px 0 0 rgba(255, 255, 255, 0.25), 0 4px 16px rgba(0, 0, 0, 0.2);
 }
@@ -866,11 +874,12 @@ html.is-chrome .nav-initial-entry .nav-bookmark.nav-bookmark-with-desc {
 /* ==========================================================================
    TOUCH TARGET EXPANSION (Apple HIG 触控热区扩展 >= 44pt)
    ========================================================================== */
-/* 窄屏与混合触屏设备使用独立触控区域；内联紧凑按钮（拖拽手柄、删除、语言胶囊、微型恢复）保持视觉尺寸，通过 ::before 扩展热区。 */
+/* 窄屏与混合触屏设备使用独立触控区域；内联紧凑按钮（拖拽手柄、删除、语言胶囊、微型恢复、动效选项）保持视觉尺寸，通过 ::before 扩展热区。 */
 @media (max-width: 639.98px), (any-pointer: coarse) {
     :is(#editModal, #bookmarkPicker, #shortcutModal, #creditsModal, #confirmModal, #languageModal) button:not(
-        #languageBtn, .drag-handle, .del-btn, #resetBgBtn
-    ) {
+        #languageBtn, .drag-handle, .del-btn, #resetBgBtn, .settings-transition-btn
+    ),
+    :is(#tabData, #creditsModal) a[href] {
         min-width: 44px;
         min-height: 44px;
     }
@@ -884,7 +893,7 @@ html.is-chrome .nav-initial-entry .nav-bookmark.nav-bookmark-with-desc {
 
     :is(
         #languageBtn, #resetBgBtn,
-        .drag-handle, .del-btn,
+        .drag-handle, .del-btn, .settings-transition-btn,
         #engineBtn, #imageSearchBtn, #searchClearBtn,
         #weatherRefreshBtn, #tempUnitToggleBtn
     )::before {

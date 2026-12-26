@@ -20,17 +20,20 @@ test("目录图标复用与过期预览请求", async () => {
         const item = dom.pickerContent.querySelector('.picker-item:not(:disabled)');
         const expected = pageData.categories.flatMap(cat=>cat.bookmarks).find(bm=>bm.url===item.dataset.url);
         item.dataset.name = 'DOM 中的伪造名称';
+        item.focus();
         item.click();
+        const focusMoved = document.activeElement === dom.pickerContent.querySelector('.picker-item:not(:disabled)');
         const draft = modalState.draftBookmarks.at(-1);
         const image = dom.editList.lastElementChild.querySelector('img');
         const collected = collectEditData();
         saveUserBookmarks(collected);
         cancelEditModal();
         loadBookmarks();
-        return {expected:{name:expected.name,icon:expected.icon,desc:expected.desc},
+        return {focusMoved, expected:{name:expected.name,icon:expected.icon,desc:expected.desc},
             draft:{name:draft.name,icon:draft.icon,desc:draft.desc},
             renderedIcon:image.getAttribute('src'), savedIcon:pageData.bookmarks.at(-1).icon};
     })()`);
+        assert.equal(selected.focusMoved, true);
         assert.deepEqual(selected.draft,selected.expected);
         assert.equal(selected.renderedIcon,await evalJS(`window.__imageAssetUrl(${JSON.stringify(selected.expected.icon)})`));
         assert.equal(selected.savedIcon,selected.expected.icon);
@@ -97,6 +100,7 @@ test("目录图标复用与过期预览请求", async () => {
         });
     })()`);
         await waitFor(async () => external.some(url=>url.includes('row-0.example')) && external.some(url=>url.includes('row-1.example')), 'true');
+        assert.equal(await evalJS('collectEditData().every(item => item.desc === undefined && item.overrides.desc === undefined)'), true);
         assert.deepEqual(await evalJS('[...dom.editList.querySelectorAll(".edit-url")].map(el => el.value)'), ['https://row-0.example/','https://row-1.example/']);
         await evalJS('cancelEditModal()');
     } finally {

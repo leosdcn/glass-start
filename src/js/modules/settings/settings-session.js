@@ -13,6 +13,7 @@ import { getCommittedWallpaperUrl, getSavedMaskOpacity } from '../wallpaper/wall
 import { getTransitionMode, syncTransitionSwitcherActive } from '../../core/screen-state.js';
 import { cancelDragSort } from '../bookmarks/bookmark-drag.js';
 import { closeLanguageModal, syncLanguageUI, closeWallpaperUrlInput } from './settings-controls.js';
+import { closeShortcutModal, closeCreditsModal } from './settings-static-modals.js';
 import { closeBookmarkPicker } from '../bookmarks/bookmark-picker.js';
 
 /** @typedef {ReturnType<typeof readCommittedSettings>} SettingsBaseline */
@@ -97,9 +98,15 @@ export function setEditPhase(phase) {
     getSettingsPanels().forEach(panel => { panel.inert = committing; });
 }
 
-export function beginEditCommit() {
+function closeSettingsChildren() {
+    closeShortcutModal();
+    closeCreditsModal();
     closeLanguageModal();
     closeBookmarkPicker();
+}
+
+export function beginEditCommit() {
+    closeSettingsChildren();
     cancelDragSort();
     cancelPendingImport();
     setEditPhase('committing');
@@ -164,8 +171,7 @@ export function cancelEditModal() {
 
 export function closeEditModal() {
     if (!state.editOpen) return;
-    closeLanguageModal();
-    closeBookmarkPicker();
+    closeSettingsChildren();
     cancelPendingImport();
     // 保存关闭时即使后台暂停了 rAF，也同步落定最后的预览；取消已先覆盖并清队列。
     flushBgEffects();

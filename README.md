@@ -80,7 +80,7 @@ npm run build:extension
 
 在 Chrome 地址栏打开 `chrome://extensions/`，开启「开发者模式」，点击「加载已解压的扩展程序」，选择项目根目录下生成的 `extension/` 文件夹。新建标签页即可使用 Glass Start；如 Chrome 提示确认新标签页更改，请选择保留。
 
-扩展使用 Manifest V3，代码、图标和预设壁纸均打包在本地；天气和在线搜索联想需要联网，并仅为相应接口声明域名权限。不读取浏览器书签、历史记录或网页内容。自定义壁纸和设置保存在扩展自己的本地存储中，不自动与网页版共享或跨设备同步。网页版导出的书签 JSON 可以在扩展设置中导入；该备份不包含壁纸和偏好设置。
+扩展使用 Manifest V3，代码、图标和预设壁纸均打包在本地；天气和在线搜索联想需要联网，仅 Bing 和 Google 的搜索联想服务申请主机权限。不读取浏览器书签、历史记录或网页内容。自定义壁纸和设置保存在扩展自己的本地存储中，不自动与网页版共享或跨设备同步。网页版导出的书签 JSON 可以在扩展设置中导入；该备份不包含壁纸和偏好设置。
 
 扩展依靠随包资源离线打开，不注册网页版的 Service Worker，也不显示网页版本更新提示。设置中的「重新加载页面」刷新当前页面的临时状态，并保留已保存的书签、壁纸和设置。远程壁纸、天气与在线联想仍受网络可用性影响。
 
@@ -106,7 +106,7 @@ npm run build:extension
 
 ### Vercel / Netlify / GitHub Pages
 - **Vercel / Netlify**：导入 Git 仓库，选择符合 `package.json` 要求的 Node.js 版本，并安装开发依赖。构建命令设为 `npm run build`，输出目录设为 `dist`。响应头规则按各平台的配置方式设置。
-- **GitHub Pages**：仓库已提供 [CI 与发布工作流](./.github/workflows/ci.yml)。启用仓库的 Actions，并在 Settings ➔ Pages 选择 GitHub Actions；日常推送和 PR 运行 lint、类型检查、纯单元测试、Chrome 冒烟测试（页面生命周期、Service Worker 升级、设置保存、扩展构建与运行）、网页构建与 W3C 校验。手动运行时勾选 `run_full_tests` 会将冒烟测试替换为全量 Chrome 回归测试。推送到 `main` 或在 `main` 手动运行通过后，会发布已验证的 `dist/`，并保留当前线上 HTML 引用的版本化脚本。修改发布分支或流程时参考[官方自定义工作流指南](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。若从分支发布，需将产物放在发布分支根目录或 `/docs`，不能直接选择 `/dist`。
+- **GitHub Pages**：仓库已提供 [CI 与发布工作流](./.github/workflows/ci.yml)。启用仓库的 Actions，并在 Settings ➔ Pages 选择 GitHub Actions；日常推送和 PR 运行 lint、类型检查、纯单元测试、安全与模块边界检查、构建管线测试、Chrome 冒烟测试（页面生命周期、Service Worker 升级、设置保存、扩展构建与运行）、网页构建与 W3C 校验。手动运行时勾选 `run_full_tests` 会将冒烟测试替换为全量 Chrome 回归测试。推送到 `main` 或在 `main` 手动运行通过后，会发布已验证的 `dist/`，并保留当前线上 HTML 引用的版本化脚本。修改发布分支或流程时参考[官方自定义工作流指南](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)。若从分支发布，需将产物放在发布分支根目录或 `/docs`，不能直接选择 `/dist`。
 
 `public/_headers` 的响应头规则需要托管平台支持；GitHub Pages 不应用该文件，页面仍使用 HTML meta CSP。meta CSP 与 HTTP CSP 响应头共同生效，响应头不能放宽 meta 中的限制；仅支持响应头的 `frame-ancestors`、缓存及其他安全头也不会由 meta 替代。部署后应核对实际 HTTP 响应，不能仅凭产物中存在 `_headers` 判断规则生效。
 
@@ -264,7 +264,7 @@ npm run build:extension
 
 `test:ui`、`test:data`、`test:infra` 和 `test:lifecycle` 都按文件名片段筛选。例如，`npm run test:ui` 匹配名称中含 `ui` 的测试，也会运行 `infra-build-pipeline` 和 `infra-sw-update-ui`。
 
-测试服务从会话目录读取网页快照和同指纹测试脚本，扩展回归也在其中构建。用 `npm run build` 生成项目根目录的 `dist/`，用 `npm run build:extension` 生成供日常安装的 `extension/`。设置 `CHROME_PROFILE_DIR` 可指定 Chrome 测试配置的父目录，每个会话只清理自己创建的子目录；通过 `GLASS_TEST_CONCURRENCY` 可自定义并发测试进程数（默认根据 CPU 核心数自适应，上限 4，CI 为 1），`GLASS_TEST_TIMEOUT` 可调整单个测试超时熔断阈值（默认 60000ms）。
+CI 用 `--include-unit` 在筛选测试时加入全部纯单元测试，用 `--publish-dist` 在构建测试快照时同步生成待部署的 `dist/`。测试服务从会话目录读取网页快照和同指纹测试脚本，扩展回归也在其中构建。用 `npm run build` 生成项目根目录的 `dist/`，用 `npm run build:extension` 生成供日常安装的 `extension/`。设置 `CHROME_PROFILE_DIR` 可指定 Chrome 测试配置的父目录，每个会话只清理自己创建的子目录；通过 `GLASS_TEST_CONCURRENCY` 可自定义并发测试进程数（默认根据 CPU 核心数自适应，上限 4，CI 为 1），`GLASS_TEST_TIMEOUT` 可调整单个测试超时熔断阈值（本地默认 60000ms，CI 默认 120000ms）。
 
 升级开发组件时同步维护 `package.json` 与 `package-lock.json`；`npm ci` 按锁文件复现版本，`^` 声明的是允许更新的范围，不会让每次 `npm ci` 自动升级。Tailwind 与其 CLI 保持版本一致；它们虽然是开发依赖，升级仍可能改变生成的 CSS，须重建并验证受影响的网页和扩展布局。Stylelint 升级则需核对规则迁移与对应校验回归。
 

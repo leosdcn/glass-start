@@ -22,11 +22,11 @@ export function inspectBookmarksData(root) {
     function checkBookmarkItem(bm, prefix) {
         totalBookmarks++;
         if (!bm.name || typeof bm.name !== 'string') errors.push(`${prefix} 缺少有效 name`);
-        if (!bm.url || !bm.url.startsWith('https://')) errors.push(`${prefix} URL 必须以 https:// 开头 (当前: ${bm.url})`);
+        if (typeof bm.url !== 'string' || !bm.url.startsWith('https://') || !URL.canParse(bm.url)) errors.push(`${prefix} URL 必须为有效的 HTTPS 地址 (当前: ${bm.url})`);
 
         if (!bm.icon || typeof bm.icon !== 'string') {
             errors.push(`${prefix} 缺少有效 icon`);
-        } else if (!bm.icon.startsWith('./icons/') || !bm.icon.endsWith('.png')) {
+        } else if (!/^\.\/icons\/[\w.-]+\.png$/.test(bm.icon)) {
             errors.push(`${prefix} 图标路径必须采用规范的本地相对路径 "./icons/{domain}.png" (当前: "${bm.icon}")，请运行 "npm run sync:icons" 自动同步！`);
         } else {
             const iconFileName = bm.icon.replace(/^\.\/icons\//, '');

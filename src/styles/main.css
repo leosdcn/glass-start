@@ -33,10 +33,10 @@
     --text-2xs--letter-spacing: -0.012em;
     --text-2xs-plus: 0.6875rem;
     --text-2xs-plus--letter-spacing: -0.012em;
-    --spacing-panel-min: 60dvh;
-    --spacing-panel-max: 90dvh;
+    --spacing-panel-min: min(60dvh, 100%);
+    --spacing-panel-max: min(90dvh, 100%);
     --spacing-panel-desktop: 40rem;
-    --spacing-picker-max: 85dvh;
+    --spacing-picker-max: min(85dvh, 100%);
     --spacing-suggestions-max: 60dvh;
     --font-weight-clock: 250;
     --radius-control: 0.75rem;
